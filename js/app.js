@@ -229,8 +229,6 @@
     settingsDialog: $("settings-dialog"),
     themeRadios: Array.from(document.querySelectorAll('input[name="theme-mode"]')),
     systemThemeHint: $("system-theme-hint"),
-    shadowGapRange: $("shadow-gap-range"),
-    shadowGapValue: $("shadow-gap-value"),
     autoScrollCheck: $("auto-scroll-check"),
     exportProgressBtn: $("export-progress-btn"),
     importProgressInput: $("import-progress-input"),
@@ -1456,11 +1454,6 @@
       dom.shadowModeRange.style.setProperty("--speed-progress", `${pct}%`);
     }
     if (dom.shadowModeValue) dom.shadowModeValue.textContent = formatShadowGap(on ? ratio : 0);
-    if (dom.shadowGapRange) {
-      dom.shadowGapRange.value = String(ratio);
-      syncRangeFallbackProgress(dom.shadowGapRange);
-    }
-    if (dom.shadowGapValue) dom.shadowGapValue.textContent = `${ratio.toFixed(1)}× 句长`;
   }
 
   function setShadowMode(val) {
@@ -2838,8 +2831,6 @@
     dom.openSettingsBtn.addEventListener("click", () => {
       updateSystemThemeHint();
       syncThemeRadios();
-      dom.shadowGapRange.value = state.settings.shadowGapRatio;
-      dom.shadowGapValue.textContent = `${Number(state.settings.shadowGapRatio).toFixed(1)}× 句长`;
       dom.autoScrollCheck.checked = Boolean(state.settings.autoScroll);
       dom.settingsDialog.showModal();
     });
@@ -2876,16 +2867,6 @@
         if (r.checked) applyColorScheme(r.value, true);
       });
     }
-
-    dom.shadowGapRange.addEventListener("input", (e) => {
-      const val = Number(e.target.value);
-      state.settings.shadowGapRatio = val;
-      dom.shadowGapValue.textContent = `${val.toFixed(1)}× 句长`;
-      Storage.saveSettings(state.settings);
-      syncRangeFallbackProgress(dom.shadowGapRange);
-      // 同步播放条上的影子跟读滑块（开启时直接反映新倍率，关闭时仍显示“关”）
-      syncShadowControl();
-    });
 
     dom.autoScrollCheck.addEventListener("change", (e) => {
       state.settings.autoScroll = e.target.checked;

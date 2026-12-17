@@ -2081,6 +2081,13 @@ dialog::backdrop {
 }
 
 @media (max-width: 960px) {
+  /* 手机端侧边栏是 fixed 抽屉：必须解除 .workspace 的层叠上下文（基础规则里的 z-index:1）。
+     否则 .sidebar 的 z-index:40 只在 workspace 上下文内比较，压不过 body 直属的
+     .sidebar-backdrop(z-index:35)，遮罩会整块盖住侧边栏——点课文实际点到遮罩、
+     只触发关闭抽屉、列表也滑不动。改成 auto 后 sidebar(40) 回到根上下文压过遮罩(35)。 */
+  .workspace {
+    z-index: auto;
+  }
   .study-main {
     padding: 16px 14px 48px;
   }

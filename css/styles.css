@@ -538,8 +538,12 @@ progress {
 }
 
 .sidebar-nav {
-  flex: 1;
+  flex: 1 1 auto;
+  min-height: 0; /* flex 子项可滚动的关键：否则内容会把容器撑高、overflow-y 失效 */
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
   padding: 8px 10px 24px;
 }
 
@@ -1767,6 +1771,8 @@ dialog::backdrop {
 .dialog-shell {
   display: flex;
   flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0; /* 让内部 .dialog-body 在内容超出时能滚动（手机小屏尤其需要） */
   max-height: min(86vh, 840px);
 }
 
@@ -1798,6 +1804,9 @@ dialog::backdrop {
   overflow-y: auto;
   display: flex;
   flex-direction: column;
+  min-height: 0; /* flex 子项可滚动的关键：内容多时（尤其手机）才能滚动 */
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
   gap: 16px;
 }
 
@@ -2122,11 +2131,19 @@ code {
 
   .workspace {
     grid-template-columns: minmax(0, 1fr);
+    /* 手机浏览器地址栏会令 100vh 大于可视高度，导致底部内容被遮；dvh 随地址栏收缩 */
+    height: calc(100vh - var(--header-h));
+    height: calc(100dvh - var(--header-h));
   }
 
   .sidebar {
     position: fixed;
-    inset: var(--header-h) auto 0 0;
+    /* 覆盖桌面态的 height:100%：fixed 下它是整个视口高，叠加 top 会把底部推出屏幕导致列表无法滑动。
+       改用 top+bottom 撑开、height:auto，让侧边栏正好落在可视区之间。 */
+    top: var(--header-h);
+    bottom: 0;
+    left: 0;
+    height: auto;
     width: min(330px, 88vw);
     z-index: 40;
     transform: translateX(-100%);

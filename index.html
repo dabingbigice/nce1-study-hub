@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      var savedScheme = localStorage.getItem("nce1-color-scheme");
+      document.querySelector('meta[name="color-scheme"]').content = savedScheme || "light dark";
+      var validStyles = { linear: 1, apple: 1, stripe: 1, porsche: 1, cyber: 1, vercel: 1, spotify: 1, anthropic: 1, github: 1, figma: 1 };
+      var savedStyle = localStorage.getItem("nce-ui-style");
+      document.documentElement.dataset.style = validStyles[savedStyle] ? savedStyle : "linear";
+    } catch (e) {
+      document.documentElement.dataset.style = "linear";
+    }
+  </script>
+  <title>Lesson 1 &amp; 2 Excuse me! | 新概念英语1 · 精听学习工坊</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/themes.css">
+  <link rel="stylesheet" href="css/themes-extra.css">
+</head>
+<body>
+  <!-- Flagship Ambient Volumetric Lighting & Spatial Backdrop -->
+  <div class="ambient-stage" aria-hidden="true">
+    <div class="ambient-beam"></div>
+    <div class="ambient-orb orb-1"></div>
+    <div class="ambient-orb orb-2"></div>
+    <div class="ambient-orb orb-3"></div>
+    <div class="ambient-grid"></div>
+  </div>
+
+  <a href="#main-content" class="skip-link visually-hidden">跳至主学习区</a>
+
+  <!-- Centralized polite live region for non-visible status announcements -->
+  <div id="live-announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Top Application Header -->
+  <header class="app-header">
+    <div class="header-left">
+      <button type="button" id="sidebar-toggle-btn" class="icon-btn mobile-only" aria-label="展开或收起课程目录" aria-expanded="false" aria-controls="lesson-sidebar">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M4 7h16M4 12h16M4 17h16"/>
+        </svg>
+      </button>
+      <div class="brand">
+        <span class="brand-mark" id="brand-mark" aria-hidden="true">NCE·1</span>
+        <div class="brand-text">
+          <span class="brand-name" id="brand-name">新概念英语 1 · 精听工坊</span>
+          <span class="brand-sub" id="brand-sub">First Things First · 144 课双课学习台</span>
+        </div>
+      </div>
+      <button type="button" id="book-switch-btn" class="book-switch-btn" aria-label="切换教材册别" title="切换教材册别（第一 / 二 / 三册循环）">
+        <span id="book-switch-label">切换到 NCE2</span>
+      </button>
+    </div>
+
+    <div class="header-stats" aria-label="学习进度概览">
+      <div class="stat-pill" id="stat-mastered-pill">
+        <span class="stat-dot stat-dot-mastered" aria-hidden="true"></span>
+        <span>已掌握 <strong id="stat-mastered-count">0</strong>/<span id="stat-total">72</span> <span id="stat-unit-label">单元</span></span>
+      </div>
+      <div class="stat-pill" id="stat-audio-pill">
+        <span class="stat-dot stat-dot-audio" aria-hidden="true"></span>
+        <span>离线 MP3 音频 <strong id="stat-audio-count">0</strong>/<span id="stat-audio-total">72</span></span>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <div class="quick-style-dock" role="group" aria-label="快速切换官网风格">
+        <button type="button" class="qstyle-btn" data-style-pick="linear" aria-pressed="true" title="曜石星穹 · Linear / Raycast 旗舰暗夜风">
+          <i class="qdot qdot-linear" aria-hidden="true"></i><span>曜石星穹</span>
+        </button>
+        <button type="button" class="qstyle-btn" data-style-pick="apple" aria-pressed="false" title="苹果液态玻璃 · Apple Keynote 旗舰风">
+          <i class="qdot qdot-apple" aria-hidden="true"></i><span>苹果琉璃</span>
+        </button>
+        <button type="button" class="qstyle-btn" data-style-pick="stripe" aria-pressed="false" title="极光官网 · Stripe / Framer 现代官网风">
+          <i class="qdot qdot-stripe" aria-hidden="true"></i><span>极光官网</span>
+        </button>
+        <button type="button" class="qstyle-btn" data-style-pick="porsche" aria-pressed="false" title="黑金奢华 · B&O / Leica 雕塑奢华风">
+          <i class="qdot qdot-porsche" aria-hidden="true"></i><span>黑金奢华</span>
+        </button>
+        <button type="button" class="qstyle-btn" data-style-pick="cyber" aria-pressed="false" title="未来光刃 · 赛博激光座舱风">
+          <i class="qdot qdot-cyber" aria-hidden="true"></i><span>未来光刃</span>
+        </button>
+        <span class="dock-divider" aria-hidden="true"></span>
+        <button type="button" class="qstyle-btn is-new" data-style-pick="vercel" aria-pressed="false" aria-label="极夜黑白" title="极夜黑白 · Vercel / Geist 极致黑白极简">
+          <i class="qdot qdot-vercel" aria-hidden="true"></i><span>极夜黑白</span>
+        </button>
+        <button type="button" class="qstyle-btn is-new" data-style-pick="spotify" aria-pressed="false" aria-label="霓虹律动" title="霓虹律动 · Spotify Wrapped 音乐律动风">
+          <i class="qdot qdot-spotify" aria-hidden="true"></i><span>霓虹律动</span>
+        </button>
+        <button type="button" class="qstyle-btn is-new" data-style-pick="anthropic" aria-pressed="false" aria-label="暖砂书院" title="暖砂书院 · Anthropic / Claude 纸感人文风">
+          <i class="qdot qdot-anthropic" aria-hidden="true"></i><span>暖砂书院</span>
+        </button>
+        <button type="button" class="qstyle-btn is-new" data-style-pick="github" aria-pressed="false" aria-label="星云深空" title="星云深空 · GitHub Universe 开发者星空风">
+          <i class="qdot qdot-github" aria-hidden="true"></i><span>星云深空</span>
+        </button>
+        <button type="button" class="qstyle-btn is-new" data-style-pick="figma" aria-pressed="false" aria-label="多巴胺几何" title="多巴胺几何 · Figma Config 明亮几何风">
+          <i class="qdot qdot-figma" aria-hidden="true"></i><span>多巴胺几何</span>
+        </button>
+      </div>
+      <button type="button" id="open-style-btn" class="style-trigger-btn" aria-label="打开风格工坊" title="打开风格工坊预览（快捷键 T 快速轮换）">
+        <span class="style-trigger-swatch" id="style-trigger-swatch" aria-hidden="true"></span>
+        <span class="style-trigger-label" id="style-trigger-label">曜石星穹</span>
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+          <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+          <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+          <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+        </svg>
+      </button>
+      <button type="button" id="open-shortcuts-btn" class="icon-btn" aria-label="快捷键与帮助">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="6" width="20" height="12" rx="2"/>
+          <path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/>
+        </svg>
+      </button>
+      <button type="button" id="open-settings-btn" class="icon-btn" aria-label="外观与播放设置">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Mobile backdrop when drawer is open -->
+  <div id="sidebar-backdrop" class="sidebar-backdrop" hidden></div>
+
+  <!-- Main Workspace -->
+  <div class="workspace">
+    <!-- Left Lesson Navigation Sidebar -->
+    <aside id="lesson-sidebar" class="sidebar">
+      <div class="sidebar-top">
+        <div class="search-field">
+          <label for="lesson-search" class="visually-hidden">搜索课号、标题或语法要点</label>
+          <svg class="search-icon" aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="7"/>
+            <path d="m20 20-3.5-3.5"/>
+          </svg>
+          <input id="lesson-search" type="search" placeholder="搜索课号、英文标题或语法..." autocomplete="off">
+        </div>
+
+
+        <div class="overall-progress-wrap">
+          <div class="progress-meta">
+            <span>全书通关进度</span>
+            <span id="overall-progress-text">0%</span>
+          </div>
+          <progress id="overall-progress-bar" max="72" value="0">0%</progress>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav scroller" aria-label="新概念英语第一册课程目录">
+        <div id="lesson-tree"></div>
+      </nav>
+    </aside>
+
+    <!-- Main Study Stage -->
+    <main id="main-content" class="study-main scroller">
+      <div class="study-container">
+        <!-- Lesson Hero Banner -->
+        <section class="lesson-hero card spotlight-card">
+          <span class="hero-watermark" id="hero-watermark" aria-hidden="true">01</span>
+          <div class="hero-top-row">
+            <div class="hero-badges">
+              <span class="badge badge-unit" id="hero-lesson-badge">Lesson 1 &amp; 2</span>
+              <span class="badge badge-module" id="hero-module-badge">第一阶段</span>
+              <span class="badge badge-source" id="hero-audio-source-badge">真实课文 · 浏览器朗读</span>
+            </div>
+
+            <div class="hero-status-actions">
+              <button type="button" id="lesson-status-btn" class="btn btn-soft" aria-label="切换本课学习状态">
+                <span class="status-indicator" id="lesson-status-dot" aria-hidden="true"></span>
+                <span id="lesson-status-label">未开始</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="hero-titles">
+            <h1 id="lesson-title-en" lang="en" tabindex="-1">Excuse me!</h1>
+            <p class="hero-title-cn" id="lesson-title-cn">对不起！</p>
+            <p class="hero-companion">
+              <span class="companion-tag" id="hero-even-tag">Lesson 2 课后练习</span>
+              <span id="hero-even-en" lang="en">Is this your...?</span>
+              <span class="sep" aria-hidden="true">·</span>
+              <span id="hero-even-cn">这是你的……吗？</span>
+            </p>
+          </div>
+
+          <div class="hero-meta-strip">
+            <div class="meta-item">
+              <div class="hero-core-summary" id="hero-core-summary"></div>
+              <div class="meta-value hero-grammar-examples" id="hero-grammar"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Integrated Audio Studio Player -->
+        <section class="player-card card spotlight-card" aria-label="精听播放器">
+          <audio id="native-audio" preload="metadata"></audio>
+
+          <div class="player-mode-banner" id="player-source-banner">
+            <div class="source-switch" role="group" aria-label="音源切换">
+              <button type="button" class="seg-btn" id="source-official-btn" aria-pressed="false">
+                离线 MP3 音频 <span class="mini-tag" id="official-status-tag">离线</span>
+              </button>
+            </div>
+
+            <div class="accent-switch" id="tts-accent-group" role="group" aria-label="发音口音">
+              <button type="button" class="seg-btn-sm" data-accent="en-GB" aria-pressed="true">英音 UK</button>
+              <button type="button" class="seg-btn-sm" data-accent="en-US" aria-pressed="false">美音 US</button>
+            </div>
+          </div>
+
+          <!-- Progress Scrubber -->
+          <div class="player-timeline">
+            <span class="time-readout" id="time-current">00:00</span>
+            <div class="scrubber-wrap">
+              <label for="audio-scrubber" class="visually-hidden">播放进度</label>
+              <input id="audio-scrubber" type="range" min="0" max="100" step="0.1" value="0">
+              <div class="ab-markers" id="ab-markers" aria-hidden="true">
+                <span class="ab-range" id="ab-range-fill"></span>
+              </div>
+            </div>
+            <span class="time-readout" id="time-total">00:00</span>
+          </div>
+
+          <!-- Shadowing Countdown Indicator -->
+          <div class="shadowing-bar" id="shadowing-bar" hidden>
+            <span class="shadowing-label">影子跟读 · 请大声复述刚才这一句…</span>
+            <div class="shadowing-track"><div class="shadowing-fill" id="shadowing-fill"></div></div>
+            <span class="shadowing-sec" id="shadowing-sec">2.5s</span>
+          </div>
+
+          <!-- Primary Transport Controls -->
+          <div class="player-controls-row">
+            <div class="transport-group">
+              <button type="button" id="prev-line-btn" class="ctrl-btn" aria-label="上一句或后退5秒">
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="19 20 9 12 19 4 19 20"/>
+                  <line x1="5" y1="19" x2="5" y2="5"/>
+                </svg>
+              </button>
+              <button type="button" id="play-pause-btn" class="play-btn" aria-label="播放或暂停">
+                <svg id="icon-play" aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+                  <polygon points="6 4 20 12 6 20 6 4"/>
+                </svg>
+                <svg id="icon-pause" aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+                  <rect x="6" y="4" width="4" height="16" rx="1"/>
+                  <rect x="14" y="4" width="4" height="16" rx="1"/>
+                </svg>
+              </button>
+              <button type="button" id="next-line-btn" class="ctrl-btn" aria-label="下一句或前进5秒">
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="5 4 15 12 5 20 5 4"/>
+                  <line x1="19" y1="5" x2="19" y2="19"/>
+                </svg>
+              </button>
+              <button type="button" id="stop-btn" class="ctrl-btn" aria-label="停止播放">
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                  <rect x="6" y="6" width="12" height="12" rx="2"/>
+                </svg>
+              </button>
+            </div>
+
+            <div class="study-modes-group">
+              <div class="speed-control">
+                <label for="playback-speed" class="ctrl-label">倍速</label>
+                <select id="playback-speed">
+                  <option value="0.6">0.6×</option>
+                  <option value="0.75">0.75×</option>
+                  <option value="0.9">0.9×</option>
+                  <option value="1" selected>1.0×</option>
+                  <option value="1.15">1.15×</option>
+                  <option value="1.3">1.3×</option>
+                  <option value="1.5">1.5×</option>
+                </select>
+              </div>
+
+              <button type="button" id="auto-chain-btn" class="pill-toggle" aria-pressed="false" title="每课完整播放 5 遍后自动进入下一课并继续播放">连播 ×5</button>
+
+            </div>
+          </div>
+        </section>
+
+        <!-- English Lyric-style Display (播放器下方台词区) -->
+        <section class="lyric-stage card spotlight-card tilt-card" id="lyric-stage" aria-label="英文歌词式跟读">
+          <div class="lyric-stage-head">
+            <span class="lyric-stage-title-wrap">
+              <span class="eq-bars" id="lyric-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+              <span class="lyric-stage-title">LIVE STUDIO STAGE</span>
+            </span>
+            <span class="lyric-stage-hint">跟随朗读自动切换 · 点击可重听本句</span>
+          </div>
+          <div class="lyric-lines" id="lyric-lines"></div>
+        </section>
+
+        <!-- Accessible Study Workspace Tabs -->
+        <section class="study-tabs-wrapper">
+          <div class="tabs-header">
+            <div class="tablist" role="tablist" aria-label="学习模式切换">
+              <button type="button" role="tab" id="tab-listen" aria-selected="true" tabindex="0">精听与字幕</button>
+              <button type="button" role="tab" id="tab-dictation" aria-selected="false" tabindex="-1">听写填空</button>
+              <button type="button" role="tab" id="tab-grammar-notes" aria-selected="false" tabindex="-1">语法笔记</button>
+              <button type="button" role="tab" id="tab-original-text" aria-selected="false" tabindex="-1">课文原文</button>
+            </div>
+          </div>
+
+          <div class="tabpanels-stack">
+            <!-- Panel 1: Listening & Transcript -->
+            <div role="tabpanel" id="panel-listen" aria-labelledby="tab-listen">
+              <div class="panel-surface card">
+                <div class="panel-toolbar">
+                  <div class="display-mode-group" role="group" aria-label="字幕显示模式">
+                    <button type="button" class="mode-chip" data-view="bilingual" aria-pressed="true">中英对照</button>
+                    <button type="button" class="mode-chip" data-view="en" aria-pressed="false">纯英文</button>
+                    <button type="button" class="mode-chip" data-view="cn" aria-pressed="false">纯中文</button>
+                    <button type="button" class="mode-chip" data-view="blind" aria-pressed="false">盲听遮罩</button>
+                  </div>
+                  <div class="toolbar-hint" id="script-source-caption">
+                    点击任意句子即可单句点读 · 按 Space 播放/暂停
+                  </div>
+                </div>
+
+                <!-- Helpful prompt if user switches to Official Audio without importing yet -->
+                <div id="no-official-callout" class="callout-info" hidden>
+                  <div class="callout-body">
+                    <strong>本课尚未找到音频文件</strong>
+                    <p>项目已内置全书真实课文中英对照文本；本地 <code>audio/</code> 目录中若没有本课音频，可切换到浏览器朗读继续学习。</p>
+                  </div>
+                  <div class="callout-actions">
+                    <button type="button" class="btn btn-soft btn-sm" id="callout-switch-tts-btn">切回课文朗读</button>
+                  </div>
+                </div>
+
+                <!-- Official Audio Present Without LRC Info -->
+                <div id="audio-no-lrc-note" class="callout-subtle" hidden>
+                  <span>已载入本课课文音频！下方显示的是已内置的真实课文中英对照文本。</span>
+                </div>
+
+                <ol id="sentence-list" class="sentence-list"></ol>
+              </div>
+            </div>
+
+            <!-- Panel 2: Interactive Dictation / Cloze -->
+            <div role="tabpanel" id="panel-dictation" aria-labelledby="tab-dictation" hidden="until-found">
+              <div class="panel-surface card">
+                <div class="panel-toolbar">
+                  <div>
+                    <h2 class="panel-title">精听挖空听写训练</h2>
+                    <p class="panel-desc">点击每句左侧小喇叭收听句子，填入缺失的关键词并即时核对拼写。</p>
+                  </div>
+                  <div class="dictation-actions">
+                    <button type="button" id="dictation-check-btn" class="btn btn-primary btn-sm">批改答案</button>
+                    <button type="button" id="dictation-reveal-btn" class="btn btn-soft btn-sm">显示答案</button>
+                    <button type="button" id="dictation-reset-btn" class="btn btn-ghost-sm">重新出题</button>
+                  </div>
+                </div>
+                <div id="dictation-score-banner" class="score-banner" hidden></div>
+                <ol id="dictation-list" class="dictation-list"></ol>
+              </div>
+            </div>
+
+            <!-- Panel 3: Per-lesson Grammar Notes -->
+            <div role="tabpanel" id="panel-grammar-notes" aria-labelledby="tab-grammar-notes" hidden="until-found">
+              <div class="panel-surface card">
+                <div class="panel-toolbar">
+                  <div>
+                    <h2 class="panel-title">本课语法笔记</h2>
+                    <p class="panel-desc">大白话拆解本课语法，配公式、课文原句、避坑对比和口诀，看完就能记住。</p>
+                  </div>
+                  <button type="button" id="open-current-stage-review-btn" class="btn btn-soft btn-sm">查看本单元总复习</button>
+                </div>
+                <div id="lesson-grammar-note" class="grammar-note"></div>
+              </div>
+            </div>
+
+            <!-- Panel 4: Original Text (Reading View) -->
+            <div role="tabpanel" id="panel-original-text" aria-labelledby="tab-original-text" hidden="until-found">
+              <div class="panel-surface card original-panel">
+                <header class="original-head">
+                  <div class="original-head-main">
+                    <span class="original-eyebrow">ORIGINAL TEXT · 课文原文</span>
+                    <h2 class="original-title" id="original-title" lang="en">Lesson</h2>
+                    <p class="original-subtitle" id="original-subtitle"></p>
+                  </div>
+                  <dl class="original-stats" id="original-stats" aria-label="课文统计"></dl>
+                </header>
+
+                <div class="panel-toolbar original-toolbar">
+                  <div class="display-mode-group" role="group" aria-label="原文显示模式">
+                    <button type="button" class="orig-chip" data-orig-view="bilingual" aria-pressed="true">中英对照</button>
+                    <button type="button" class="orig-chip" data-orig-view="en" aria-pressed="false">纯英文</button>
+                    <button type="button" class="orig-chip" data-orig-view="cn" aria-pressed="false">纯中文</button>
+                  </div>
+                  <div class="toolbar-hint">点击正文任意一句即可弹出该句翻译 · 弹窗内可朗读本句</div>
+                </div>
+
+                <ol id="original-text-list" class="original-text-list"></ol>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal Dialog: Stage Grammar Review -->
+  <dialog id="review-dialog" closedby="any" aria-labelledby="review-dialog-title">
+    <div class="dialog-shell">
+      <div class="dialog-header">
+        <h1 id="review-dialog-title">阶段语法复习</h1>
+        <form method="dialog">
+          <button type="submit" class="icon-btn" aria-label="关闭复习窗口">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 6 6 18M6 6l12 12"/>
+            </svg>
+          </button>
+        </form>
+      </div>
+      <div class="dialog-body scroller" id="review-dialog-body"></div>
+      <div class="dialog-footer">
+        <form method="dialog">
+          <button type="submit" class="btn btn-primary">知道了</button>
+        </form>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Modal Dialog 2: Settings (3-state Theme, Shadowing Pause, Progress Backup) -->
+  <dialog id="settings-dialog" closedby="any" aria-labelledby="settings-dialog-title">
+    <div class="dialog-shell dialog-shell-sm">
+      <div class="dialog-header">
+        <h1 id="settings-dialog-title">学习与外观设置</h1>
+        <form method="dialog">
+          <button type="submit" class="icon-btn" aria-label="关闭设置窗口">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 6 6 18M6 6l12 12"/>
+            </svg>
+          </button>
+        </form>
+      </div>
+
+      <div class="dialog-body scroller">
+        <fieldset class="setting-group">
+          <legend>外观主题</legend>
+          <div class="radio-row">
+            <label for="theme-system" class="radio-card">
+              <input type="radio" id="theme-system" name="theme-mode" value="system" checked>
+              <span>跟随系统 <small id="system-theme-hint"></small></span>
+            </label>
+            <label for="theme-light" class="radio-card">
+              <input type="radio" id="theme-light" name="theme-mode" value="light">
+              <span>浅色纸感</span>
+            </label>
+            <label for="theme-dark" class="radio-card">
+              <input type="radio" id="theme-dark" name="theme-mode" value="dark">
+              <span>深色护眼</span>
+            </label>
+          </div>
+        </fieldset>
+
+        <div class="setting-group">
+          <label for="shadow-gap-range" class="setting-label">
+            <span>影子跟读停顿倍率</span>
+            <strong id="shadow-gap-value">1.2× 句长</strong>
+          </label>
+          <input id="shadow-gap-range" type="range" min="0.8" max="2.5" step="0.1" value="1.2">
+          <p class="setting-hint">开启「影子跟读」时，每播放完一句会自动暂停对应时长，留出开口跟读时间。</p>
+        </div>
+
+        <div class="setting-group">
+          <span class="setting-label">学习记录与笔记备份</span>
+          <div class="backup-actions">
+            <button type="button" id="export-progress-btn" class="btn btn-soft btn-sm">导出进度 JSON</button>
+            <label for="import-progress-input" class="btn btn-outline-sm" tabindex="0">导入进度备份</label>
+            <input id="import-progress-input" type="file" accept=".json" hidden>
+          </div>
+        </div>
+      </div>
+
+      <div class="dialog-footer">
+        <form method="dialog">
+          <button type="submit" class="btn btn-primary" autofocus>确定</button>
+        </form>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Modal Dialog: Style Studio (5 Flagship Official Website Styles) -->
+  <dialog id="style-dialog" closedby="any" aria-labelledby="style-dialog-title">
+    <div class="dialog-shell">
+      <div class="dialog-header">
+        <div>
+          <h1 id="style-dialog-title">旗舰官网风格工坊</h1>
+          <p class="style-dialog-sub">10 套对标世界顶级官网的立体视觉系统 · 顶栏一键直切，或按 <kbd>T</kbd> 键即时轮换</p>
+        </div>
+        <form method="dialog">
+          <button type="submit" class="icon-btn" aria-label="关闭风格工坊">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 6 6 18M6 6l12 12"/>
+            </svg>
+          </button>
+        </form>
+      </div>
+
+      <div class="dialog-body scroller">
+        <div class="style-scheme-bar" role="group" aria-label="明暗色调覆盖">
+          <span class="style-scheme-label">明暗色调（默认按各风格招牌光影呈现）</span>
+          <div class="style-scheme-pills">
+            <button type="button" class="scheme-pill" data-scheme-pick="system" aria-pressed="true">风格默认</button>
+            <button type="button" class="scheme-pill" data-scheme-pick="light" aria-pressed="false">强制浅色</button>
+            <button type="button" class="scheme-pill" data-scheme-pick="dark" aria-pressed="false">强制深色</button>
+          </div>
+        </div>
+
+        <div class="style-gallery" id="style-gallery" role="group" aria-label="选择旗舰官网风格">
+          <button type="button" class="style-card spotlight-card tilt-card" data-style-pick="linear" aria-pressed="true">
+            <div class="style-preview preview-linear" aria-hidden="true">
+              <div class="pv-beam"></div>
+              <div class="pv-side"><span></span><span></span><span></span></div>
+              <div class="pv-main">
+                <div class="pv-hero"><i></i><b></b></div>
+                <div class="pv-lyric"><span></span></div>
+                <div class="pv-bars"><i></i><b></b></div>
+              </div>
+            </div>
+            <div class="style-card-meta">
+              <div class="style-card-top">
+                <strong>曜石星穹</strong>
+                <span class="style-en-tag">Linear · Raycast</span>
+              </div>
+              <p>顶级科技官网暗夜范式：紫蓝天顶光束、金属微光边框、光标追光玻璃与银白渐变大标题。</p>
+            </div>
+          </button>
+
+          <button type="button" class="style-card spotlight-card tilt-card" data-style-pick="apple" aria-pressed="false">
+            <div class="style-preview preview-apple" aria-hidden="true">
+              <div class="pv-beam"></div>
+              <div class="pv-side"><span></span><span></span><span></span></div>
+              <div class="pv-main">
+                <div class="pv-hero"><i></i><b></b></div>
+                <div class="pv-lyric"><span></span></div>
+                <div class="pv-bars"><i></i><b></b></div>
+              </div>
+            </div>
+            <div class="style-card-meta">
+              <div class="style-card-top">
+                <strong>苹果液态玻璃</strong>
+                <span class="style-en-tag">Apple · VisionOS</span>
+              </div>
+              <p>铂金镜面通透毛玻璃、高光折射边缘、立体浮雕播放键与 Apple 发布会级克制奢华感。</p>
+            </div>
+          </button>
+
+          <button type="button" class="style-card spotlight-card tilt-card" data-style-pick="stripe" aria-pressed="false">
+            <div class="style-preview preview-stripe" aria-hidden="true">
+              <div class="pv-beam"></div>
+              <div class="pv-side"><span></span><span></span><span></span></div>
+              <div class="pv-main">
+                <div class="pv-hero"><i></i><b></b></div>
+                <div class="pv-lyric"><span></span></div>
+                <div class="pv-bars"><i></i><b></b></div>
+              </div>
+            </div>
+            <div class="style-card-meta">
+              <div class="style-card-top">
+                <strong>极光官网</strong>
+                <span class="style-en-tag">Stripe · Framer</span>
+              </div>
+              <p>流动极光炫彩斜切光带、深邃悬浮白卡投影与暗黑高反差台词舞台，硅谷大厂震撼张力。</p>
+            </div>
+          </button>
+
+          <button type="button" class="style-card spotlight-card tilt-card" data-style-pick="porsche" aria-pressed="false">
+            <div class="style-preview preview-porsche" aria-hidden="true">
+              <div class="pv-beam"></div>
+              <div class="pv-side"><span></span><span></span><span></span></div>
+              <div class="pv-main">
+                <div class="pv-hero"><i></i><b></b></div>
+                <div class="pv-lyric"><span></span></div>
+                <div class="pv-bars"><i></i><b></b></div>
+              </div>
+            </div>
+            <div class="style-card-meta">
+              <div class="style-card-top">
+                <strong>黑金奢华</strong>
+                <span class="style-en-tag">B&amp;O · Leica</span>
+              </div>
+              <p>哑光曜黑机身、香槟拉丝鎏金高光与雕塑级立体硬件按键，旗舰音响沙龙般的尊贵氛围。</p>
+            </div>
+          </button>
+
+          <button type="button" class="style-card spotlight-card tilt-card" data-style-pick="cyber" aria-pressed="false">
+            <div class="style-preview preview-cyber" aria-hidden="true">
+              <div class="pv-beam"></div>
+              <div class="pv-side"><span></span><span></span><span></span></div>
+              <div class="pv-main">
+                <div class="pv-hero"><i></i><b></b></div>
+                <div class="pv-lyric"><span></span></div>
+                <div class="pv-bars"><i></i><b></b></div>
+              </div>
+            </div>
+            <div class="style-card-meta">
+              <div class="style-card-top">
+                <strong>未来光刃</strong>
+                <span class="style-en-tag">Sci-Fi · HUD</span>
+              </div>
+              <p>碳黑精密坐标网格、全息青绿激光灯带与 HUD 瞄准取景框舞台，像驾驶星舰一样刷课。</p>
+            </div>
+          </button>
+
+          <button type="button" class="style-card spotlight-card tilt-card is-new-card" data-style-pick="vercel" aria-pressed="false">
+            <div class="style-preview preview-vercel" aria-hidden="true">
+              <div class="pv-beam"></div>
+              <div class="pv-side"><span></span><span></span><span></span></div>
+              <div class="pv-main">
+                <div class="pv-hero"><i></i><b></b></div>
+                <div class="pv-lyric"><span></span></div>
+                <div class="pv-bars"><i></i><b></b></div>
+              </div>
+            </div>
+            <div class="style-card-meta">
+              <div class="style-card-top">
+                <strong>极夜黑白</strong>
+                <span class="style-en-tag">Vercel · Geist</span>
+              </div>
+              <p>纯黑画布、1px 精密线框与超大字号排版，去掉一切多余装饰，只留对比与秩序的震撼。</p>
+            </div>
+          </button>
+
+          <button type="button" class="style-card spotlight-card tilt-card is-new-card" data-style-pick="spotify" aria-pressed="false">
+            <div class="style-preview preview-spotify" aria-hidden="true">
+              <div class="pv-beam"></div>
+              <div class="pv-side"><span></span><span></span><span></span></div>
+              <div class="pv-main">
+                <div class="pv-hero"><i></i><b></b></div>
+                <div class="pv-lyric"><span></span></div>
+                <div class="pv-bars"><i></i><b></b></div>
+              </div>
+            </div>
+            <div class="style-card-meta">
+              <div class="style-card-top">
+                <strong>霓虹律动</strong>
+                <span class="style-en-tag">Spotify · Wrapped</span>
+              </div>
+              <p>年度总结级荧光绿与粉黄流体光带，超粗体歌词舞台随音频律动，听力学习像在听专辑。</p>
+            </div>
+          </button>
+
+          <button type="button" class="style-card spotlight-card tilt-card is-new-card" data-style-pick="anthropic" aria-pressed="false">
+            <div class="style-preview preview-anthropic" aria-hidden="true">
+              <div class="pv-beam"></div>
+              <div class="pv-side"><span></span><span></span><span></span></div>
+              <div class="pv-main">
+                <div class="pv-hero"><i></i><b></b></div>
+                <div class="pv-lyric"><span></span></div>
+                <div class="pv-bars"><i></i><b></b></div>
+              </div>
+            </div>
+            <div class="style-card-meta">
+              <div class="style-card-top">
+                <strong>暖砂书院</strong>
+                <span class="style-en-tag">Anthropic · Claude</span>
+              </div>
+              <p>暖砂纸感底色、衬线大标题与陶土橙点缀，像在灯下读一本精装书，最适合长时间沉浸学习。</p>
+            </div>
+          </button>
+
+          <button type="button" class="style-card spotlight-card tilt-card is-new-card" data-style-pick="github" aria-pressed="false">
+            <div class="style-preview preview-github" aria-hidden="true">
+              <div class="pv-beam"></div>
+              <div class="pv-side"><span></span><span></span><span></span></div>
+              <div class="pv-main">
+                <div class="pv-hero"><i></i><b></b></div>
+                <div class="pv-lyric"><span></span></div>
+                <div class="pv-bars"><i></i><b></b></div>
+              </div>
+            </div>
+            <div class="style-card-meta">
+              <div class="style-card-top">
+                <strong>星云深空</strong>
+                <span class="style-en-tag">GitHub · Universe</span>
+              </div>
+              <p>深空蓝紫星云、贡献绿格与等宽终端舞台，把每次跟读都记成一次 commit 的成就感。</p>
+            </div>
+          </button>
+
+          <button type="button" class="style-card spotlight-card tilt-card is-new-card" data-style-pick="figma" aria-pressed="false">
+            <div class="style-preview preview-figma" aria-hidden="true">
+              <div class="pv-beam"></div>
+              <div class="pv-side"><span></span><span></span><span></span></div>
+              <div class="pv-main">
+                <div class="pv-hero"><i></i><b></b></div>
+                <div class="pv-lyric"><span></span></div>
+                <div class="pv-bars"><i></i><b></b></div>
+              </div>
+            </div>
+            <div class="style-card-meta">
+              <div class="style-card-top">
+                <strong>多巴胺几何</strong>
+                <span class="style-en-tag">Figma · Config</span>
+              </div>
+              <p>橙紫蓝绿几何色块碰撞、粗黑描边与硬朗偏移投影，明亮活泼，一打开就想动手练两句。</p>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <div class="dialog-footer">
+        <span class="style-footer-tip">所选风格实时保存，新概念 1 与 2 全部生效</span>
+        <form method="dialog">
+          <button type="submit" class="btn btn-primary" autofocus>进入沉浸学习</button>
+        </form>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Modal Dialog 3: Keyboard Shortcuts -->
+  <dialog id="shortcuts-dialog" closedby="any" aria-labelledby="shortcuts-dialog-title">
+    <div class="dialog-shell dialog-shell-sm">
+      <div class="dialog-header">
+        <h1 id="shortcuts-dialog-title">键盘快捷键</h1>
+        <form method="dialog">
+          <button type="submit" class="icon-btn" aria-label="关闭快捷键窗口">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 6 6 18M6 6l12 12"/>
+            </svg>
+          </button>
+        </form>
+      </div>
+      <div class="dialog-body">
+        <ul class="shortcut-list">
+          <li><span>播放 / 暂停</span><kbd>Space</kbd></li>
+          <li><span>上一句 / 后退 5 秒</span><kbd>←</kbd></li>
+          <li><span>下一句 / 前进 5 秒</span><kbd>→</kbd></li>
+          <li><span>盲听遮罩一键显隐</span><kbd>B</kbd></li>
+          <li><span>切换官网风格（10 套轮换）</span><kbd>T</kbd></li>
+          <li><span>上一课 / 下一课</span><span><kbd>[</kbd> / <kbd>]</kbd></span></li>
+        </ul>
+      </div>
+      <div class="dialog-footer">
+        <form method="dialog">
+          <button type="submit" class="btn btn-primary" autofocus>知道了</button>
+        </form>
+      </div>
+    </div>
+  </dialog>
+
+  <script defer src="js/book-config.js"></script>
+  <script defer src="js/lessons-part1.js"></script>
+  <script defer src="js/lessons-part2.js"></script>
+  <script defer src="js/grammar-notes-part1.js"></script>
+  <script defer src="js/grammar-notes-part2.js"></script>
+  <script defer src="js/nce2-lessons.js"></script>
+  <script defer src="js/nce2-grammar-notes.js"></script>
+  <script defer src="js/nce3-lessons.js"></script>
+  <script defer src="js/nce3-grammar-notes.js"></script>
+  <script defer src="js/storage.js"></script>
+  <script defer src="js/app.js"></script>
+  <script defer src="js/theme-fx.js"></script>
+</body>
+</html>

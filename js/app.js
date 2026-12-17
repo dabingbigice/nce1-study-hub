@@ -1,0 +1,2951 @@
+/* ==========================================================================
+   新概念英语 1 · 精听工坊 — 主应用逻辑
+   ========================================================================== */
+
+(function () {
+  const Book = window.NCEBook;
+  const BOOK = Book ? Book.getBook() : { key: "NCE1", name: "新概念英语 1", mark: "NCE·1", sub: "", unitLabel: "单元", totalUnits: 72, manifestDir: "audio" };
+  const LESSONS = Book ? (Book.data("LESSONS") || []) : (window.NCE1_LESSONS || []);
+  const MODULES = Book ? (Book.data("MODULES") || []) : (window.NCE1_MODULES || []);
+  const STAGE_NOTES = Book ? (Book.data("STAGE_NOTES") || {}) : (window.NCE1_STAGE_NOTES || {});
+  const GRAMMAR_NOTES = Book ? (Book.data("GRAMMAR_NOTES") || {}) : (window.NCE1_GRAMMAR_NOTES || {});
+  const Storage = window.NCEStorage;
+
+  /* ------------------------------------------------------------------------
+     全局状态
+     ------------------------------------------------------------------------ */
+  const state = {
+    currentUnitId: 1,
+    filter: "all",
+    searchQuery: "",
+    collapsedModules: new Set(),
+
+    progress: Storage.loadProgress(),
+    notes: Storage.loadNotes(),
+    settings: Storage.loadSettings(),
+
+    // IndexedDB 与本地 ./audio 目录的音频/LRC 索引
+    idbAudioIds: new Set(),
+    idbLrcIds: new Set(),
+    manifestAudio: {}, // unitId -> { url, fileName }
+    manifestLrc: {},   // unitId -> { url, fileName }
+    manifestSourceType: null,
+
+    // 当前课程加载好的资源
+    currentAudioUrl: null,
+    currentAudioBlobUrl: null,
+    currentAudioOrigin: null, // 'idb' | 'manifest' | null
+    currentLrcLines: null,    // parsed array | null
+    currentLrcRaw: "",
+
+    // 播放引擎状态
+    sourceMode: "tts",        // 'official' | 'tts'
+    isPlaying: false,
+    activeLineIndex: -1,
+    loopSingleLine: false,
+    shadowMode: false,
+    autoChain: true,         // 自动连播默认开启：每课 5 遍后自动下一课
+    autoChainPlays: 0,
+
+    // A-B 复读状态 (仅 official 模式)
+    abState: "idle", // 'idle' | 'a-set' | 'looping'
+    abStart: null,
+    abEnd: null,
+
+    // 影子跟读定时器
+    shadowTimerId: null,
+    shadowRafId: null,
+    shadowEndTs: 0,
+    shadowDurationMs: 0,
+
+    // 语音合成状态
+    ttsVoices: [],
+    ttsSessionToken: 0,
+    ttsPlayingSingleLine: false,
+
+    // 听写答案数据
+    dictationItems: [],
+
+    // 自动保存笔记定时器
+    notesSaveTimer: null
+  };
+
+  // 连播状态以用户设置为准：除非用户手动关闭，否则始终开启
+  state.autoChain = state.settings.autoChain !== false;
+
+  /* ------------------------------------------------------------------------
+     DOM 引用缓存
+     ------------------------------------------------------------------------ */
+  // 已从界面移除的控件：仍保留空对象，避免旧逻辑在缺失元素时报错
+  const NOOP_EL = {
+    style: {}, dataset: {},
+    classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } },
+    setAttribute() {}, removeAttribute() {}, getAttribute() { return null; },
+    addEventListener() {}, removeEventListener() {}, click() {}, focus() {},
+    scrollIntoView() {}, appendChild() {}, removeChild() {},
+    querySelector() { return null; }, querySelectorAll() { return []; },
+    insertAdjacentHTML() {}, textContent: "", innerHTML: "", value: "", hidden: false
+  };
+  const REMOVED_IDS = new Set([
+    "open-import-btn", "lesson-quick-import-btn", "source-tts-btn",
+    "loop-line-btn", "shadow-mode-btn", "ab-loop-btn",
+    "grammar-detail-text", "pattern-list", "vocab-grid",
+    "lesson-notes-input", "notes-save-state", "custom-lrc-input",
+    "save-custom-lrc-btn", "clear-custom-lrc-btn", "auto-scroll-check", "hero-listen-count",
+    "prev-lesson-btn", "next-lesson-btn",
+    "import-dialog", "modal-audio-count", "modal-lrc-count", "modal-current-lesson-label",
+    "rescan-folder-btn", "drop-zone", "folder-picker-input", "files-picker-input",
+    "single-lesson-audio-input", "import-log", "coverage-grid", "clear-all-audio-btn",
+    "callout-import-btn"
+  ]);
+  const $ = (id) => document.getElementById(id) || (REMOVED_IDS.has(id) ? NOOP_EL : null);
+
+  const dom = {
+    liveAnnouncer: $("live-announcer"),
+    sidebar: $("lesson-sidebar"),
+    sidebarToggleBtn: $("sidebar-toggle-btn"),
+    sidebarBackdrop: $("sidebar-backdrop"),
+    lessonSearch: $("lesson-search"),
+    lessonTree: $("lesson-tree"),
+    brandMark: $("brand-mark"),
+    brandName: $("brand-name"),
+    brandSub: $("brand-sub"),
+    bookSwitchBtn: $("book-switch-btn"),
+    bookSwitchLabel: $("book-switch-label"),
+    statTotal: $("stat-total"),
+    statAudioTotal: $("stat-audio-total"),
+    statUnitLabel: $("stat-unit-label"),
+    filterChips: Array.from(document.querySelectorAll(".filter-chip")),
+
+    statMasteredCount: $("stat-mastered-count"),
+    statAudioCount: $("stat-audio-count"),
+    overallProgressText: $("overall-progress-text"),
+    overallProgressBar: $("overall-progress-bar"),
+
+    heroLessonBadge: $("hero-lesson-badge"),
+    heroModuleBadge: $("hero-module-badge"),
+    heroAudioSourceBadge: $("hero-audio-source-badge"),
+    heroWatermark: $("hero-watermark"),
+    lessonStatusBtn: $("lesson-status-btn"),
+    lessonStatusDot: $("lesson-status-dot"),
+    lessonStatusLabel: $("lesson-status-label"),
+    lessonQuickImportBtn: $("lesson-quick-import-btn"),
+    lessonTitleEn: $("lesson-title-en"),
+    lessonTitleCn: $("lesson-title-cn"),
+    heroEvenTag: $("hero-even-tag"),
+    heroEvenEn: $("hero-even-en"),
+    heroEvenCn: $("hero-even-cn"),
+    heroGrammar: $("hero-grammar"),
+    heroCoreSummary: $("hero-core-summary"),
+    heroListenCount: $("hero-listen-count"),
+    prevLessonBtn: $("prev-lesson-btn"),
+    nextLessonBtn: $("next-lesson-btn"),
+
+    audio: $("native-audio"),
+    sourceOfficialBtn: $("source-official-btn"),
+    officialStatusTag: $("official-status-tag"),
+    sourceTtsBtn: $("source-tts-btn"),
+    ttsAccentGroup: $("tts-accent-group"),
+    accentBtns: Array.from(document.querySelectorAll("#tts-accent-group [data-accent]")),
+
+    timeCurrent: $("time-current"),
+    timeTotal: $("time-total"),
+    scrubber: $("audio-scrubber"),
+    abRangeFill: $("ab-range-fill"),
+
+    shadowingBar: $("shadowing-bar"),
+    shadowingFill: $("shadowing-fill"),
+    shadowingSec: $("shadowing-sec"),
+
+    prevLineBtn: $("prev-line-btn"),
+    playPauseBtn: $("play-pause-btn"),
+    autoChainBtn: $("auto-chain-btn"),
+    iconPlay: $("icon-play"),
+    iconPause: $("icon-pause"),
+    nextLineBtn: $("next-line-btn"),
+    stopBtn: $("stop-btn"),
+    speedSelect: $("playback-speed"),
+    loopLineBtn: $("loop-line-btn"),
+    shadowModeBtn: $("shadow-mode-btn"),
+    abLoopBtn: $("ab-loop-btn"),
+
+    tabs: Array.from(document.querySelectorAll('[role="tab"]')),
+    panels: Array.from(document.querySelectorAll('[role="tabpanel"]')),
+
+    viewModeChips: Array.from(document.querySelectorAll(".mode-chip")),
+    scriptSourceCaption: $("script-source-caption"),
+    noOfficialCallout: $("no-official-callout"),
+    calloutImportBtn: $("callout-import-btn"),
+    calloutSwitchTtsBtn: $("callout-switch-tts-btn"),
+    audioNoLrcNote: $("audio-no-lrc-note"),
+    sentenceList: $("sentence-list"),
+    lyricLines: $("lyric-lines"),
+
+    dictationList: $("dictation-list"),
+    dictationCheckBtn: $("dictation-check-btn"),
+    dictationRevealBtn: $("dictation-reveal-btn"),
+    dictationResetBtn: $("dictation-reset-btn"),
+    dictationScoreBanner: $("dictation-score-banner"),
+    lessonGrammarNote: $("lesson-grammar-note"),
+    originalTextList: $("original-text-list"),
+    originalTitle: $("original-title"),
+    originalSubtitle: $("original-subtitle"),
+    originalStats: $("original-stats"),
+    origViewChips: Array.from(document.querySelectorAll("[data-orig-view]")),
+    origPopover: null,
+    openCurrentStageReviewBtn: $("open-current-stage-review-btn"),
+    reviewDialog: $("review-dialog"),
+    reviewDialogTitle: $("review-dialog-title"),
+    reviewDialogBody: $("review-dialog-body"),
+
+    grammarDetailText: $("grammar-detail-text"),
+    patternList: $("pattern-list"),
+    vocabGrid: $("vocab-grid"),
+
+    lessonNotesInput: $("lesson-notes-input"),
+    notesSaveState: $("notes-save-state"),
+    customLrcInput: $("custom-lrc-input"),
+    saveCustomLrcBtn: $("save-custom-lrc-btn"),
+    clearCustomLrcBtn: $("clear-custom-lrc-btn"),
+
+    // Dialogs
+    openImportBtn: $("open-import-btn"),
+    importDialog: $("import-dialog"),
+    modalAudioCount: $("modal-audio-count"),
+    modalLrcCount: $("modal-lrc-count"),
+    modalCurrentLessonLabel: $("modal-current-lesson-label"),
+    rescanFolderBtn: $("rescan-folder-btn"),
+    dropZone: $("drop-zone"),
+    folderPickerInput: $("folder-picker-input"),
+    filesPickerInput: $("files-picker-input"),
+    singleLessonAudioInput: $("single-lesson-audio-input"),
+    importLog: $("import-log"),
+    coverageGrid: $("coverage-grid"),
+    clearAllAudioBtn: $("clear-all-audio-btn"),
+
+    openSettingsBtn: $("open-settings-btn"),
+    settingsDialog: $("settings-dialog"),
+    themeRadios: Array.from(document.querySelectorAll('input[name="theme-mode"]')),
+    systemThemeHint: $("system-theme-hint"),
+    shadowGapRange: $("shadow-gap-range"),
+    shadowGapValue: $("shadow-gap-value"),
+    autoScrollCheck: $("auto-scroll-check"),
+    exportProgressBtn: $("export-progress-btn"),
+    importProgressInput: $("import-progress-input"),
+
+    openStyleBtn: $("open-style-btn"),
+    styleTriggerLabel: $("style-trigger-label"),
+    styleDialog: $("style-dialog"),
+    styleCards: Array.from(document.querySelectorAll("[data-style-pick]")),
+    schemePills: Array.from(document.querySelectorAll("[data-scheme-pick]")),
+
+    openShortcutsBtn: $("open-shortcuts-btn"),
+    shortcutsDialog: $("shortcuts-dialog")
+  };
+
+  /* ------------------------------------------------------------------------
+     工具函数
+     ------------------------------------------------------------------------ */
+  function lessonLabel(unit) {
+    return unit.odd === unit.even ? ("Lesson " + unit.odd) : ("Lesson " + unit.odd + " & " + unit.even);
+  }
+
+  function shortLessonLabel(u) {
+    return u.odd === u.even ? ("L" + u.odd) : ("L" + u.odd + " & " + u.even);
+  }
+
+  function applyBookChrome() {
+    if (!dom.brandMark) return;
+    dom.brandMark.textContent = BOOK.mark;
+    dom.brandName.textContent = BOOK.name + " · 精听工坊";
+    dom.brandSub.textContent = BOOK.sub;
+    if (dom.statTotal) dom.statTotal.textContent = String(BOOK.totalUnits);
+    if (dom.statAudioTotal) dom.statAudioTotal.textContent = String(BOOK.totalUnits);
+    if (dom.statUnitLabel) dom.statUnitLabel.textContent = BOOK.unitLabel;
+    if (dom.bookSwitchLabel) {
+      var target = Book ? Book.BOOKS[Book.nextBookId()] : null;
+      dom.bookSwitchLabel.textContent = target ? ("切换到 " + target.mark) : "切换册别";
+    }
+  }
+
+  function announce(msg) {
+    if (!dom.liveAnnouncer) return;
+    dom.liveAnnouncer.textContent = "";
+    requestAnimationFrame(() => {
+      dom.liveAnnouncer.textContent = msg;
+    });
+  }
+
+  function getUnitById(id) {
+    return LESSONS.find((u) => u.id === id) || LESSONS[0];
+  }
+
+  function getUnitProgress(unitId) {
+    if (!state.progress.units[unitId]) {
+      state.progress.units[unitId] = { status: "none", listens: 0 };
+    }
+    return state.progress.units[unitId];
+  }
+
+  function hasOfficialAudio(unitId) {
+    return state.idbAudioIds.has(unitId) || Boolean(state.manifestAudio[unitId]);
+  }
+
+  function hasImportedLrc(unitId) {
+    return state.idbLrcIds.has(unitId) || Boolean(state.manifestLrc[unitId]);
+  }
+
+  function formatTime(sec) {
+    if (!Number.isFinite(sec) || sec < 0) return "00:00";
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  }
+
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function formatRichText(str) {
+    return escapeHtml(str).replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
+  }
+
+  function stripRichMarkers(str) {
+    return String(str || "").replace(/\*\*([^*\n]+)\*\*/g, "$1");
+  }
+
+  function isBoilerplateLine(en) {
+    return /^listen\s+to\s+the\s+tape\s+then\s+answer\s+this\s+question\.?$/i.test((en || "").trim());
+  }
+
+  function stripBoilerplateLines(lines) {
+    return (lines || []).filter((l) => !isBoilerplateLine(l.en));
+  }
+
+  function getActiveScriptLines() {
+    if (state.currentLrcLines && state.currentLrcLines.length > 0) {
+      return state.currentLrcLines;
+    }
+    const unit = getUnitById(state.currentUnitId);
+    return stripBoilerplateLines(unit.practiceLines).map((l) => ({
+      time: null,
+      endTime: null,
+      speaker: l.speaker,
+      en: l.en,
+      cn: l.cn
+    }));
+  }
+
+  function isTimedLrcActive() {
+    return Boolean(
+      state.currentLrcLines &&
+      state.currentLrcLines.length > 0 &&
+      state.currentLrcLines.some((l) => l.time !== null)
+    );
+  }
+
+  /* ------------------------------------------------------------------------
+     主题系统 (3态明暗覆盖 + 5套旗舰官网视觉风格)
+     ------------------------------------------------------------------------ */
+  const UI_STYLES = [
+    { id: "linear", name: "曜石星穹" },
+    { id: "apple", name: "苹果琉璃" },
+    { id: "stripe", name: "极光官网" },
+    { id: "porsche", name: "黑金奢华" },
+    { id: "cyber", name: "未来光刃" },
+    { id: "vercel", name: "极夜黑白" },
+    { id: "spotify", name: "霓虹律动" },
+    { id: "anthropic", name: "暖砂书院" },
+    { id: "github", name: "星云深空" },
+    { id: "figma", name: "多巴胺几何" }
+  ];
+
+  const darkMedia = window.matchMedia("(prefers-color-scheme: dark)");
+
+  function updateSystemThemeHint() {
+    if (dom.systemThemeHint) {
+      dom.systemThemeHint.textContent = darkMedia.matches ? "(当前深色)" : "(当前浅色)";
+    }
+  }
+
+  function applyColorScheme(mode, persist = true) {
+    const meta = document.querySelector('meta[name="color-scheme"]');
+    if (mode === "light" || mode === "dark") {
+      if (meta) meta.content = mode;
+      if (persist) {
+        try { localStorage.setItem("nce1-color-scheme", mode); } catch (e) {}
+      }
+    } else {
+      if (meta) meta.content = "light dark";
+      if (persist) {
+        try { localStorage.removeItem("nce1-color-scheme"); } catch (e) {}
+      }
+    }
+    syncThemeRadios();
+  }
+
+  function syncThemeRadios() {
+    let saved = null;
+    try { saved = localStorage.getItem("nce1-color-scheme"); } catch (e) {}
+    const current = saved === "light" || saved === "dark" ? saved : "system";
+    for (const r of dom.themeRadios) {
+      r.checked = r.value === current;
+    }
+    for (const pill of dom.schemePills) {
+      pill.setAttribute("aria-pressed", String(pill.dataset.schemePick === current));
+    }
+  }
+
+  function getSavedVisualStyle() {
+    let saved = "linear";
+    try { saved = localStorage.getItem("nce-ui-style") || "linear"; } catch (e) {}
+    return UI_STYLES.some((s) => s.id === saved) ? saved : "linear";
+  }
+
+  function applyVisualStyle(styleId, persist = true, silent = false) {
+    const target = UI_STYLES.find((s) => s.id === styleId) || UI_STYLES[0];
+    document.documentElement.dataset.style = target.id;
+    if (persist) {
+      try { localStorage.setItem("nce-ui-style", target.id); } catch (e) {}
+    }
+    if (dom.styleTriggerLabel) {
+      dom.styleTriggerLabel.textContent = target.name;
+    }
+    for (const card of dom.styleCards) {
+      card.setAttribute("aria-pressed", String(card.dataset.stylePick === target.id));
+    }
+    if (!silent) {
+      announce(`已切换界面风格：${target.name}`);
+    }
+  }
+
+  function cycleVisualStyle() {
+    const cur = getSavedVisualStyle();
+    const idx = UI_STYLES.findIndex((s) => s.id === cur);
+    const next = UI_STYLES[(idx + 1) % UI_STYLES.length];
+    applyVisualStyle(next.id, true, false);
+  }
+
+  darkMedia.addEventListener("change", updateSystemThemeHint);
+  window.addEventListener("storage", (e) => {
+    if (e.key === "nce1-color-scheme") {
+      applyColorScheme(e.newValue || "system", false);
+    } else if (e.key === "nce-ui-style") {
+      applyVisualStyle(e.newValue || "linear", false, true);
+    }
+  });
+
+  /* ------------------------------------------------------------------------
+     Dialog Light-Dismiss Fallback (Safari 无 closedby 支持时生效)
+     ------------------------------------------------------------------------ */
+  function setupDialogFallbacks() {
+    if (!("closedBy" in HTMLDialogElement.prototype)) {
+      const outside = (e, dialog) => {
+        const r = dialog.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      };
+      for (const dialog of document.querySelectorAll('dialog[closedby="any"]')) {
+        let pressedOutside = false;
+        dialog.addEventListener("pointerdown", (e) => {
+          pressedOutside = outside(e, dialog);
+        });
+        dialog.addEventListener("pointerup", (e) => {
+          if (pressedOutside && outside(e, dialog)) dialog.close();
+        });
+      }
+    }
+    for (const dialog of document.querySelectorAll("dialog")) {
+      dialog.addEventListener("close", () => {
+        dialog.returnValue = "";
+      });
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     Accessible Tabs (Keyboard ArrowLeft/Right/Home/End + beforematch)
+     ------------------------------------------------------------------------ */
+  function selectTab(targetTab, focusTab = false) {
+    for (const tab of dom.tabs) {
+      const isSelected = tab === targetTab;
+      tab.setAttribute("aria-selected", String(isSelected));
+      tab.tabIndex = isSelected ? 0 : -1;
+    }
+    for (const panel of dom.panels) {
+      const matches = panel.getAttribute("aria-labelledby") === targetTab.id;
+      if (matches) {
+        panel.removeAttribute("hidden");
+      } else {
+        panel.hidden = "until-found";
+      }
+    }
+    if (focusTab) {
+      targetTab.focus();
+      targetTab.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+  }
+
+  function setupTabs() {
+    for (const tab of dom.tabs) {
+      tab.addEventListener("click", () => selectTab(tab, false));
+      tab.addEventListener("keydown", (e) => {
+        const idx = dom.tabs.indexOf(tab);
+        let nextIdx = null;
+        if (e.key === "ArrowRight") nextIdx = (idx + 1) % dom.tabs.length;
+        else if (e.key === "ArrowLeft") nextIdx = (idx - 1 + dom.tabs.length) % dom.tabs.length;
+        else if (e.key === "Home") nextIdx = 0;
+        else if (e.key === "End") nextIdx = dom.tabs.length - 1;
+        if (nextIdx !== null) {
+          e.preventDefault();
+          selectTab(dom.tabs[nextIdx], true);
+        }
+      });
+    }
+
+    // 支持浏览器原生 Ctrl+F 查找隐藏的 tabpanel 时自动切过去
+    for (const panel of dom.panels) {
+      panel.addEventListener("beforematch", () => {
+        const tabId = panel.getAttribute("aria-labelledby");
+        const tab = document.getElementById(tabId);
+        if (tab) selectTab(tab, false);
+      });
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     统计与侧边栏目录渲染
+     ------------------------------------------------------------------------ */
+  function updateGlobalStats() {
+    let masteredCount = 0;
+    let audioCount = 0;
+    for (const u of LESSONS) {
+      if (getUnitProgress(u.id).status === "mastered") masteredCount++;
+      if (hasOfficialAudio(u.id)) audioCount++;
+    }
+    const pct = Math.round((masteredCount / LESSONS.length) * 100);
+    dom.statMasteredCount.textContent = String(masteredCount);
+    dom.statAudioCount.textContent = String(audioCount);
+    dom.overallProgressText.textContent = `${pct}% (${masteredCount}/${BOOK.totalUnits})`;
+    dom.overallProgressBar.value = masteredCount;
+    dom.overallProgressBar.textContent = `${pct}%`;
+
+    // 同步导入弹窗计数
+    let lrcCount = 0;
+    for (const u of LESSONS) {
+      if (hasImportedLrc(u.id)) lrcCount++;
+    }
+    dom.modalAudioCount.textContent = String(audioCount);
+    dom.modalLrcCount.textContent = String(lrcCount);
+  }
+
+  function renderSidebar() {
+    const query = state.searchQuery.trim().toLowerCase();
+    const fragment = document.createDocumentFragment();
+    let visibleTotal = 0;
+
+    for (const mod of MODULES) {
+      const modLessons = LESSONS.filter((u) => {
+        if (u.module !== mod.id) return false;
+        const prog = getUnitProgress(u.id);
+        if (state.filter === "audio" && !hasOfficialAudio(u.id)) return false;
+        if (state.filter === "mastered" && prog.status !== "mastered") return false;
+        if (state.filter === "learning" && prog.status === "mastered") return false;
+
+        if (query) {
+          const note = GRAMMAR_NOTES[u.id];
+          const hay = `l${u.odd} l${u.even} lesson ${u.odd} ${u.even} ${u.titleEn} ${u.titleCn} ${u.evenTitleEn} ${u.grammar} ${note ? note.headline + " " + note.mnemonic : ""}`.toLowerCase();
+          if (!hay.includes(query)) return false;
+        }
+        return true;
+      });
+
+      if (modLessons.length === 0) continue;
+      visibleTotal += modLessons.length;
+
+      const group = document.createElement("div");
+      group.className = "module-group";
+
+      const isCollapsed = !query && state.collapsedModules.has(mod.id);
+
+      const allModUnits = LESSONS.filter((u) => u.module === mod.id);
+      const modMastered = allModUnits.filter((u) => getUnitProgress(u.id).status === "mastered").length;
+
+      const h = document.createElement("h2");
+      h.className = "module-heading";
+      const toggleBtn = document.createElement("button");
+      toggleBtn.type = "button";
+      toggleBtn.className = "module-toggle";
+      toggleBtn.setAttribute("aria-expanded", String(!isCollapsed));
+      toggleBtn.innerHTML = `
+        <span>${escapeHtml(mod.title)}</span>
+        <span class="module-meta-right">
+          <span class="module-mastered-pill${modMastered > 0 ? " has-progress" : ""}" title="本阶段已掌握 ${modMastered}/${allModUnits.length}">${modMastered}/${allModUnits.length}</span>
+          <span class="module-range">${escapeHtml(mod.range)}</span>
+        </span>
+      `;
+      toggleBtn.addEventListener("click", () => {
+        if (state.collapsedModules.has(mod.id)) {
+          state.collapsedModules.delete(mod.id);
+        } else {
+          state.collapsedModules.add(mod.id);
+        }
+        renderSidebar();
+      });
+      const reviewBtn = document.createElement("button");
+      reviewBtn.type = "button";
+      reviewBtn.className = "module-review-btn";
+      reviewBtn.textContent = "复习";
+      reviewBtn.title = "查看本阶段语法复习";
+      reviewBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        openStageReview(mod);
+      });
+      h.appendChild(toggleBtn);
+      h.appendChild(reviewBtn);
+      group.appendChild(h);
+
+      const ul = document.createElement("ul");
+      ul.className = "module-list";
+      if (isCollapsed) ul.hidden = true;
+
+      for (const u of modLessons) {
+        const li = document.createElement("li");
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "lesson-nav-btn";
+        if (u.id === state.currentUnitId) {
+          btn.setAttribute("aria-current", "page");
+        }
+
+        const prog = getUnitProgress(u.id);
+        const audioDot = hasOfficialAudio(u.id)
+          ? '<span class="nav-dot nav-dot-audio" title="已载入原版音频"></span>'
+          : "";
+        let statusDot = "";
+        if (prog.status === "mastered") statusDot = '<span class="nav-dot nav-dot-mastered" title="已掌握"></span>';
+        else if (prog.status === "learning") statusDot = '<span class="nav-dot nav-dot-learning" title="学习中"></span>';
+
+        btn.innerHTML = `
+          <span class="nav-num">L${String(u.odd).padStart(3, "0")}</span>
+          <span class="nav-titles">
+            <span class="nav-en" lang="en">${escapeHtml(u.titleEn)}</span>
+            <span class="nav-cn">${escapeHtml(u.titleCn)}</span>
+          </span>
+          <span class="nav-badges">${audioDot}${statusDot}</span>
+        `;
+
+        btn.addEventListener("click", () => {
+          loadUnit(u.id);
+          closeMobileSidebar();
+        });
+
+        li.appendChild(btn);
+        ul.appendChild(li);
+      }
+
+      group.appendChild(ul);
+      fragment.appendChild(group);
+    }
+
+    dom.lessonTree.innerHTML = "";
+    if (visibleTotal === 0) {
+      const empty = document.createElement("p");
+      empty.className = "empty-search-msg";
+      empty.textContent = "没有找到匹配的课程，试试清除筛选条件或换个关键词。";
+      dom.lessonTree.appendChild(empty);
+    } else {
+      dom.lessonTree.appendChild(fragment);
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     加载并渲染当前课程单元
+     ------------------------------------------------------------------------ */
+  async function loadUnit(unitId, autoFocusHeading = false) {
+    stopAllPlayback();
+    resetABLoop();
+    state.autoChainPlays = 0;
+    updateAutoChainUI();
+
+    state.currentUnitId = unitId;
+    state.progress.lastUnitId = unitId;
+    Storage.saveProgress(state.progress);
+
+    const unit = getUnitById(unitId);
+    const mod = MODULES.find((m) => m.id === unit.module);
+
+    // 动态更新文档标题 (WCAG 2.4.2)
+    document.title = `${lessonLabel(unit)} ${unit.titleEn} | ${BOOK.name} · 精听学习工坊`;
+
+    // 确保对应模块展开
+    state.collapsedModules.delete(unit.module);
+
+    // 释放上一个 Blob URL
+    if (state.currentAudioBlobUrl) {
+      URL.revokeObjectURL(state.currentAudioBlobUrl);
+      state.currentAudioBlobUrl = null;
+    }
+    state.currentAudioUrl = null;
+    state.currentAudioOrigin = null;
+    state.currentLrcLines = null;
+    state.currentLrcRaw = "";
+
+    // 1. 尝试从 IndexedDB 或 manifest 加载音频
+    try {
+      const idbAudio = await Storage.idbGet(Storage.STORE_AUDIO, unitId);
+      if (idbAudio && idbAudio.blob) {
+        state.currentAudioBlobUrl = URL.createObjectURL(idbAudio.blob);
+        state.currentAudioUrl = state.currentAudioBlobUrl;
+        state.currentAudioOrigin = "idb";
+      } else if (state.manifestAudio[unitId]) {
+        state.currentAudioUrl = state.manifestAudio[unitId].url;
+        state.currentAudioOrigin = "manifest";
+      }
+    } catch (e) {
+      if (state.manifestAudio[unitId]) {
+        state.currentAudioUrl = state.manifestAudio[unitId].url;
+        state.currentAudioOrigin = "manifest";
+      }
+    }
+
+    // 2. 尝试从 IndexedDB 或 manifest 加载 LRC
+    try {
+      const idbLrc = await Storage.idbGet(Storage.STORE_LRC, unitId);
+      if (idbLrc && idbLrc.text) {
+        state.currentLrcRaw = idbLrc.text;
+        state.currentLrcLines = stripBoilerplateLines(Storage.parseLRC(idbLrc.text));
+      } else if (state.manifestLrc[unitId]) {
+        const resp = await fetch(state.manifestLrc[unitId].url);
+        if (resp.ok) {
+          const text = await resp.text();
+          state.currentLrcRaw = text;
+          state.currentLrcLines = stripBoilerplateLines(Storage.parseLRC(text));
+        }
+      }
+    } catch (e) {}
+
+    // 绑定 <audio>
+    if (state.currentAudioUrl) {
+      dom.audio.src = state.currentAudioUrl;
+      dom.audio.playbackRate = Number(state.settings.speed) || 1;
+      dom.audio.load();
+      state.sourceMode = "official";
+    } else {
+      dom.audio.removeAttribute("src");
+      dom.audio.load();
+      state.sourceMode = "tts";
+    }
+
+    // 更新 Hero 区
+    dom.heroLessonBadge.textContent = lessonLabel(unit);
+    dom.heroModuleBadge.textContent = mod ? mod.title.split("·")[0].trim() : `模块 ${unit.module}`;
+    if (dom.heroWatermark) {
+      dom.heroWatermark.textContent = String(unit.odd).padStart(2, "0");
+    }
+    dom.lessonTitleEn.textContent = unit.titleEn;
+    dom.lessonTitleCn.textContent = unit.titleCn;
+    dom.heroEvenTag.textContent = `Lesson ${unit.even} 句型操练`;
+    dom.heroEvenEn.textContent = unit.evenTitleEn;
+    dom.heroEvenCn.textContent = unit.evenTitleCn;
+    const curNote = GRAMMAR_NOTES[unit.id];
+    const heroExamples = (curNote && curNote.examples && curNote.examples.length)
+      ? curNote.examples.slice(0, 2)
+      : (unit.patterns || []).slice(0, 2);
+    const exampleLines = heroExamples.map((p) =>
+      '<div class="grammar-example"><span lang="en">' + escapeHtml(p.en) + '</span>' +
+      (p.cn ? '<span class="grammar-example-cn">' + escapeHtml(p.cn) + '</span>' : '') + '</div>'
+    ).join("");
+    dom.heroGrammar.innerHTML = exampleLines || escapeHtml(curNote ? curNote.headline : unit.grammar);
+    if (dom.heroCoreSummary) {
+      dom.heroCoreSummary.textContent = curNote
+        ? `${stripRichMarkers(curNote.headline)} · ${stripRichMarkers(curNote.mnemonic)}`
+        : (unit.grammar || "") + (unit.grammarDetail ? " · " + unit.grammarDetail : "");
+    }
+    if (dom.openCurrentStageReviewBtn && mod) {
+      const stageShort = mod.title.split("·")[0].trim();
+      dom.openCurrentStageReviewBtn.textContent = `${stageShort}总复习`;
+      dom.openCurrentStageReviewBtn.title = `打开${mod.title} (${mod.range}) 单元总复习`;
+    }
+    dom.modalCurrentLessonLabel.textContent = shortLessonLabel(unit);
+
+    dom.prevLessonBtn.disabled = unitId <= 1;
+    dom.nextLessonBtn.disabled = unitId >= LESSONS.length;
+
+    updateLessonStatusUI();
+    updateSourceModeUI();
+    renderSentenceList();
+    renderDictation();
+    renderGrammarAndVocab();
+    renderGrammarNotes();
+    renderOriginalText();
+    renderNotesAndCustomLrc();
+    renderSidebar();
+    updateGlobalStats();
+
+    if (autoFocusHeading) {
+      dom.lessonTitleEn.focus();
+    }
+    announce(`已切换到第 ${unit.odd} 课 ${unit.titleEn}`);
+  }
+
+  function updateLessonStatusUI() {
+    const prog = getUnitProgress(state.currentUnitId);
+    const map = {
+      none: "未开始",
+      learning: "学习中",
+      mastered: "已掌握 ✓"
+    };
+    dom.lessonStatusDot.dataset.state = prog.status;
+    dom.lessonStatusLabel.textContent = map[prog.status] || "未开始";
+    dom.lessonStatusBtn.classList.toggle("is-mastered-pop", prog.status === "mastered");
+    dom.heroListenCount.textContent = String(prog.listens || 0);
+  }
+
+  function updateSourceModeUI() {
+    const hasAudio = Boolean(state.currentAudioUrl);
+    const hasLrc = Boolean(state.currentLrcLines && state.currentLrcLines.length > 0);
+
+    dom.sourceOfficialBtn.setAttribute("aria-pressed", String(state.sourceMode === "official"));
+    dom.sourceTtsBtn.setAttribute("aria-pressed", String(state.sourceMode === "tts"));
+
+    dom.officialStatusTag.textContent = hasAudio ? (hasLrc ? "音频+LRC" : "已载入") : "未导入";
+    dom.officialStatusTag.classList.toggle("has-audio", hasAudio);
+
+    // 英/美口音切换器在语音演练模式下展示，或在单词朗读时也保留可见
+    dom.ttsAccentGroup.style.opacity = state.sourceMode === "tts" ? "1" : "0.7";
+    dom.abLoopBtn.hidden = !(state.sourceMode === "official" && hasAudio);
+
+    if (hasAudio && state.sourceMode === "official") {
+      if (state.currentAudioOrigin === "idb") {
+        dom.heroAudioSourceBadge.textContent = hasLrc ? "用户导入 MP3 + 同步字幕" : "用户导入 MP3 音频";
+      } else if (state.manifestSourceType === "practice-neural-tts") {
+        dom.heroAudioSourceBadge.textContent = hasLrc ? "配套英音 MP3 + LRC（测试演练）" : "配套英音 MP3（测试演练）";
+      } else {
+        dom.heroAudioSourceBadge.textContent = hasLrc ? "课文音频 + 同步字幕" : "课文音频";
+      }
+      dom.heroAudioSourceBadge.classList.add("is-official");
+    } else {
+      dom.heroAudioSourceBadge.textContent = "浏览器实时语音朗读";
+      dom.heroAudioSourceBadge.classList.remove("is-official");
+    }
+
+    // 提示横幅控制
+    dom.noOfficialCallout.hidden = !(state.sourceMode === "official" && !hasAudio);
+    dom.audioNoLrcNote.hidden = !(state.sourceMode === "official" && hasAudio && !hasLrc);
+
+    if (hasLrc) {
+      dom.scriptSourceCaption.textContent = isTimedLrcActive()
+        ? "已启用 LRC 同步字幕 · 点击任意一句单句点读"
+        : "已载入自定义双语字幕 · 点击任意一句朗读";
+    } else {
+      dom.scriptSourceCaption.textContent = "配套核心语法精听句型 · 点击任意一句单句点读 · Space 播放/暂停";
+    }
+
+    // 初始化进度条读数
+    if (state.sourceMode === "tts") {
+      const lines = getActiveScriptLines();
+      dom.scrubber.min = 0;
+      dom.scrubber.max = Math.max(lines.length, 1);
+      dom.scrubber.step = 1;
+      dom.scrubber.value = Math.max(state.activeLineIndex + 1, 0);
+      dom.timeCurrent.textContent = `${Math.max(state.activeLineIndex + 1, 0)}/${lines.length}`;
+      dom.timeTotal.textContent = "句";
+    } else {
+      dom.scrubber.min = 0;
+      dom.scrubber.max = Number.isFinite(dom.audio.duration) ? dom.audio.duration : 100;
+      dom.scrubber.step = 0.1;
+      dom.scrubber.value = dom.audio.currentTime || 0;
+      dom.timeCurrent.textContent = formatTime(dom.audio.currentTime || 0);
+      dom.timeTotal.textContent = Number.isFinite(dom.audio.duration) ? formatTime(dom.audio.duration) : "00:00";
+    }
+    syncRangeFallbackProgress(dom.scrubber);
+  }
+
+  /* ------------------------------------------------------------------------
+     精听字幕列表渲染
+     ------------------------------------------------------------------------ */
+  function renderLyricStage() {
+    if (!dom.lyricLines) return;
+    const lines = getActiveScriptLines();
+    if (!lines.length) {
+      dom.lyricLines.innerHTML = '<div class="lyric-empty">暂无课文</div>';
+      return;
+    }
+    const el = document.createElement("div");
+    el.className = "lyric-line is-active";
+    el.addEventListener("click", () => playFromLine(Math.max(0, state.activeLineIndex), false));
+    dom.lyricLines.replaceChildren(el);
+    highlightLyricLine(Math.max(0, state.activeLineIndex));
+  }
+
+  function highlightLyricLine(index) {
+    if (!dom.lyricLines) return;
+    const lines = getActiveScriptLines();
+    const el = dom.lyricLines.querySelector(".lyric-line");
+    if (!el || !lines.length) return;
+    let i = Math.max(0, Math.min(index, lines.length - 1));
+    // 跳过 LRC 里的 "Lesson N" 编号行，台词框直接显示课文内容
+    while (i < lines.length && /^Lesson\s+\d+$/i.test((lines[i].en || "").trim())) i++;
+    if (i >= lines.length) i = Math.max(0, Math.min(index, lines.length - 1));
+    const nextText = lines[i].en || "";
+    if (el.textContent !== nextText) {
+      el.textContent = nextText;
+      el.classList.remove("is-fresh");
+      void el.offsetWidth;
+      el.classList.add("is-fresh");
+    }
+  }
+
+  function renderSentenceList() {
+    const lines = getActiveScriptLines();
+    renderLyricStage();
+    dom.sentenceList.dataset.view = state.settings.viewMode || "bilingual";
+    dom.sentenceList.innerHTML = "";
+
+    const fragment = document.createDocumentFragment();
+    lines.forEach((line, idx) => {
+      const li = document.createElement("li");
+      li.className = "sentence-item";
+      li.dataset.index = String(idx);
+      if (idx === state.activeLineIndex) li.classList.add("is-active");
+
+      const playBtn = document.createElement("button");
+      playBtn.type = "button";
+      playBtn.className = "line-play-btn";
+      playBtn.setAttribute("aria-label", `播放第 ${idx + 1} 句`);
+      playBtn.innerHTML = `<svg aria-hidden="true" viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>`;
+      playBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        playFromLine(idx, false);
+      });
+
+      const body = document.createElement("div");
+      body.className = "line-body";
+      const metaParts = [];
+      if (line.speaker) metaParts.push(`<span class="line-speaker">${escapeHtml(line.speaker)}</span>`);
+      if (line.time !== null) metaParts.push(`<span class="line-time">${formatTime(line.time)}</span>`);
+      const metaHtml = metaParts.length ? `<div class="line-meta">${metaParts.join("")}</div>` : "";
+
+      body.innerHTML = `
+        ${metaHtml}
+        <p class="line-en" lang="en">${escapeHtml(line.en)}</p>
+        ${line.cn ? `<p class="line-cn">${escapeHtml(line.cn)}</p>` : ""}
+      `;
+
+      body.addEventListener("click", () => {
+        if (state.settings.viewMode === "blind" && !li.classList.contains("is-revealed")) {
+          li.classList.add("is-revealed");
+        }
+        playFromLine(idx, false);
+      });
+
+      const actions = document.createElement("div");
+      actions.className = "line-actions";
+
+      const repeatBtn = document.createElement("button");
+      repeatBtn.type = "button";
+      repeatBtn.className = "line-mini-btn";
+      repeatBtn.textContent = "复读";
+      repeatBtn.setAttribute("aria-label", `单句循环复读第 ${idx + 1} 句`);
+      repeatBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        setLoopSingleLine(true);
+        playFromLine(idx, false);
+      });
+      actions.appendChild(repeatBtn);
+
+      li.appendChild(playBtn);
+      li.appendChild(body);
+      li.appendChild(actions);
+      fragment.appendChild(li);
+    });
+
+    dom.sentenceList.appendChild(fragment);
+  }
+
+  function highlightActiveLine(index) {
+    state.activeLineIndex = index;
+    highlightLyricLine(index);
+    const items = dom.sentenceList.querySelectorAll(".sentence-item");
+    items.forEach((el, idx) => {
+      el.classList.toggle("is-active", idx === index);
+    });
+    if (dom.originalTextList) {
+      dom.originalTextList.querySelectorAll(".orig-sent").forEach((el) => {
+        el.classList.toggle("is-active", Number(el.dataset.index) === index);
+      });
+    }
+    if (state.sourceMode === "tts") {
+      const lines = getActiveScriptLines();
+      dom.scrubber.value = Math.max(index + 1, 0);
+      dom.timeCurrent.textContent = `${Math.max(index + 1, 0)}/${lines.length}`;
+      syncRangeFallbackProgress(dom.scrubber);
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     影子跟读倒计时控制器
+     ------------------------------------------------------------------------ */
+  function clearShadowPause() {
+    if (state.shadowTimerId) {
+      clearTimeout(state.shadowTimerId);
+      state.shadowTimerId = null;
+    }
+    if (state.shadowRafId) {
+      cancelAnimationFrame(state.shadowRafId);
+      state.shadowRafId = null;
+    }
+    dom.shadowingBar.hidden = true;
+  }
+
+  function runShadowPause(durationMs, onDone) {
+    clearShadowPause();
+    const clampedMs = Math.max(1500, Math.min(durationMs, 9000));
+    state.shadowDurationMs = clampedMs;
+    state.shadowEndTs = performance.now() + clampedMs;
+    dom.shadowingBar.hidden = false;
+
+    function tick() {
+      const remain = Math.max(0, state.shadowEndTs - performance.now());
+      const ratio = remain / state.shadowDurationMs;
+      dom.shadowingFill.style.transform = `scaleX(${ratio.toFixed(3)})`;
+      dom.shadowingSec.textContent = `${(remain / 1000).toFixed(1)}s`;
+      if (remain > 0 && state.isPlaying) {
+        state.shadowRafId = requestAnimationFrame(tick);
+      }
+    }
+    tick();
+
+    state.shadowTimerId = setTimeout(() => {
+      clearShadowPause();
+      if (state.isPlaying) onDone();
+    }, clampedMs);
+  }
+
+  /* ------------------------------------------------------------------------
+     双引擎音频播放系统：Engine 1 (<audio>) + Engine 2 (Web Speech API)
+     ------------------------------------------------------------------------ */
+  function updatePlayButtonUI() {
+    dom.playPauseBtn.classList.toggle("is-playing", state.isPlaying);
+    dom.playPauseBtn.setAttribute("aria-label", state.isPlaying ? "暂停播放" : "开始播放");
+    document.body.classList.toggle("is-audio-playing", state.isPlaying);
+  }
+
+  function updateAutoChainUI() {
+    if (!dom.autoChainBtn) return;
+    dom.autoChainBtn.setAttribute("aria-pressed", String(state.autoChain));
+    const doneCount = Math.min(state.autoChainPlays, 5);
+    if (state.autoChain) {
+      const pips = Array.from({ length: 5 }, (_, i) =>
+        `<span class="chain-pip${i < doneCount ? " is-done" : ""}"></span>`
+      ).join("");
+      dom.autoChainBtn.innerHTML = `<span>连播 ${doneCount}/5</span><span class="chain-pips" aria-hidden="true">${pips}</span>`;
+    } else {
+      dom.autoChainBtn.textContent = "连播 ×5";
+    }
+  }
+
+  function playOfficialFromStart() {
+    dom.audio.currentTime = 0;
+    dom.audio.playbackRate = Number(state.settings.speed) || 1;
+    highlightActiveLine(0);
+    dom.audio.play().then(() => {
+      state.isPlaying = true;
+      updatePlayButtonUI();
+    }).catch(() => {
+      announce("音频播放失败，请检查文件格式");
+    });
+  }
+
+  function goToNextLessonForChain() {
+    const idx = LESSONS.findIndex((u) => u.id === state.currentUnitId);
+    const next = LESSONS[idx + 1];
+    const target = next || LESSONS[0];
+    if (!next) announce("已到最后一课，自动回到第一课继续连播");
+    loadUnit(target.id).then(() => {
+      if (!state.autoChain) return;
+      if (state.sourceMode === "official" && state.currentAudioUrl) playOfficialFromStart();
+      else playTtsSequence(0, false);
+    });
+  }
+
+  function restartCurrentLesson() {
+    if (state.sourceMode === "official" && state.currentAudioUrl) playOfficialFromStart();
+    else playTtsSequence(0, false);
+
+    // 兜底：若浏览器阻止了 ended 事件后的自动 play，稍后重试一次
+    setTimeout(() => {
+      if (!state.autoChain || state.isPlaying) return;
+      if (state.sourceMode === "official") {
+        if (!dom.audio.ended) return;
+        dom.audio.currentTime = 0;
+        dom.audio.play().then(() => {
+          state.isPlaying = true;
+          updatePlayButtonUI();
+        }).catch(() => {});
+      } else if ("speechSynthesis" in window && !window.speechSynthesis.speaking) {
+        playTtsSequence(0, false);
+      }
+    }, 900);
+  }
+
+  function handlePlaybackCompleted() {
+    recordCompletedListen();
+    if (!state.autoChain) return;
+    state.autoChainPlays += 1;
+    updateAutoChainUI();
+    if (state.autoChainPlays < 5) {
+      restartCurrentLesson();
+    } else {
+      state.autoChainPlays = 0;
+      updateAutoChainUI();
+      announce("本课已播放 5 遍，自动进入下一课");
+      goToNextLessonForChain();
+    }
+  }
+
+  function recordCompletedListen() {
+    const prog = getUnitProgress(state.currentUnitId);
+    prog.listens = (prog.listens || 0) + 1;
+    if (prog.status === "none") prog.status = "learning";
+    Storage.saveProgress(state.progress);
+    updateLessonStatusUI();
+    renderSidebar();
+    updateGlobalStats();
+  }
+
+  function stopAllPlayback() {
+    state.ttsSessionToken++;
+    state.ttsPlayingSingleLine = false;
+    clearShadowPause();
+
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+    if (!dom.audio.paused) {
+      dom.audio.pause();
+    }
+    state.isPlaying = false;
+    updatePlayButtonUI();
+  }
+
+  function togglePlayPause() {
+    if (state.sourceMode === "official") {
+      if (!state.currentAudioUrl) {
+        announce("本课暂无离线音频，请切换到浏览器朗读");
+        return;
+      }
+      if (state.isPlaying) {
+        clearShadowPause();
+        dom.audio.pause();
+        state.isPlaying = false;
+        updatePlayButtonUI();
+      } else {
+        dom.audio.playbackRate = Number(state.settings.speed) || 1;
+        dom.audio.play().then(() => {
+          state.isPlaying = true;
+          updatePlayButtonUI();
+        }).catch(() => {
+          announce("音频播放失败，请检查文件格式");
+        });
+      }
+      return;
+    }
+
+    // TTS 模式
+    if (state.isPlaying) {
+      stopAllPlayback();
+    } else {
+      const startIdx = state.activeLineIndex >= 0 ? state.activeLineIndex : 0;
+      playTtsSequence(startIdx, false);
+    }
+  }
+
+  function playFromLine(idx, singleOnly = false) {
+    const lines = getActiveScriptLines();
+    if (idx < 0 || idx >= lines.length) return;
+
+    clearShadowPause();
+
+    if (state.sourceMode === "official" && state.currentAudioUrl && isTimedLrcActive() && lines[idx].time !== null) {
+      dom.audio.currentTime = lines[idx].time;
+      dom.audio.playbackRate = Number(state.settings.speed) || 1;
+      highlightActiveLine(idx);
+      state.ttsPlayingSingleLine = singleOnly;
+      dom.audio.play().then(() => {
+        state.isPlaying = true;
+        updatePlayButtonUI();
+      }).catch(() => {});
+      return;
+    }
+
+    // 若官方模式无时间轴或当前是 TTS 模式，则使用语音合成单句/连续朗读
+    if (state.sourceMode === "official" && state.currentAudioUrl && !isTimedLrcActive() && !singleOnly) {
+      // 无 LRC 时，点击句子用语音合成读该句
+      speakTextOnce(lines[idx].en);
+      highlightActiveLine(idx);
+      return;
+    }
+
+    playTtsSequence(idx, singleOnly);
+  }
+
+  function pickPreferredVoice(accent) {
+    const voices = state.ttsVoices.length
+      ? state.ttsVoices
+      : ("speechSynthesis" in window ? window.speechSynthesis.getVoices() : []);
+    if (!voices.length) return null;
+
+    const target = accent.toLowerCase();
+    const exact = voices.filter((v) => v.lang.toLowerCase().replace("_", "-") === target);
+    const preferredOrder = (list) =>
+      list.find((v) => /natural|neural|google|libby|sonia|aria|jenny|samantha|daniel/i.test(v.name)) || list[0];
+
+    if (exact.length) return preferredOrder(exact);
+    const langPrefix = voices.filter((v) => v.lang.toLowerCase().startsWith("en"));
+    return langPrefix.length ? preferredOrder(langPrefix) : null;
+  }
+
+  function speakTextOnce(text) {
+    if (!("speechSynthesis" in window)) {
+      announce("当前浏览器不支持语音合成，请导入本地 MP3 音频播放");
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    const voice = pickPreferredVoice(state.settings.accent || "en-GB");
+    if (voice) u.voice = voice;
+    u.lang = state.settings.accent || "en-GB";
+    u.rate = Number(state.settings.speed) || 1;
+    window.speechSynthesis.speak(u);
+  }
+
+  function playTtsSequence(startIdx, singleOnly = false) {
+    if (!("speechSynthesis" in window)) {
+      announce("当前浏览器不支持语音合成");
+      return;
+    }
+
+    stopAllPlayback();
+    const lines = getActiveScriptLines();
+    if (!lines.length) return;
+
+    const token = ++state.ttsSessionToken;
+    state.isPlaying = true;
+    state.ttsPlayingSingleLine = singleOnly;
+    updatePlayButtonUI();
+
+    function speakIndex(idx) {
+      if (token !== state.ttsSessionToken || !state.isPlaying) return;
+      if (idx >= lines.length) {
+        state.isPlaying = false;
+        updatePlayButtonUI();
+        if (!singleOnly) handlePlaybackCompleted();
+        return;
+      }
+
+      highlightActiveLine(idx);
+      const line = lines[idx];
+      const u = new SpeechSynthesisUtterance(line.en);
+      const voice = pickPreferredVoice(state.settings.accent || "en-GB");
+      if (voice) u.voice = voice;
+      u.lang = state.settings.accent || "en-GB";
+      u.rate = Number(state.settings.speed) || 1;
+
+      const startedAt = performance.now();
+
+      u.onend = () => {
+        if (token !== state.ttsSessionToken || !state.isPlaying) return;
+        const spokenMs = Math.max(1400, performance.now() - startedAt);
+
+        if (singleOnly) {
+          state.isPlaying = false;
+          updatePlayButtonUI();
+          return;
+        }
+
+        const nextAction = () => {
+          if (token !== state.ttsSessionToken || !state.isPlaying) return;
+          if (state.loopSingleLine) {
+            speakIndex(idx);
+          } else {
+            speakIndex(idx + 1);
+          }
+        };
+
+        if (state.shadowMode) {
+          const gapMs = spokenMs * (Number(state.settings.shadowGapRatio) || 1.2);
+          runShadowPause(gapMs, nextAction);
+        } else {
+          state.shadowTimerId = setTimeout(nextAction, 350);
+        }
+      };
+
+      u.onerror = () => {
+        if (token !== state.ttsSessionToken) return;
+        state.isPlaying = false;
+        updatePlayButtonUI();
+      };
+
+      window.speechSynthesis.speak(u);
+    }
+
+    speakIndex(startIdx);
+  }
+
+  /* ------------------------------------------------------------------------
+     Native <audio> 事件监听（进度同步、LRC 字幕高亮、A-B 复读、影子跟读）
+     ------------------------------------------------------------------------ */
+  let lastShadowTriggeredLine = -1;
+
+  dom.audio.addEventListener("loadedmetadata", () => {
+    if (state.sourceMode === "official") {
+      dom.scrubber.max = dom.audio.duration || 100;
+      dom.timeTotal.textContent = formatTime(dom.audio.duration);
+    }
+  });
+
+  dom.audio.addEventListener("ended", () => {
+    clearShadowPause();
+    state.isPlaying = false;
+    updatePlayButtonUI();
+    handlePlaybackCompleted();
+  });
+
+  dom.audio.addEventListener("timeupdate", () => {
+    if (state.sourceMode !== "official") return;
+    const t = dom.audio.currentTime;
+    const dur = dom.audio.duration || 0;
+
+    dom.scrubber.value = t;
+    dom.timeCurrent.textContent = formatTime(t);
+    syncRangeFallbackProgress(dom.scrubber);
+
+    // 1. A-B 区间复读检查
+    if (state.abState === "looping" && state.abEnd !== null && t >= state.abEnd) {
+      dom.audio.currentTime = state.abStart;
+      return;
+    }
+
+    // 2. LRC 字幕同步 + 单句复读 + 影子跟读停顿
+    if (isTimedLrcActive()) {
+      const lines = state.currentLrcLines;
+      let matchedIdx = -1;
+      for (let i = 0; i < lines.length; i++) {
+        if (lines[i].time !== null && t >= lines[i].time - 0.08) {
+          matchedIdx = i;
+        }
+      }
+
+      const activeIdx = state.activeLineIndex;
+      if (activeIdx >= 0 && lines[activeIdx]) {
+        const curLine = lines[activeIdx];
+        const endT = curLine.endTime !== null ? curLine.endTime : dur;
+
+        // 听写单句试听自动停止
+        if (state.ttsPlayingSingleLine && endT && t >= endT - 0.06) {
+          dom.audio.pause();
+          state.isPlaying = false;
+          state.ttsPlayingSingleLine = false;
+          updatePlayButtonUI();
+          return;
+        }
+
+        // 单句循环复读
+        if (state.loopSingleLine && endT && t >= endT - 0.06) {
+          dom.audio.currentTime = curLine.time;
+          return;
+        }
+
+        // 影子跟读模式：到达本句结尾时暂停留白
+        if (state.shadowMode && !dom.audio.paused && endT && t >= endT - 0.08 && lastShadowTriggeredLine !== activeIdx) {
+          lastShadowTriggeredLine = activeIdx;
+          const lineDurMs = Math.max(1200, (endT - curLine.time) * 1000 / (dom.audio.playbackRate || 1));
+          const gapMs = lineDurMs * (Number(state.settings.shadowGapRatio) || 1.2);
+          dom.audio.pause();
+          runShadowPause(gapMs, () => {
+            if (state.isPlaying) {
+              dom.audio.play().catch(() => {});
+            }
+          });
+          return;
+        }
+      }
+
+      if (matchedIdx !== state.activeLineIndex) {
+        lastShadowTriggeredLine = -1;
+        highlightActiveLine(matchedIdx);
+      }
+    }
+  });
+
+  /* ------------------------------------------------------------------------
+     A-B 复读控制
+     ------------------------------------------------------------------------ */
+  function resetABLoop() {
+    state.abState = "idle";
+    state.abStart = null;
+    state.abEnd = null;
+    dom.abLoopBtn.setAttribute("aria-pressed", "false");
+    dom.abLoopBtn.textContent = "A-B 复读";
+    dom.abRangeFill.style.display = "none";
+  }
+
+  function cycleABLoop() {
+    if (state.sourceMode !== "official" || !state.currentAudioUrl) return;
+    const dur = dom.audio.duration || 0;
+    const cur = dom.audio.currentTime || 0;
+
+    if (state.abState === "idle") {
+      state.abState = "a-set";
+      state.abStart = cur;
+      dom.abLoopBtn.setAttribute("aria-pressed", "true");
+      dom.abLoopBtn.textContent = `设 B 点 (A:${formatTime(cur)})`;
+      announce(`已设定 A 点 ${formatTime(cur)}，请再次点击设定 B 点`);
+    } else if (state.abState === "a-set") {
+      if (cur <= state.abStart + 0.3) {
+        announce("B 点需要晚于 A 点");
+        return;
+      }
+      state.abState = "looping";
+      state.abEnd = cur;
+      dom.abLoopBtn.textContent = `A-B ${formatTime(state.abStart)}–${formatTime(state.abEnd)}`;
+      if (dur > 0) {
+        const leftPct = (state.abStart / dur) * 100;
+        const widthPct = ((state.abEnd - state.abStart) / dur) * 100;
+        dom.abRangeFill.style.left = `${leftPct}%`;
+        dom.abRangeFill.style.width = `${widthPct}%`;
+        dom.abRangeFill.style.display = "block";
+      }
+      dom.audio.currentTime = state.abStart;
+      if (dom.audio.paused) togglePlayPause();
+      announce(`开始 A-B 区间复读`);
+    } else {
+      resetABLoop();
+      announce("已关闭 A-B 复读");
+    }
+  }
+
+  function setLoopSingleLine(val) {
+    state.loopSingleLine = val;
+    dom.loopLineBtn.setAttribute("aria-pressed", String(val));
+  }
+
+  function setShadowMode(val) {
+    state.shadowMode = val;
+    dom.shadowModeBtn.setAttribute("aria-pressed", String(val));
+    if (!val) clearShadowPause();
+  }
+
+  /* ------------------------------------------------------------------------
+     听写挖空训练引擎
+     ------------------------------------------------------------------------ */
+  const STOP_WORDS = new Set([
+    "this", "that", "these", "those", "with", "from", "have", "they", "them",
+    "their", "there", "here", "what", "when", "where", "which", "your", "will",
+    "been", "were", "very", "just", "some", "into", "about", "would", "could",
+    "should", "more", "than", "then", "also", "only", "much", "many"
+  ]);
+
+  function renderDictation() {
+    const lines = getActiveScriptLines();
+    dom.dictationList.innerHTML = "";
+    dom.dictationScoreBanner.hidden = true;
+    state.dictationItems = [];
+
+    const fragment = document.createDocumentFragment();
+
+    lines.forEach((line, lineIdx) => {
+      const li = document.createElement("li");
+      li.className = "dictation-row";
+
+      const playBtn = document.createElement("button");
+      playBtn.type = "button";
+      playBtn.className = "line-play-btn";
+      playBtn.setAttribute("aria-label", `听第 ${lineIdx + 1} 句`);
+      playBtn.innerHTML = `<svg aria-hidden="true" viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>`;
+      playBtn.addEventListener("click", () => {
+        if (state.sourceMode === "official" && state.currentAudioUrl && isTimedLrcActive() && line.time !== null) {
+          playFromLine(lineIdx, true);
+        } else {
+          speakTextOnce(line.en);
+        }
+      });
+
+      const content = document.createElement("div");
+      const textWrap = document.createElement("div");
+      textWrap.className = "dictation-text";
+      textWrap.lang = "en";
+
+      // 拆词并智能挑选 1–2 个关键词挖空
+      const tokens = line.en.split(/(\s+)/);
+      const candidateIndices = [];
+      tokens.forEach((tok, ti) => {
+        const clean = tok.replace(/^[^A-Za-z']+|[^A-Za-z']+$/g, "");
+        if (clean.length >= 4 && !STOP_WORDS.has(clean.toLowerCase()) && !clean.includes("'")) {
+          candidateIndices.push(ti);
+        }
+      });
+
+      const blankSet = new Set();
+      const targetBlanks = candidateIndices.length >= 4 ? 2 : (candidateIndices.length >= 1 ? 1 : 0);
+      const pool = [...candidateIndices];
+      for (let b = 0; b < targetBlanks && pool.length > 0; b++) {
+        const pick = Math.floor(Math.random() * pool.length);
+        blankSet.add(pool.splice(pick, 1)[0]);
+      }
+
+      tokens.forEach((tok, ti) => {
+        if (!blankSet.has(ti)) {
+          textWrap.appendChild(document.createTextNode(tok));
+          return;
+        }
+        const m = tok.match(/^([^A-Za-z']*)([A-Za-z']+)([^A-Za-z']*)$/);
+        if (!m) {
+          textWrap.appendChild(document.createTextNode(tok));
+          return;
+        }
+        const [, pre, word, post] = m;
+        if (pre) textWrap.appendChild(document.createTextNode(pre));
+
+        const input = document.createElement("input");
+        input.type = "text";
+        input.className = "cloze-input";
+        input.autocomplete = "off";
+        input.spellcheck = false;
+        input.style.width = `${Math.max(word.length + 2, 6)}ch`;
+        input.setAttribute("aria-label", `第 ${lineIdx + 1} 句填空`);
+
+        const corrSpan = document.createElement("span");
+        corrSpan.className = "cloze-correction";
+        corrSpan.hidden = true;
+
+        const itemIndex = state.dictationItems.length;
+        state.dictationItems.push({ input, answer: word, corrSpan });
+
+        input.addEventListener("input", () => {
+          input.classList.remove("is-correct", "is-wrong");
+          corrSpan.hidden = true;
+        });
+
+        input.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            const next = state.dictationItems[itemIndex + 1];
+            if (next) next.input.focus();
+            else checkDictationAnswers();
+          }
+        });
+
+        textWrap.appendChild(input);
+        textWrap.appendChild(corrSpan);
+        if (post) textWrap.appendChild(document.createTextNode(post));
+      });
+
+      content.appendChild(textWrap);
+      if (line.cn) {
+        const cnP = document.createElement("p");
+        cnP.className = "dictation-cn";
+        cnP.textContent = line.cn;
+        content.appendChild(cnP);
+      }
+
+      li.appendChild(playBtn);
+      li.appendChild(content);
+      fragment.appendChild(li);
+    });
+
+    dom.dictationList.appendChild(fragment);
+  }
+
+  function checkDictationAnswers() {
+    if (!state.dictationItems.length) return;
+    let correct = 0;
+    for (const item of state.dictationItems) {
+      const val = item.input.value.trim().toLowerCase();
+      const ans = item.answer.toLowerCase();
+      if (val === ans) {
+        correct++;
+        item.input.classList.add("is-correct");
+        item.input.classList.remove("is-wrong");
+        item.corrSpan.hidden = true;
+      } else {
+        item.input.classList.add("is-wrong");
+        item.input.classList.remove("is-correct");
+        item.corrSpan.textContent = `(${item.answer})`;
+        item.corrSpan.hidden = false;
+      }
+    }
+    const pct = Math.round((correct / state.dictationItems.length) * 100);
+    dom.dictationScoreBanner.textContent = `听写成绩：${correct} / ${state.dictationItems.length}（正确率 ${pct}%）`;
+    dom.dictationScoreBanner.hidden = false;
+    announce(dom.dictationScoreBanner.textContent);
+  }
+
+  function revealDictationAnswers() {
+    for (const item of state.dictationItems) {
+      item.input.value = item.answer;
+      item.input.classList.remove("is-wrong");
+      item.input.classList.add("is-correct");
+      item.corrSpan.hidden = true;
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     语法与核心词汇渲染
+     ------------------------------------------------------------------------ */
+  function renderGrammarNotes() {
+    if (!dom.lessonGrammarNote) return;
+    const unit = getUnitById(state.currentUnitId);
+    const note = GRAMMAR_NOTES[unit.id];
+
+    if (!note) {
+      const patterns = (unit.patterns || []).map((p) =>
+        `<li><span lang="en">${escapeHtml(p.en)}</span><span>${escapeHtml(p.cn)}</span></li>`
+      ).join("");
+      const keyPattern = (unit.patterns && unit.patterns[0]) ? unit.patterns[0].en : "";
+      dom.lessonGrammarNote.innerHTML = `
+        <div class="grammar-note-block">
+          <h3>核心语法</h3>
+          <p class="note-lead">${escapeHtml(unit.grammar)}</p>
+        </div>
+        <div class="grammar-note-block">
+          <h3>语法精讲</h3>
+          <p>${escapeHtml(unit.grammarDetail)}</p>
+        </div>
+        <div class="grammar-note-block">
+          <h3>关键句型</h3>
+          <ul class="note-pattern-list">${patterns}</ul>
+        </div>
+        <div class="grammar-note-block note-summary">
+          <h3>一句话速记</h3>
+          <p>${escapeHtml(unit.grammar)} —— 记住：${escapeHtml(keyPattern)}</p>
+        </div>
+      `;
+      return;
+    }
+
+    const formulasHtml = (note.formulas || []).map((f) => `
+      <li class="note-formula-item">
+        <span class="note-formula-tag">${escapeHtml(f.label)}</span>
+        <div class="note-formula-body">
+          <code class="note-formula-expr" lang="en">${escapeHtml(f.expr)}</code>
+          ${f.note ? `<span class="note-formula-sub">${escapeHtml(f.note)}</span>` : ""}
+        </div>
+      </li>
+    `).join("");
+
+    const pointsHtml = (note.points || []).map((pt, idx) => `
+      <li class="note-point-item">
+        <span class="note-point-num" aria-hidden="true">${idx + 1}</span>
+        <div class="note-point-body">
+          <h4>${formatRichText(pt.heading)}</h4>
+          <p>${formatRichText(pt.explain)}</p>
+        </div>
+      </li>
+    `).join("");
+
+    const examplesHtml = (note.examples || []).map((ex, idx) => `
+      <li class="note-example-item">
+        <button type="button" class="note-example-speak-btn" data-example-idx="${idx}" aria-label="朗读例句：${escapeHtml(ex.en)}" title="点击朗读这一句">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+          </svg>
+        </button>
+        <div class="note-example-body">
+          <p class="note-example-en" lang="en">${escapeHtml(ex.en)}</p>
+          <p class="note-example-cn">${escapeHtml(ex.cn)}</p>
+          ${ex.tip ? `<p class="note-example-tip"><span>看点</span>${formatRichText(ex.tip)}</p>` : ""}
+        </div>
+      </li>
+    `).join("");
+
+    const pitfallItems = Array.isArray(note.pitfalls) && note.pitfalls.length
+      ? note.pitfalls
+      : (note.pitfall ? [note.pitfall] : []);
+
+    const pitfallHtml = pitfallItems.length ? `
+      <div class="grammar-note-block note-pitfall-block">
+        <h3>
+          中国人最容易犯的错（避坑清单）
+          <span class="pitfall-count-badge">共 ${pitfallItems.length} 处易错点</span>
+        </h3>
+        <ol class="note-pitfall-list">
+          ${pitfallItems.map((pf, idx) => `
+            <li class="note-pitfall-card">
+              <div class="pitfall-card-head">
+                <span class="pitfall-index-badge">坑 ${idx + 1}</span>
+                ${pf.tag ? `<span class="pitfall-tag-badge">${escapeHtml(pf.tag)}</span>` : ""}
+              </div>
+              <div class="pitfall-compare">
+                <div class="pitfall-row pitfall-wrong">
+                  <span class="pitfall-mark" aria-label="错误示范">✕ 别说</span>
+                  <span class="pitfall-text" lang="en">${escapeHtml(pf.wrong)}</span>
+                </div>
+                <div class="pitfall-row pitfall-right">
+                  <span class="pitfall-mark" aria-label="正确说法">✓ 要说</span>
+                  <span class="pitfall-text" lang="en">${escapeHtml(pf.right)}</span>
+                </div>
+              </div>
+              <p class="pitfall-why">${formatRichText(pf.why)}</p>
+            </li>
+          `).join("")}
+        </ol>
+      </div>
+    ` : "";
+
+    dom.lessonGrammarNote.innerHTML = `
+      <div class="grammar-note-block note-hero-block">
+        <span class="note-kicker">本课搞懂这一件事 · ${lessonLabel(unit)}</span>
+        <h3 class="note-headline">${formatRichText(note.headline)}</h3>
+        <p class="note-oneliner">${formatRichText(note.oneLiner)}</p>
+      </div>
+
+      ${formulasHtml ? `
+        <div class="grammar-note-block">
+          <h3>套壳公式（照着就能造句）</h3>
+          <ul class="note-formula-list">${formulasHtml}</ul>
+        </div>
+      ` : ""}
+
+      ${pointsHtml ? `
+        <div class="grammar-note-block">
+          <h3>大白话拆解</h3>
+          <ol class="note-points-list">${pointsHtml}</ol>
+        </div>
+      ` : ""}
+
+      ${examplesHtml ? `
+        <div class="grammar-note-block">
+          <h3>课文原句现学现用 <span class="note-block-hint">点击左侧小喇叭可点读</span></h3>
+          <ul class="note-example-list">${examplesHtml}</ul>
+        </div>
+      ` : ""}
+
+      ${pitfallHtml}
+
+      ${note.mnemonic ? `
+        <div class="grammar-note-block note-summary note-mnemonic-block">
+          <h3>一句口诀秒记</h3>
+          <p class="note-mnemonic-text">${formatRichText(note.mnemonic)}</p>
+        </div>
+      ` : ""}
+    `;
+
+    const speakBtns = dom.lessonGrammarNote.querySelectorAll(".note-example-speak-btn");
+    speakBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.dataset.exampleIdx);
+        const ex = note.examples && note.examples[idx];
+        if (ex && ex.en) speakTextOnce(ex.en);
+      });
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     课文原文（整篇阅读 + 点击句子弹出翻译）
+     ------------------------------------------------------------------------ */
+  var ORIG_SPEAK_ICON =
+    '<svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+    '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none"/>' +
+    '<path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
+
+  var originalLineMap = {};   // 原始行号 -> { en, cn, time }
+  var originalOpenSpan = null;
+
+  function countWords(text) {
+    return (String(text || "").trim().match(/\S+/g) || []).length;
+  }
+
+  function isOriginalHeadingLine(text) {
+    return /^lesson\s*\d+\s*$/i.test(String(text || "").trim());
+  }
+
+  /* 是否对话体：第一册是对话课文，逐句成段；第二、三册是散文，按词数预算成段 */
+  function isOriginalDialogue(lines) {
+    var bookId = Book && Book.getBookId ? Book.getBookId() : 1;
+    if (bookId === 1) return true;
+    /* 兜底：册别信息缺失时，按短句占比判断 */
+    if (!lines.length) return false;
+    var shortCount = lines.filter(function (l) { return countWords(l.en) <= 7; }).length;
+    return lines.length > 3 && shortCount / lines.length > 0.75;
+  }
+
+  /* 把逐句数据合并成自然段 */
+  function buildOriginalParagraphs(lines) {
+    if (!lines.length) return [];
+    if (isOriginalDialogue(lines)) return lines.map(function (l) { return [l]; });
+
+    var paragraphs = [];
+    var rest = lines;
+
+    /* 散文课文开头常有一句理解性问题，单独成段 */
+    if (lines.length > 2 && /\?\s*$/.test(lines[0].en)) {
+      paragraphs.push([lines[0]]);
+      rest = lines.slice(1);
+    }
+
+    var current = [];
+    var words = 0;
+    rest.forEach(function (line) {
+      var w = countWords(line.en);
+      if (current.length && (words + w > 62 || current.length >= 4)) {
+        paragraphs.push(current);
+        current = [];
+        words = 0;
+      }
+      current.push(line);
+      words += w;
+    });
+    if (current.length) paragraphs.push(current);
+    return paragraphs;
+  }
+
+  function syncOrigViewChips(view) {
+    if (!dom.origViewChips) return;
+    for (var i = 0; i < dom.origViewChips.length; i++) {
+      var chip = dom.origViewChips[i];
+      chip.setAttribute("aria-pressed", String(chip.dataset.origView === view));
+    }
+  }
+
+  function renderOriginalText() {
+    if (!dom.originalTextList) return;
+
+    var unit = getUnitById(state.currentUnitId);
+    var all = getActiveScriptLines();
+    var titleKey = String(unit.titleEn || "").trim().toLowerCase();
+    var view = state.settings.originalView || "en";
+    dom.originalTextList.dataset.view = view;
+
+    if (dom.originalTitle) dom.originalTitle.textContent = unit.titleEn || "";
+    if (dom.originalSubtitle) dom.originalSubtitle.textContent = unit.titleCn || "";
+
+    /* 过滤：磁带提示句、Lesson N 标题行；标题行在散文体中由面板头部展示 */
+    var raw = [];
+    all.forEach(function (line, i) {
+      if (!line || !line.en) return;
+      var en = String(line.en).trim();
+      if (!en) return;
+      if (/^listen\s+to\s+the\s+tape/i.test(en)) return;
+      if (isOriginalHeadingLine(en)) return;
+      raw.push({ en: en, cn: line.cn || "", time: line.time, index: i });
+    });
+
+    var isProse = !isOriginalDialogue(raw);
+    var lines = raw.filter(function (l, i) {
+      return !(isProse && i <= 2 && l.en.toLowerCase() === titleKey);
+    });
+
+    if (!lines.length) {
+      dom.originalTextList.innerHTML = '<li class="original-empty">本课暂无课文原文</li>';
+      if (dom.originalStats) dom.originalStats.innerHTML = "";
+      originalLineMap = {};
+      return;
+    }
+
+    var paragraphs = buildOriginalParagraphs(lines);
+    var totalWords = lines.reduce(function (n, l) { return n + countWords(l.en); }, 0);
+
+    if (dom.originalStats) {
+      dom.originalStats.innerHTML =
+        '<div class="original-stat"><dt>段落</dt><dd>' + paragraphs.length + "</dd></div>" +
+        '<div class="original-stat"><dt>句子</dt><dd>' + lines.length + "</dd></div>" +
+        '<div class="original-stat"><dt>单词</dt><dd>' + totalWords + "</dd></div>";
+    }
+
+    originalLineMap = {};
+    lines.forEach(function (l) { originalLineMap[l.index] = l; });
+
+    var frag = document.createDocumentFragment();
+    paragraphs.forEach(function (para) {
+      var li = document.createElement("li");
+      li.className = "original-para";
+      if (para.length === 1 && /\?\s*$/.test(para[0].en) && paragraphs.length > 1 && para === paragraphs[0]) {
+        li.classList.add("is-question");
+      }
+
+      var enP = document.createElement("p");
+      enP.className = "original-para-en";
+      enP.lang = "en";
+
+      para.forEach(function (line, k) {
+        var span = document.createElement("span");
+        span.className = "orig-sent";
+        span.dataset.index = String(line.index);
+        span.tabIndex = 0;
+        span.setAttribute("role", "button");
+        span.setAttribute("aria-label", "查看本句翻译：" + line.en);
+        span.textContent = line.en;
+        if (line.index === state.activeLineIndex) span.classList.add("is-active");
+
+        span.addEventListener("click", function (e) {
+          e.stopPropagation();
+          toggleOriginalPopover(span);
+        });
+        span.addEventListener("keydown", function (e) {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            e.stopPropagation();
+            toggleOriginalPopover(span);
+          }
+        });
+
+        enP.appendChild(span);
+        if (k < para.length - 1) enP.appendChild(document.createTextNode(" "));
+      });
+
+      li.appendChild(enP);
+
+      var cnText = para.map(function (l) { return l.cn; }).filter(Boolean).join("");
+      if (cnText) {
+        var cnP = document.createElement("p");
+        cnP.className = "original-para-cn";
+        cnP.textContent = cnText;
+        li.appendChild(cnP);
+      }
+
+      frag.appendChild(li);
+    });
+
+    dom.originalTextList.replaceChildren(frag);
+    syncOrigViewChips(view);
+    hideOriginalPopover();
+  }
+
+  /* ------------------------------ 翻译弹窗 ------------------------------ */
+  function ensureOrigPopover() {
+    if (dom.origPopover) return dom.origPopover;
+    var el = document.createElement("div");
+    el.className = "orig-popover";
+    el.id = "orig-popover";
+    el.setAttribute("role", "dialog");
+    el.setAttribute("aria-label", "本句翻译");
+    el.hidden = true;
+    el.innerHTML =
+      '<p class="orig-popover-cn"></p>' +
+      '<div class="orig-popover-foot">' +
+      '<button type="button" class="orig-popover-speak">' + ORIG_SPEAK_ICON + "<span>朗读本句</span></button>" +
+      '<span class="orig-popover-time"></span>' +
+      "</div>";
+    document.body.appendChild(el);
+    dom.origPopover = el;
+    return el;
+  }
+
+  function positionOrigPopover(span) {
+    var pop = dom.origPopover;
+    if (!pop || !span) return;
+    var r = span.getBoundingClientRect();
+    var pw = pop.offsetWidth;
+    var ph = pop.offsetHeight;
+    var gap = 12;
+
+    var top = r.bottom + gap;
+    if (top + ph > window.innerHeight - 12) {
+      top = r.top - ph - gap;
+      pop.classList.add("is-above");
+    } else {
+      pop.classList.remove("is-above");
+    }
+
+    var left = Math.min(Math.max(12, r.left), Math.max(12, window.innerWidth - pw - 12));
+    pop.style.top = Math.max(12, top) + "px";
+    pop.style.left = left + "px";
+
+    var arrow = Math.min(Math.max(20, r.left - left + Math.min(36, r.width / 2)), Math.max(20, pw - 20));
+    pop.style.setProperty("--arrow-left", arrow + "px");
+  }
+
+  function hideOriginalPopover() {
+    if (originalOpenSpan) {
+      originalOpenSpan.classList.remove("is-selected");
+      originalOpenSpan = null;
+    }
+    if (dom.origPopover) dom.origPopover.hidden = true;
+  }
+
+  function showOriginalPopover(span) {
+    var line = originalLineMap[Number(span.dataset.index)];
+    if (!line) return;
+    var pop = ensureOrigPopover();
+
+    if (originalOpenSpan && originalOpenSpan !== span) {
+      originalOpenSpan.classList.remove("is-selected");
+    }
+    originalOpenSpan = span;
+    span.classList.add("is-selected");
+
+    pop.querySelector(".orig-popover-cn").textContent = line.cn || "（本句暂无翻译）";
+    pop.querySelector(".orig-popover-time").textContent =
+      line.time !== null && line.time !== undefined ? formatTime(line.time) : "";
+
+    var speakBtn = pop.querySelector(".orig-popover-speak");
+    speakBtn.onclick = function (e) {
+      e.stopPropagation();
+      speakTextOnce(line.en);
+    };
+
+    pop.hidden = false;
+    positionOrigPopover(span);
+  }
+
+  function toggleOriginalPopover(span) {
+    if (originalOpenSpan === span && dom.origPopover && !dom.origPopover.hidden) {
+      hideOriginalPopover();
+      return;
+    }
+    showOriginalPopover(span);
+  }
+
+  function openStageReview(mod) {
+    if (!dom.reviewDialog || !dom.reviewDialogBody) return;
+    const units = LESSONS.filter((u) => u.module === mod.id);
+    const stage = STAGE_NOTES[mod.id];
+
+    dom.reviewDialogTitle.textContent = `${mod.title} · 单元语法总复习`;
+
+    if (!stage) {
+      const points = [...new Set(units.map((u) => u.grammar))];
+      const items = units.map((u) => `
+        <li>
+          <strong>${shortLessonLabel(u)} ${escapeHtml(u.titleEn)}</strong>
+          <span class="review-grammar">${escapeHtml(u.grammar)}</span>
+          <p>${escapeHtml(u.grammarDetail)}</p>
+        </li>
+      `).join("");
+      dom.reviewDialogBody.innerHTML = `
+        <div class="review-intro">
+          <p class="review-subtitle">${escapeHtml(mod.subtitle)}</p>
+          <p>本阶段覆盖 ${escapeHtml(mod.range)}，共 ${units.length} ${BOOK.unitLabel}。</p>
+          <div class="review-points">${points.map((p) => `<span>${escapeHtml(p)}</span>`).join("")}</div>
+        </div>
+        <h2 class="panel-title">逐课语法清单</h2>
+        <ol class="review-list">${items}</ol>
+      `;
+      dom.reviewDialog.showModal();
+      return;
+    }
+
+    const takeawaysHtml = (stage.keyTakeaways || []).map((t, idx) => `
+      <article class="review-takeaway-card">
+        <div class="review-takeaway-head">
+          <h3><span class="review-step-badge">${idx + 1}</span>${formatRichText(t.title)}</h3>
+          <span class="review-lesson-span">${escapeHtml(t.lessons)}</span>
+        </div>
+        <p class="review-takeaway-explain">${formatRichText(t.explain)}</p>
+        ${t.formula ? `<div class="review-takeaway-formula"><span>核心公式</span><code>${escapeHtml(t.formula)}</code></div>` : ""}
+      </article>
+    `).join("");
+
+    const tablesHtml = (stage.tables || []).map((tbl, idx) => {
+      const captionId = `stage-tbl-caption-${mod.id}-${idx}`;
+      const thHtml = (tbl.headers || []).map((h) => `<th scope="col">${escapeHtml(h)}</th>`).join("");
+      const rowsHtml = (tbl.rows || []).map((row) => {
+        const cells = row.map((cell, ci) =>
+          ci === 0
+            ? `<th scope="row">${escapeHtml(cell)}</th>`
+            : `<td>${escapeHtml(cell)}</td>`
+        ).join("");
+        return `<tr>${cells}</tr>`;
+      }).join("");
+      return `
+        <div class="review-table-section">
+          <h3 id="${captionId}" class="review-table-title">${escapeHtml(tbl.title)}</h3>
+          <div class="note-table-wrap" tabindex="0" role="region" aria-labelledby="${captionId}">
+            <table class="note-table">
+              <thead><tr>${thHtml}</tr></thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    const pitfallsHtml = (stage.pitfalls || []).map((pf) => `
+      <li class="review-pitfall-item">
+        <div class="pitfall-compare">
+          <div class="pitfall-row pitfall-wrong">
+            <span class="pitfall-mark">✕ 别说</span>
+            <span class="pitfall-text" lang="en">${escapeHtml(pf.wrong)}</span>
+          </div>
+          <div class="pitfall-row pitfall-right">
+            <span class="pitfall-mark">✓ 要说</span>
+            <span class="pitfall-text" lang="en">${escapeHtml(pf.right)}</span>
+          </div>
+        </div>
+        <p class="pitfall-why">${formatRichText(pf.why)}</p>
+      </li>
+    `).join("");
+
+    const lessonIndexHtml = units.map((u) => {
+      const note = GRAMMAR_NOTES[u.id];
+      const headline = note ? note.headline : u.grammar;
+      const mnemonic = note ? note.mnemonic : u.grammarDetail;
+      const isCurrent = u.id === state.currentUnitId;
+      return `
+        <li>
+          <button type="button" class="review-lesson-jump${isCurrent ? " is-current" : ""}" data-unit-id="${u.id}">
+            <div class="review-lesson-top">
+              <span class="review-lesson-num">${shortLessonLabel(u)}</span>
+              <strong class="review-lesson-title" lang="en">${escapeHtml(u.titleEn)}</strong>
+              <span class="review-lesson-cn">${escapeHtml(u.titleCn)}</span>
+              ${isCurrent ? '<span class="review-current-pill">当前课</span>' : '<span class="review-jump-arrow" aria-hidden="true">去学习 →</span>'}
+            </div>
+            <div class="review-lesson-headline">${formatRichText(headline)}</div>
+            <p class="review-lesson-mnemonic">${formatRichText(mnemonic)}</p>
+          </button>
+        </li>
+      `;
+    }).join("");
+
+    dom.reviewDialogBody.innerHTML = `
+      <div class="review-intro">
+        <div class="review-meta-row">
+          <span class="review-range-pill">${escapeHtml(mod.range)} · 共 ${units.length} 课</span>
+          <span class="review-subtitle">${escapeHtml(mod.subtitle)}</span>
+        </div>
+        <p class="review-summary-text">${formatRichText(stage.summary)}</p>
+        ${stage.mnemonic ? `
+          <div class="review-master-mnemonic">
+            <span class="mnemonic-pill">本单元总口诀</span>
+            <p>${formatRichText(stage.mnemonic)}</p>
+          </div>
+        ` : ""}
+      </div>
+
+      <section class="review-section">
+        <h2 class="review-section-title">一、本单元核心语法脉络（串起来记）</h2>
+        <div class="review-takeaways">${takeawaysHtml}</div>
+      </section>
+
+      ${tablesHtml ? `
+        <section class="review-section">
+          <h2 class="review-section-title">二、一表看懂 · 高频速查对照表</h2>
+          ${tablesHtml}
+        </section>
+      ` : ""}
+
+      ${pitfallsHtml ? `
+        <section class="review-section">
+          <h2 class="review-section-title">三、本单元中国人最常踩的坑</h2>
+          <ul class="review-pitfall-list">${pitfallsHtml}</ul>
+        </section>
+      ` : ""}
+
+      <section class="review-section">
+        <h2 class="review-section-title">四、逐课一句话速查 <span class="note-block-hint">点击任意一课可直接跳转</span></h2>
+        <ol class="review-list review-lesson-index">${lessonIndexHtml}</ol>
+      </section>
+    `;
+
+    dom.reviewDialogBody.querySelectorAll(".review-lesson-jump").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const targetId = Number(btn.dataset.unitId);
+        dom.reviewDialog.close();
+        if (targetId && targetId !== state.currentUnitId) {
+          loadUnit(targetId);
+        }
+      });
+    });
+
+    dom.reviewDialog.showModal();
+    dom.reviewDialogBody.scrollTop = 0;
+  }
+
+  function renderGrammarAndVocab() {
+    const unit = getUnitById(state.currentUnitId);
+    dom.grammarDetailText.textContent = unit.grammarDetail;
+
+    dom.patternList.innerHTML = "";
+    for (const p of unit.patterns) {
+      const li = document.createElement("li");
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "pattern-btn";
+      btn.innerHTML = `
+        <span>
+          <span class="pattern-en" lang="en">${escapeHtml(p.en)}</span>
+          <span class="pattern-cn">${escapeHtml(p.cn)}</span>
+        </span>
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+        </svg>
+      `;
+      btn.addEventListener("click", () => speakTextOnce(p.en));
+      li.appendChild(btn);
+      dom.patternList.appendChild(li);
+    }
+
+    dom.vocabGrid.innerHTML = "";
+    for (const v of unit.vocab) {
+      const li = document.createElement("li");
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "vocab-card-btn";
+      btn.setAttribute("aria-label", `朗读单词 ${v.word}`);
+      btn.innerHTML = `
+        <span class="vocab-word" lang="en">${escapeHtml(v.word)}</span>
+        <span class="vocab-ipa">${escapeHtml(v.ipa)}</span>
+        <span class="vocab-cn">${escapeHtml(v.cn)}</span>
+      `;
+      btn.addEventListener("click", () => speakTextOnce(v.word));
+      li.appendChild(btn);
+      dom.vocabGrid.appendChild(li);
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     个人笔记与自定义 LRC 面板
+     ------------------------------------------------------------------------ */
+  function renderNotesAndCustomLrc() {
+    dom.lessonNotesInput.value = state.notes[state.currentUnitId] || "";
+    dom.notesSaveState.textContent = "自动保存";
+    dom.customLrcInput.value = state.currentLrcRaw || "";
+  }
+
+  /* ------------------------------------------------------------------------
+     批量导入音频与 LRC (IndexedDB 离线持久化)
+     ------------------------------------------------------------------------ */
+  function renderCoverageGrid() {
+    dom.coverageGrid.innerHTML = "";
+    const fragment = document.createDocumentFragment();
+    for (const u of LESSONS) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "cov-cell";
+      const hasA = hasOfficialAudio(u.id);
+      const hasL = hasImportedLrc(u.id);
+      if (hasA && hasL) btn.classList.add("has-both");
+      else if (hasA) btn.classList.add("has-audio");
+
+      btn.textContent = `L${u.odd}`;
+      btn.title = `${lessonLabel(u)}: ${u.titleEn} (${hasA ? "已有音频" : "未导入音频"}${hasL ? " + LRC" : ""})`;
+      btn.addEventListener("click", () => {
+        dom.importDialog.close();
+        loadUnit(u.id);
+      });
+      fragment.appendChild(btn);
+    }
+    dom.coverageGrid.appendChild(fragment);
+  }
+
+  async function importFileList(files, forceUnitId = null) {
+    if (!files || !files.length) return;
+    let audioAdded = 0;
+    let lrcAdded = 0;
+    const unmatched = [];
+
+    if (forceUnitId !== null) {
+      for (const file of files) {
+        const ext = (file.name.split(".").pop() || "").toLowerCase();
+        const isAudio = ["mp3", "m4a", "wav", "ogg", "aac", "flac", "webm"].includes(ext) || (file.type && file.type.startsWith("audio/"));
+        const isLrc = ["lrc", "txt"].includes(ext);
+        if (isAudio) {
+          await Storage.idbPut(Storage.STORE_AUDIO, {
+            unitId: forceUnitId,
+            fileName: file.name,
+            mimeType: file.type || "audio/mpeg",
+            blob: file,
+            updatedAt: Date.now()
+          });
+          state.idbAudioIds.add(forceUnitId);
+          audioAdded++;
+        } else if (isLrc) {
+          const text = await file.text();
+          await Storage.idbPut(Storage.STORE_LRC, {
+            unitId: forceUnitId,
+            fileName: file.name,
+            text,
+            updatedAt: Date.now()
+          });
+          state.idbLrcIds.add(forceUnitId);
+          lrcAdded++;
+        }
+      }
+    } else {
+      const matched = Storage.matchBatchFilesToUnits(Array.from(files));
+      for (const item of matched) {
+        if (!item.unitId) {
+          unmatched.push(item.file.name);
+          continue;
+        }
+        if (item.isAudio) {
+          await Storage.idbPut(Storage.STORE_AUDIO, {
+            unitId: item.unitId,
+            fileName: item.file.name,
+            mimeType: item.file.type || "audio/mpeg",
+            blob: item.file,
+            updatedAt: Date.now()
+          });
+          state.idbAudioIds.add(item.unitId);
+          audioAdded++;
+        } else if (item.isLrc) {
+          const text = await item.file.text();
+          await Storage.idbPut(Storage.STORE_LRC, {
+            unitId: item.unitId,
+            fileName: item.file.name,
+            text,
+            updatedAt: Date.now()
+          });
+          state.idbLrcIds.add(item.unitId);
+          lrcAdded++;
+        }
+      }
+    }
+
+    dom.importLog.hidden = false;
+    let msg = `导入完成：成功匹配 ${audioAdded} 个音频文件、${lrcAdded} 个 LRC 字幕文件。`;
+    if (unmatched.length) {
+      msg += `（另有 ${unmatched.length} 个文件名未含课号未能自动匹配：${unmatched.slice(0, 4).join("、")}${unmatched.length > 4 ? " 等" : ""}，可使用「绑定到当前课」单独指定）`;
+    }
+    dom.importLog.textContent = msg;
+    announce(msg);
+
+    updateGlobalStats();
+    renderCoverageGrid();
+    await loadUnit(state.currentUnitId);
+  }
+
+  async function readDroppedEntries(dataTransfer) {
+    const items = Array.from(dataTransfer.items || []);
+    const collected = [];
+
+    async function traverse(entry) {
+      if (entry.isFile) {
+        await new Promise((resolve) => {
+          entry.file((f) => {
+            collected.push(f);
+            resolve();
+          }, resolve);
+        });
+      } else if (entry.isDirectory) {
+        const reader = entry.createReader();
+        const readAll = () =>
+          new Promise((resolve) => {
+            reader.readEntries(async (entries) => {
+              if (!entries.length) {
+                resolve();
+                return;
+              }
+              for (const sub of entries) await traverse(sub);
+              await readAll();
+              resolve();
+            }, resolve);
+          });
+        await readAll();
+      }
+    }
+
+    let usedEntry = false;
+    for (const item of items) {
+      if (typeof item.webkitGetAsEntry === "function") {
+        const entry = item.webkitGetAsEntry();
+        if (entry) {
+          usedEntry = true;
+          await traverse(entry);
+        }
+      }
+    }
+
+    return usedEntry ? collected : Array.from(dataTransfer.files || []);
+  }
+
+  /* ------------------------------------------------------------------------
+     移动端抽屉侧边栏
+     ------------------------------------------------------------------------ */
+  function openMobileSidebar() {
+    dom.sidebar.classList.add("is-open");
+    dom.sidebarBackdrop.hidden = false;
+    dom.sidebarToggleBtn.setAttribute("aria-expanded", "true");
+  }
+
+  function closeMobileSidebar() {
+    dom.sidebar.classList.remove("is-open");
+    dom.sidebarBackdrop.hidden = true;
+    dom.sidebarToggleBtn.setAttribute("aria-expanded", "false");
+  }
+
+  /* ------------------------------------------------------------------------
+     进度光轨百分比同步 & 光标追光 / 3D 微倾物理交互
+     ------------------------------------------------------------------------ */
+  function syncRangeFallbackProgress(slider) {
+    if (!slider) return;
+    const min = Number(slider.min) || 0;
+    const max = Number(slider.max) || 100;
+    const val = Number(slider.value) || 0;
+    const pct = max > min ? Math.max(0, Math.min(100, ((val - min) / (max - min)) * 100)) : 0;
+    const pctStr = `${pct.toFixed(2)}%`;
+    slider.style.setProperty("--scrubber-pct", pctStr);
+    slider.style.setProperty("--progress", pctStr);
+  }
+
+  function setupInteractiveLighting() {
+    if (!window.matchMedia("(hover: hover)").matches) return;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const cards = document.querySelectorAll(".spotlight-card, .tilt-card");
+
+    cards.forEach((card) => {
+      let rafId = 0;
+      let lastX = 0;
+      let lastY = 0;
+
+      card.addEventListener("pointermove", (e) => {
+        lastX = e.clientX;
+        lastY = e.clientY;
+        if (rafId) return;
+        rafId = requestAnimationFrame(() => {
+          rafId = 0;
+          const rect = card.getBoundingClientRect();
+          if (!rect.width || !rect.height) return;
+          const x = lastX - rect.left;
+          const y = lastY - rect.top;
+          card.style.setProperty("--mx", `${x.toFixed(1)}px`);
+          card.style.setProperty("--my", `${y.toFixed(1)}px`);
+
+          if (card.classList.contains("tilt-card") && !reducedMotion.matches) {
+            const nx = (x / rect.width) - 0.5;
+            const ny = (y / rect.height) - 0.5;
+            const isSmall = rect.width < 420;
+            const maxX = isSmall ? 5.2 : 2.2;
+            const maxY = isSmall ? 6.2 : 2.6;
+            card.style.setProperty("--rx", `${(-ny * maxX).toFixed(2)}deg`);
+            card.style.setProperty("--ry", `${(nx * maxY).toFixed(2)}deg`);
+          }
+        });
+      }, { passive: true });
+
+      card.addEventListener("pointerleave", () => {
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+        if (card.classList.contains("tilt-card")) {
+          card.style.setProperty("--rx", "0deg");
+          card.style.setProperty("--ry", "0deg");
+        }
+      });
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     事件绑定
+     ------------------------------------------------------------------------ */
+  function bindEvents() {
+    // 移动端抽屉
+    dom.sidebarToggleBtn.addEventListener("click", () => {
+      if (dom.sidebar.classList.contains("is-open")) closeMobileSidebar();
+      else openMobileSidebar();
+    });
+    dom.sidebarBackdrop.addEventListener("click", closeMobileSidebar);
+
+    // 搜索与筛选
+    dom.lessonSearch.addEventListener("input", (e) => {
+      state.searchQuery = e.target.value;
+      renderSidebar();
+    });
+
+    for (const chip of dom.filterChips) {
+      chip.addEventListener("click", () => {
+        state.filter = chip.dataset.filter;
+        for (const c of dom.filterChips) {
+          c.setAttribute("aria-pressed", String(c === chip));
+        }
+        renderSidebar();
+      });
+    }
+
+    // 课程状态切换 (未开始 -> 学习中 -> 已掌握)
+    dom.lessonStatusBtn.addEventListener("click", () => {
+      const prog = getUnitProgress(state.currentUnitId);
+      const order = ["none", "learning", "mastered"];
+      prog.status = order[(order.indexOf(prog.status) + 1) % order.length];
+      Storage.saveProgress(state.progress);
+      updateLessonStatusUI();
+      renderSidebar();
+      updateGlobalStats();
+      announce(`本课状态已更新为：${dom.lessonStatusLabel.textContent}`);
+    });
+
+    dom.bookSwitchBtn.addEventListener("click", () => {
+      if (!Book) return;
+      closeMobileSidebar();
+      Book.setBook(Book.nextBookId());
+      location.reload();
+    });
+
+    dom.prevLessonBtn.addEventListener("click", () => {
+      if (state.currentUnitId > 1) loadUnit(state.currentUnitId - 1, true);
+    });
+    dom.nextLessonBtn.addEventListener("click", () => {
+      if (state.currentUnitId < LESSONS.length) loadUnit(state.currentUnitId + 1, true);
+    });
+
+    // 音源与口音切换
+    dom.sourceOfficialBtn.addEventListener("click", () => {
+      stopAllPlayback();
+      state.sourceMode = "official";
+      updateSourceModeUI();
+    });
+    dom.sourceTtsBtn.addEventListener("click", () => {
+      stopAllPlayback();
+      state.sourceMode = "tts";
+      updateSourceModeUI();
+    });
+
+    for (const btn of dom.accentBtns) {
+      btn.addEventListener("click", () => {
+        state.settings.accent = btn.dataset.accent;
+        Storage.saveSettings(state.settings);
+        for (const b of dom.accentBtns) {
+          b.setAttribute("aria-pressed", String(b === btn));
+        }
+        announce(`已切换为${btn.textContent}发音`);
+      });
+    }
+
+    // 播放器控制
+    dom.playPauseBtn.addEventListener("click", togglePlayPause);
+    dom.autoChainBtn.addEventListener("click", () => {
+      state.autoChain = !state.autoChain;
+      state.autoChainPlays = 0;
+      state.settings.autoChain = state.autoChain;
+      Storage.saveSettings(state.settings);
+      updateAutoChainUI();
+      announce(state.autoChain ? "已开启自动连播：每课 5 遍后进入下一课" : "已关闭自动连播");
+      // 开启后立即从头播放，避免停在结束状态看起来"没有重复"
+      if (state.autoChain && !state.isPlaying) restartCurrentLesson();
+    });
+    dom.stopBtn.addEventListener("click", () => {
+      stopAllPlayback();
+      if (state.sourceMode === "official") dom.audio.currentTime = 0;
+      highlightActiveLine(-1);
+    });
+
+    dom.prevLineBtn.addEventListener("click", () => {
+      const lines = getActiveScriptLines();
+      if (state.sourceMode === "official" && state.currentAudioUrl && !isTimedLrcActive()) {
+        dom.audio.currentTime = Math.max(0, dom.audio.currentTime - 5);
+        return;
+      }
+      const nextIdx = Math.max(0, (state.activeLineIndex <= 0 ? 0 : state.activeLineIndex - 1));
+      playFromLine(nextIdx, false);
+    });
+
+    dom.nextLineBtn.addEventListener("click", () => {
+      const lines = getActiveScriptLines();
+      if (state.sourceMode === "official" && state.currentAudioUrl && !isTimedLrcActive()) {
+        dom.audio.currentTime = Math.min(dom.audio.duration || 0, dom.audio.currentTime + 5);
+        return;
+      }
+      const nextIdx = Math.min(lines.length - 1, state.activeLineIndex + 1);
+      playFromLine(nextIdx, false);
+    });
+
+    dom.scrubber.addEventListener("input", (e) => {
+      const val = Number(e.target.value);
+      syncRangeFallbackProgress(dom.scrubber);
+      if (state.sourceMode === "official" && state.currentAudioUrl) {
+        dom.audio.currentTime = val;
+        dom.timeCurrent.textContent = formatTime(val);
+      } else {
+        const idx = Math.max(0, Math.min(getActiveScriptLines().length - 1, Math.round(val) - 1));
+        playFromLine(idx, false);
+      }
+    });
+
+    dom.speedSelect.addEventListener("change", (e) => {
+      state.settings.speed = Number(e.target.value);
+      Storage.saveSettings(state.settings);
+      dom.audio.playbackRate = state.settings.speed;
+      announce(`播放倍速已调整为 ${state.settings.speed} 倍`);
+    });
+
+    dom.loopLineBtn.addEventListener("click", () => {
+      setLoopSingleLine(!state.loopSingleLine);
+      announce(state.loopSingleLine ? "已开启单句复读" : "已关闭单句复读");
+    });
+
+    dom.shadowModeBtn.addEventListener("click", () => {
+      setShadowMode(!state.shadowMode);
+      announce(state.shadowMode ? "已开启影子跟读模式" : "已关闭影子跟读模式");
+    });
+
+    dom.abLoopBtn.addEventListener("click", cycleABLoop);
+
+    // 字幕显示模式切换
+    for (const chip of dom.viewModeChips) {
+      chip.addEventListener("click", () => {
+        state.settings.viewMode = chip.dataset.view;
+        Storage.saveSettings(state.settings);
+        for (const c of dom.viewModeChips) {
+          c.setAttribute("aria-pressed", String(c === chip));
+        }
+        dom.sentenceList.dataset.view = state.settings.viewMode;
+        if (state.settings.viewMode === "blind") {
+          dom.sentenceList.querySelectorAll(".sentence-item").forEach((el) => el.classList.remove("is-revealed"));
+        }
+      });
+    }
+
+    // Callout 按钮
+    dom.calloutImportBtn.addEventListener("click", openImportModal);
+    dom.calloutSwitchTtsBtn.addEventListener("click", () => {
+      state.sourceMode = "tts";
+      updateSourceModeUI();
+    });
+
+    // 听写按钮
+    dom.dictationCheckBtn.addEventListener("click", checkDictationAnswers);
+    dom.dictationRevealBtn.addEventListener("click", revealDictationAnswers);
+    dom.dictationResetBtn.addEventListener("click", renderDictation);
+    // 课文原文显示模式（纯英文 / 中英对照）
+    if (dom.origViewChips) {
+      for (const chip of dom.origViewChips) {
+        chip.addEventListener("click", () => {
+          state.settings.originalView = chip.dataset.origView;
+          Storage.saveSettings(state.settings);
+          syncOrigViewChips(state.settings.originalView);
+          if (dom.originalTextList) dom.originalTextList.dataset.view = state.settings.originalView;
+        });
+      }
+    }
+
+    // 翻译弹窗：点击外部 / Esc 关闭，滚动与缩放时跟随定位
+    document.addEventListener("click", (e) => {
+      if (!originalOpenSpan) return;
+      if (dom.origPopover && dom.origPopover.contains(e.target)) return;
+      if (e.target.closest && e.target.closest(".orig-sent")) return;
+      hideOriginalPopover();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && originalOpenSpan) hideOriginalPopover();
+    });
+    const repositionOrigPopover = () => {
+      if (originalOpenSpan && dom.origPopover && !dom.origPopover.hidden) {
+        positionOrigPopover(originalOpenSpan);
+      }
+    };
+    window.addEventListener("scroll", repositionOrigPopover, true);
+    window.addEventListener("resize", repositionOrigPopover);
+
+    // 本课语法笔记面板内：快捷打开当前单元总复习
+    if (dom.openCurrentStageReviewBtn) {
+      dom.openCurrentStageReviewBtn.addEventListener("click", () => {
+        const unit = getUnitById(state.currentUnitId);
+        const mod = MODULES.find((m) => m.id === unit.module);
+        if (mod) openStageReview(mod);
+      });
+    }
+
+    // 笔记自动保存
+    dom.lessonNotesInput.addEventListener("input", () => {
+      dom.notesSaveState.textContent = "保存中...";
+      clearTimeout(state.notesSaveTimer);
+      state.notesSaveTimer = setTimeout(() => {
+        state.notes[state.currentUnitId] = dom.lessonNotesInput.value;
+        Storage.saveNotes(state.notes);
+        dom.notesSaveState.textContent = "已保存";
+      }, 350);
+    });
+
+    // 自定义 LRC 保存与清除
+    dom.saveCustomLrcBtn.addEventListener("click", async () => {
+      const raw = dom.customLrcInput.value.trim();
+      if (!raw) {
+        announce("请输入字幕内容后再保存");
+        return;
+      }
+      await Storage.idbPut(Storage.STORE_LRC, {
+        unitId: state.currentUnitId,
+        fileName: "custom.lrc",
+        text: raw,
+        updatedAt: Date.now()
+      });
+      state.idbLrcIds.add(state.currentUnitId);
+      state.currentLrcRaw = raw;
+      state.currentLrcLines = stripBoilerplateLines(Storage.parseLRC(raw));
+      updateSourceModeUI();
+      renderSentenceList();
+      renderDictation();
+      updateGlobalStats();
+      announce("已保存本课自定义字幕并更新精听与听写区");
+    });
+
+    dom.clearCustomLrcBtn.addEventListener("click", async () => {
+      await Storage.idbDelete(Storage.STORE_LRC, state.currentUnitId);
+      state.idbLrcIds.delete(state.currentUnitId);
+      await loadUnit(state.currentUnitId);
+      announce("已恢复默认配套句型");
+    });
+
+    // 导入弹窗
+    function openImportModal() {
+      dom.importLog.hidden = true;
+      updateGlobalStats();
+      renderCoverageGrid();
+      dom.importDialog.showModal();
+    }
+
+    dom.openImportBtn.addEventListener("click", openImportModal);
+    dom.lessonQuickImportBtn.addEventListener("click", openImportModal);
+
+    // 让 label 按钮也响应键盘 Enter/Space
+    for (const lbl of document.querySelectorAll('label[tabindex="0"]')) {
+      lbl.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          const targetId = lbl.getAttribute("for");
+          if (targetId) $(targetId)?.click();
+        }
+      });
+    }
+
+    dom.folderPickerInput.addEventListener("change", (e) => {
+      importFileList(e.target.files, null);
+      e.target.value = "";
+    });
+    dom.filesPickerInput.addEventListener("change", (e) => {
+      importFileList(e.target.files, null);
+      e.target.value = "";
+    });
+    dom.singleLessonAudioInput.addEventListener("change", (e) => {
+      importFileList(e.target.files, state.currentUnitId);
+      e.target.value = "";
+    });
+
+    dom.dropZone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dom.dropZone.classList.add("is-dragover");
+    });
+    dom.dropZone.addEventListener("dragleave", () => {
+      dom.dropZone.classList.remove("is-dragover");
+    });
+    dom.dropZone.addEventListener("drop", async (e) => {
+      e.preventDefault();
+      dom.dropZone.classList.remove("is-dragover");
+      const files = await readDroppedEntries(e.dataTransfer);
+      await importFileList(files, null);
+    });
+
+    dom.rescanFolderBtn.addEventListener("click", async () => {
+      const res = await Storage.fetchLocalAudioManifest();
+      state.manifestAudio = res.audioMap;
+      state.manifestLrc = res.lrcMap;
+      state.manifestSourceType = res.sourceType || null;
+      const aCount = Object.keys(res.audioMap).length;
+      const lCount = Object.keys(res.lrcMap).length;
+      dom.importLog.hidden = false;
+      if (!res.available) {
+        dom.importLog.textContent = "未检测到 audio/manifest.json。若已将音频放入 audio/ 目录，请先运行项目根目录的 start-study-hub.ps1 启动本地服务，或直接使用上方按钮选择本地文件夹导入。";
+      } else {
+        dom.importLog.textContent = `已扫描 ./audio 目录：发现 ${aCount} 个音频文件、${lCount} 个 LRC 字幕文件。`;
+      }
+      updateGlobalStats();
+      renderCoverageGrid();
+      await loadUnit(state.currentUnitId);
+    });
+
+    dom.clearAllAudioBtn.addEventListener("click", async () => {
+      if (!confirm("确定要清空浏览器 IndexedDB 中缓存的全部导入音频与字幕吗？（不会删除您硬盘上的原文件）")) return;
+      await Storage.idbClearAll();
+      state.idbAudioIds.clear();
+      state.idbLrcIds.clear();
+      dom.importLog.hidden = false;
+      dom.importLog.textContent = "已清空浏览器离线音频缓存。";
+      updateGlobalStats();
+      renderCoverageGrid();
+      await loadUnit(state.currentUnitId);
+    });
+
+    // 设置与快捷键弹窗
+    dom.openSettingsBtn.addEventListener("click", () => {
+      updateSystemThemeHint();
+      syncThemeRadios();
+      dom.shadowGapRange.value = state.settings.shadowGapRatio;
+      dom.shadowGapValue.textContent = `${Number(state.settings.shadowGapRatio).toFixed(1)}× 句长`;
+      dom.autoScrollCheck.checked = Boolean(state.settings.autoScroll);
+      dom.settingsDialog.showModal();
+    });
+
+    dom.openShortcutsBtn.addEventListener("click", () => {
+      dom.shortcutsDialog.showModal();
+    });
+
+    // 风格工坊弹窗与即时风格切换
+    if (dom.openStyleBtn && dom.styleDialog) {
+      dom.openStyleBtn.addEventListener("click", () => {
+        syncThemeRadios();
+        applyVisualStyle(getSavedVisualStyle(), false, true);
+        dom.styleDialog.showModal();
+      });
+    }
+
+    for (const card of dom.styleCards) {
+      card.addEventListener("click", () => {
+        const picked = card.dataset.stylePick;
+        if (picked) applyVisualStyle(picked, true, false);
+      });
+    }
+
+    for (const pill of dom.schemePills) {
+      pill.addEventListener("click", () => {
+        const picked = pill.dataset.schemePick;
+        if (picked) applyColorScheme(picked, true);
+      });
+    }
+
+    for (const r of dom.themeRadios) {
+      r.addEventListener("change", () => {
+        if (r.checked) applyColorScheme(r.value, true);
+      });
+    }
+
+    dom.shadowGapRange.addEventListener("input", (e) => {
+      const val = Number(e.target.value);
+      state.settings.shadowGapRatio = val;
+      dom.shadowGapValue.textContent = `${val.toFixed(1)}× 句长`;
+      Storage.saveSettings(state.settings);
+      syncRangeFallbackProgress(dom.shadowGapRange);
+    });
+
+    dom.autoScrollCheck.addEventListener("change", (e) => {
+      state.settings.autoScroll = e.target.checked;
+      Storage.saveSettings(state.settings);
+    });
+
+    // 导出 / 导入学习进度备份
+    dom.exportProgressBtn.addEventListener("click", () => {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        app: "NCE1-Study-Hub",
+        progress: state.progress,
+        notes: state.notes,
+        settings: state.settings
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `nce1-study-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      announce("学习进度备份已导出");
+    });
+
+    dom.importProgressInput.addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        if (data.progress) {
+          state.progress = data.progress;
+          Storage.saveProgress(state.progress);
+        }
+        if (data.notes) {
+          state.notes = data.notes;
+          Storage.saveNotes(state.notes);
+        }
+        if (data.settings) {
+          state.settings = Object.assign(state.settings, data.settings);
+          Storage.saveSettings(state.settings);
+        }
+        await loadUnit(state.progress.lastUnitId || 1);
+        announce("已成功导入学习进度备份");
+      } catch (err) {
+        alert("备份文件格式无效，无法导入。");
+      }
+      e.target.value = "";
+    });
+
+    // 全局键盘快捷键（输入框或弹窗打开时自动避让）
+    document.addEventListener("keydown", (e) => {
+      const tag = document.activeElement?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (document.querySelector("dialog[open]")) return;
+
+      if (e.code === "Space") {
+        e.preventDefault();
+        togglePlayPause();
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        dom.prevLineBtn.click();
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        dom.nextLineBtn.click();
+      } else if (e.key.toLowerCase() === "r") {
+        dom.loopLineBtn.click();
+      } else if (e.key.toLowerCase() === "s") {
+        dom.shadowModeBtn.click();
+      } else if (e.key.toLowerCase() === "b") {
+        const nextView = state.settings.viewMode === "blind" ? "bilingual" : "blind";
+        const chip = dom.viewModeChips.find((c) => c.dataset.view === nextView);
+        if (chip) chip.click();
+      } else if (e.key.toLowerCase() === "t") {
+        cycleVisualStyle();
+      } else if (e.key === "[") {
+        dom.prevLessonBtn.click();
+      } else if (e.key === "]") {
+        dom.nextLessonBtn.click();
+      }
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     初始化应用
+     ------------------------------------------------------------------------ */
+  async function init() {
+    applyBookChrome();
+    applyVisualStyle(getSavedVisualStyle(), false, true);
+    syncThemeRadios();
+    closeMobileSidebar();
+    setupDialogFallbacks();
+    setupTabs();
+    setupInteractiveLighting();
+    bindEvents();
+
+    // 恢复保存的播放/视图偏好
+    dom.speedSelect.value = String(state.settings.speed || 1);
+    for (const b of dom.accentBtns) {
+      b.setAttribute("aria-pressed", String(b.dataset.accent === (state.settings.accent || "en-GB")));
+    }
+    for (const c of dom.viewModeChips) {
+      c.setAttribute("aria-pressed", String(c.dataset.view === (state.settings.viewMode || "bilingual")));
+    }
+
+    // 加载语音合成发音人列表
+    if ("speechSynthesis" in window) {
+      const loadVoices = () => {
+        state.ttsVoices = window.speechSynthesis.getVoices();
+      };
+      loadVoices();
+      window.speechSynthesis.addEventListener("voiceschanged", loadVoices);
+    }
+
+    // 扫描 IndexedDB 已缓存音频 & LRC
+    try {
+      const [audioKeys, lrcKeys] = await Promise.all([
+        Storage.idbGetAllKeys(Storage.STORE_AUDIO),
+        Storage.idbGetAllKeys(Storage.STORE_LRC)
+      ]);
+      state.idbAudioIds = new Set(audioKeys);
+      state.idbLrcIds = new Set(lrcKeys);
+    } catch (e) {}
+
+    // 检测 ./audio/manifest.json（HTTP 本地服务模式）
+    const manifest = await Storage.fetchLocalAudioManifest();
+    state.manifestAudio = manifest.audioMap;
+    state.manifestLrc = manifest.lrcMap;
+    state.manifestSourceType = manifest.sourceType || null;
+
+    const initialUnit = Math.min(Math.max(1, state.progress.lastUnitId || 1), LESSONS.length);
+    await loadUnit(initialUnit);
+  }
+
+  init();
+})();

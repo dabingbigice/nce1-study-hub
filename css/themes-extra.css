@@ -1,0 +1,1161 @@
+/* ==========================================================================
+   新概念英语精听工坊 · 新增 5 套旗舰官网风格 (V2 Collection)
+   独立文件：不修改 themes.css 中任何原有风格定义
+     6. vercel    · 极夜黑白 (Vercel / Geist 极致黑白极简)
+     7. spotify   · 霓虹律动 (Spotify Wrapped 音乐律动)
+     8. anthropic · 暖砂书院 (Anthropic / Claude 纸感人文)
+     9. github    · 星云深空 (GitHub Universe 开发者星空)
+    10. figma     · 多巴胺几何 (Figma Config 明亮几何)
+   ========================================================================== */
+
+/* ==========================================================================
+   STYLE 6: VERCEL · 极夜黑白 (Vercel / Geist Monochrome Precision)
+   ========================================================================== */
+:root[data-style="vercel"] {
+  color-scheme: dark;
+
+  --bg-page-light: #ffffff;
+  --bg-page-dark: #000000;
+  --bg-surface-light: #ffffff;
+  --bg-surface-dark: #0a0a0a;
+  --bg-subtle-light: #fafafa;
+  --bg-subtle-dark: #111111;
+  --bg-hover-light: #f2f2f2;
+  --bg-hover-dark: #1a1a1a;
+  --text-primary-light: #0a0a0a;
+  --text-primary-dark: #ededed;
+  --text-secondary-light: #555555;
+  --text-secondary-dark: #a1a1a1;
+  --text-muted-light: #8f8f8f;
+  --text-muted-dark: #6e6e6e;
+  --border-light: #e5e5e5;
+  --border-dark: #2e2e2e;
+  --accent-light: #0a0a0a;
+  --accent-dark: #ffffff;
+  --accent-hover-light: #2b2b2b;
+  --accent-hover-dark: #e0e0e0;
+  --accent-soft-light: rgb(0 0 0 / 0.06);
+  --accent-soft-dark: rgb(255 255 255 / 0.1);
+  --accent-contrast-light: #ffffff;
+  --accent-contrast-dark: #000000;
+  --amber-light: #9a6700;
+  --amber-dark: #e3b341;
+  --amber-soft-light: #fff8c5;
+  --amber-soft-dark: rgb(227 179 65 / 0.14);
+  --success-light: #1a7f37;
+  --success-dark: #3fb950;
+  --success-soft-light: #dafbe1;
+  --success-soft-dark: rgb(63 185 80 / 0.15);
+  --danger-light: #cf222e;
+  --danger-dark: #f85149;
+  --danger-soft-light: #ffebe9;
+  --danger-soft-dark: rgb(248 81 73 / 0.16);
+  --scrollbar-thumb-light: #d4d4d4;
+  --scrollbar-thumb-dark: #3a3a3a;
+  --scrollbar-track-light: #fafafa;
+  --scrollbar-track-dark: #0a0a0a;
+
+  --bg-page: light-dark(var(--bg-page-light), var(--bg-page-dark));
+  --bg-surface: light-dark(var(--bg-surface-light), var(--bg-surface-dark));
+  --bg-subtle: light-dark(var(--bg-subtle-light), var(--bg-subtle-dark));
+  --bg-hover: light-dark(var(--bg-hover-light), var(--bg-hover-dark));
+  --text-primary: light-dark(var(--text-primary-light), var(--text-primary-dark));
+  --text-secondary: light-dark(var(--text-secondary-light), var(--text-secondary-dark));
+  --text-muted: light-dark(var(--text-muted-light), var(--text-muted-dark));
+  --border-color: light-dark(var(--border-light), var(--border-dark));
+  --accent: light-dark(var(--accent-light), var(--accent-dark));
+  --accent-hover: light-dark(var(--accent-hover-light), var(--accent-hover-dark));
+  --accent-soft: light-dark(var(--accent-soft-light), var(--accent-soft-dark));
+  --accent-contrast: light-dark(var(--accent-contrast-light), var(--accent-contrast-dark));
+  --amber: light-dark(var(--amber-light), var(--amber-dark));
+  --amber-soft: light-dark(var(--amber-soft-light), var(--amber-soft-dark));
+  --success: light-dark(var(--success-light), var(--success-dark));
+  --success-soft: light-dark(var(--success-soft-light), var(--success-soft-dark));
+  --danger: light-dark(var(--danger-light), var(--danger-dark));
+  --danger-soft: light-dark(var(--danger-soft-light), var(--danger-soft-dark));
+  --scrollbar-thumb: light-dark(var(--scrollbar-thumb-light), var(--scrollbar-thumb-dark));
+  --scrollbar-track: light-dark(var(--scrollbar-track-light), var(--scrollbar-track-dark));
+
+  --font-display: "Inter", "Geist", "Segoe UI Variable Display", "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --accent-2: #a1a1a1;
+  --accent-3: #6e6e6e;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --border-w: 1px;
+  --surface-backdrop: none;
+  --specular-rim: light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.06));
+  --spotlight-color: light-dark(rgb(0 0 0 / 0.04), rgb(255 255 255 / 0.07));
+  --elev-shadow:
+    0 0 0 1px var(--border-color),
+    0 1px 2px rgb(0 0 0 / 0.2);
+  --elev-shadow-hover:
+    0 0 0 1px light-dark(#0a0a0a, #ededed),
+    0 8px 30px -12px light-dark(rgb(0 0 0 / 0.18), rgb(255 255 255 / 0.12));
+  --play-btn-bg: light-dark(#0a0a0a, #ffffff);
+  --play-btn-shadow:
+    0 0 0 1px light-dark(#0a0a0a, #ffffff),
+    0 0 0 6px light-dark(rgb(0 0 0 / 0.06), rgb(255 255 255 / 0.1));
+  --hero-accent-bar: linear-gradient(90deg, transparent, light-dark(#0a0a0a, #ffffff), transparent);
+  --title-gradient: linear-gradient(180deg, var(--text-primary) 40%, light-dark(#666666, #8a8a8a) 100%);
+  --lyric-stage-bg: light-dark(#fafafa, #050505);
+  --lyric-line-bg: light-dark(#ffffff, #0a0a0a);
+  --lyric-line-color: var(--text-primary);
+  --lyric-text-glow: none;
+  --track-bg: light-dark(#e5e5e5, #262626);
+  --swatch-primary: #000000;
+  --swatch-secondary: #ffffff;
+}
+
+:root[data-style="vercel"]:has(> head > meta[name="color-scheme"][content="light"]) {
+  color-scheme: light;
+}
+
+/* Vercel 签名：顶部单束冷白光 + 无限细网格 + 卡片硬边 */
+:root[data-style="vercel"] .ambient-beam {
+  height: 62vh;
+  inset: -30% -10% auto;
+  background:
+    radial-gradient(ellipse 46% 60% at 50% 0%, light-dark(rgb(0 0 0 / 0.07), rgb(255 255 255 / 0.16)), transparent 70%);
+  filter: none;
+}
+:root[data-style="vercel"] .orb-1 { background: light-dark(rgb(0 0 0 / 0.05), rgb(255 255 255 / 0.07)); filter: blur(120px); }
+:root[data-style="vercel"] .orb-2 { background: light-dark(rgb(0 0 0 / 0.03), rgb(255 255 255 / 0.04)); filter: blur(120px); }
+:root[data-style="vercel"] .orb-3 { opacity: 0; }
+:root[data-style="vercel"] .ambient-grid {
+  opacity: 0.9;
+  background-image:
+    linear-gradient(light-dark(rgb(0 0 0 / 0.06), rgb(255 255 255 / 0.07)) 1px, transparent 1px),
+    linear-gradient(90deg, light-dark(rgb(0 0 0 / 0.06), rgb(255 255 255 / 0.07)) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, black 10%, transparent 80%);
+  -webkit-mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, black 10%, transparent 80%);
+}
+
+:root[data-style="vercel"] .app-header {
+  background: light-dark(rgb(255 255 255 / 0.86), rgb(0 0 0 / 0.82));
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: none;
+  border-bottom: 1px solid var(--border-color);
+}
+
+:root[data-style="vercel"] .card {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+:root[data-style="vercel"] .hero-titles h1 {
+  font-weight: 800;
+  letter-spacing: -0.045em;
+}
+
+:root[data-style="vercel"] .hero-watermark {
+  opacity: 0.12;
+  font-weight: 800;
+  letter-spacing: -0.08em;
+}
+
+:root[data-style="vercel"] .lyric-stage {
+  border-color: var(--border-color);
+}
+
+:root[data-style="vercel"] .lyric-line {
+  border-width: 1px;
+  border-color: var(--border-color);
+  box-shadow: 0 0 0 1px var(--border-color);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+
+:root[data-style="vercel"] .lyric-line:hover {
+  border-color: var(--text-primary);
+  box-shadow: 0 0 0 1px var(--text-primary);
+}
+
+:root[data-style="vercel"] .lyric-stage-title {
+  color: var(--text-muted);
+}
+
+:root[data-style="vercel"] .play-btn {
+  border: none;
+}
+
+:root[data-style="vercel"] .tablist,
+:root[data-style="vercel"] .quick-style-dock,
+:root[data-style="vercel"] .source-switch,
+:root[data-style="vercel"] .accent-switch {
+  background: var(--bg-subtle);
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+/* ==========================================================================
+   STYLE 7: SPOTIFY · 霓虹律动 (Spotify Wrapped / Music Pulse)
+   ========================================================================== */
+:root[data-style="spotify"] {
+  color-scheme: dark;
+
+  --bg-page-light: #f7f7f5;
+  --bg-page-dark: #121212;
+  --bg-surface-light: rgb(255 255 255 / 0.92);
+  --bg-surface-dark: rgb(24 24 24 / 0.9);
+  --bg-subtle-light: #ececea;
+  --bg-subtle-dark: rgb(34 34 34 / 0.92);
+  --bg-hover-light: #e2e2df;
+  --bg-hover-dark: rgb(48 48 48 / 0.96);
+  --text-primary-light: #121212;
+  --text-primary-dark: #ffffff;
+  --text-secondary-light: #4a4a48;
+  --text-secondary-dark: #b3b3b3;
+  --text-muted-light: #7a7a77;
+  --text-muted-dark: #8a8a8a;
+  --border-light: rgb(18 18 18 / 0.1);
+  --border-dark: rgb(255 255 255 / 0.1);
+  --accent-light: #0f8a3e;
+  --accent-dark: #1ed760;
+  --accent-hover-light: #0b6e31;
+  --accent-hover-dark: #3be477;
+  --accent-soft-light: rgb(15 138 62 / 0.12);
+  --accent-soft-dark: rgb(30 215 96 / 0.16);
+  --accent-contrast-light: #ffffff;
+  --accent-contrast-dark: #06130b;
+  --amber-light: #a36a00;
+  --amber-dark: #ffd23f;
+  --amber-soft-light: #fff4d1;
+  --amber-soft-dark: rgb(255 210 63 / 0.16);
+  --success-light: #0f8a3e;
+  --success-dark: #1ed760;
+  --success-soft-light: #dcfce7;
+  --success-soft-dark: rgb(30 215 96 / 0.18);
+  --danger-light: #d92d20;
+  --danger-dark: #ff5e7a;
+  --danger-soft-light: #ffe4e6;
+  --danger-soft-dark: rgb(255 94 122 / 0.18);
+  --scrollbar-thumb-light: #c9c9c5;
+  --scrollbar-thumb-dark: #4a4a4a;
+  --scrollbar-track-light: #f0f0ee;
+  --scrollbar-track-dark: #181818;
+
+  --bg-page: light-dark(var(--bg-page-light), var(--bg-page-dark));
+  --bg-surface: light-dark(var(--bg-surface-light), var(--bg-surface-dark));
+  --bg-subtle: light-dark(var(--bg-subtle-light), var(--bg-subtle-dark));
+  --bg-hover: light-dark(var(--bg-hover-light), var(--bg-hover-dark));
+  --text-primary: light-dark(var(--text-primary-light), var(--text-primary-dark));
+  --text-secondary: light-dark(var(--text-secondary-light), var(--text-secondary-dark));
+  --text-muted: light-dark(var(--text-muted-light), var(--text-muted-dark));
+  --border-color: light-dark(var(--border-light), var(--border-dark));
+  --accent: light-dark(var(--accent-light), var(--accent-dark));
+  --accent-hover: light-dark(var(--accent-hover-light), var(--accent-hover-dark));
+  --accent-soft: light-dark(var(--accent-soft-light), var(--accent-soft-dark));
+  --accent-contrast: light-dark(var(--accent-contrast-light), var(--accent-contrast-dark));
+  --amber: light-dark(var(--amber-light), var(--amber-dark));
+  --amber-soft: light-dark(var(--amber-soft-light), var(--amber-soft-dark));
+  --success: light-dark(var(--success-light), var(--success-dark));
+  --success-soft: light-dark(var(--success-soft-light), var(--success-soft-dark));
+  --danger: light-dark(var(--danger-light), var(--danger-dark));
+  --danger-soft: light-dark(var(--danger-soft-light), var(--danger-soft-dark));
+  --scrollbar-thumb: light-dark(var(--scrollbar-thumb-light), var(--scrollbar-thumb-dark));
+  --scrollbar-track: light-dark(var(--scrollbar-track-light), var(--scrollbar-track-dark));
+
+  --font-display: "Circular Std", "Inter", "Segoe UI Variable Display", "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --accent-2: #ffd23f;
+  --accent-3: #ff5ea8;
+  --radius-sm: 12px;
+  --radius-md: 18px;
+  --radius-lg: 26px;
+  --specular-rim: light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.1));
+  --spotlight-color: light-dark(rgb(30 215 96 / 0.1), rgb(30 215 96 / 0.2));
+  --elev-shadow:
+    inset 0 1px 0 var(--specular-rim),
+    0 8px 24px -8px light-dark(rgb(0 0 0 / 0.12), rgb(0 0 0 / 0.6));
+  --elev-shadow-hover:
+    inset 0 1px 0 var(--specular-rim),
+    0 16px 40px -10px light-dark(rgb(0 0 0 / 0.16), rgb(0 0 0 / 0.75));
+  --play-btn-bg: linear-gradient(135deg, #1ed760, #7cf5a4);
+  --play-btn-shadow:
+    0 10px 30px -6px rgb(30 215 96 / 0.55),
+    inset 0 1px 0 rgb(255 255 255 / 0.5);
+  --hero-accent-bar: linear-gradient(90deg, #1ed760, #ffd23f, #ff5ea8, #4d9fff);
+  --title-gradient: linear-gradient(180deg, var(--text-primary) 30%, #1ed760 130%);
+  --lyric-stage-bg: linear-gradient(140deg, #0f2b1c 0%, #121212 52%, #2a1220 100%);
+  --lyric-line-bg: linear-gradient(135deg, rgb(30 215 96 / 0.18), rgb(255 94 168 / 0.12));
+  --lyric-line-color: light-dark(#0b3d22, #ffffff);
+  --lyric-text-glow: 0 0 40px rgb(30 215 96 / 0.35);
+  --track-bg: light-dark(rgb(18 18 18 / 0.14), rgb(255 255 255 / 0.16));
+  --swatch-primary: #1ed760;
+  --swatch-secondary: #ff5ea8;
+}
+
+:root[data-style="spotify"]:has(> head > meta[name="color-scheme"][content="light"]) {
+  color-scheme: light;
+  --lyric-stage-bg: linear-gradient(150deg, #ffffff, #f0fdf4);
+  --lyric-line-bg: linear-gradient(135deg, rgb(30 215 96 / 0.12), rgb(255 210 63 / 0.1));
+  --lyric-text-glow: none;
+}
+
+/* Spotify 签名：Wrapped 多彩流体光带 */
+:root[data-style="spotify"] .ambient-beam {
+  height: 80vh;
+  inset: -28% -10% auto;
+  background:
+    radial-gradient(ellipse 50% 55% at 22% 0%, rgb(30 215 96 / 0.34), transparent 68%),
+    radial-gradient(ellipse 46% 50% at 78% 4%, rgb(255 94 168 / 0.28), transparent 66%),
+    radial-gradient(ellipse 40% 44% at 52% -6%, rgb(255 210 63 / 0.2), transparent 62%);
+  filter: blur(50px);
+}
+:root[data-style="spotify"] .orb-1 { background: rgb(30 215 96 / 0.36); }
+:root[data-style="spotify"] .orb-2 { background: rgb(255 94 168 / 0.28); }
+:root[data-style="spotify"] .orb-3 { background: rgb(77 159 255 / 0.24); }
+:root[data-style="spotify"] .ambient-grid {
+  opacity: 0.5;
+  background-image: radial-gradient(light-dark(rgb(18 18 18 / 0.1), rgb(255 255 255 / 0.1)) 1.2px, transparent 1.2px);
+  background-size: 22px 22px;
+}
+
+:root[data-style="spotify"] .hero-titles h1 {
+  font-weight: 900;
+  letter-spacing: -0.04em;
+}
+
+:root[data-style="spotify"] .hero-watermark {
+  font-weight: 900;
+  opacity: 0.4;
+  background: linear-gradient(180deg, #1ed760, #ffd23f 55%, transparent 95%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+:root[data-style="spotify"] .lyric-line {
+  font-weight: 900;
+  letter-spacing: -0.035em;
+  border-width: 0;
+}
+
+:root[data-style="spotify"] .eq-bars i {
+  width: 3.5px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #ffd23f, #1ed760 55%, #ff5ea8);
+}
+
+:root[data-style="spotify"] .play-btn.is-playing::before { border-color: #1ed760; }
+:root[data-style="spotify"] .play-btn.is-playing::after { border-color: #ffd23f; }
+
+/* 专辑封面式歌词舞台光晕 */
+:root[data-style="spotify"] .lyric-stage {
+  border-color: color-mix(in oklab, var(--accent) 30%, transparent);
+  box-shadow:
+    inset 0 1px 0 var(--specular-rim),
+    0 26px 60px -18px rgb(30 215 96 / 0.28);
+}
+
+/* ==========================================================================
+   STYLE 8: ANTHROPIC · 暖砂书院 (Anthropic / Claude Paper & Clay)
+   ========================================================================== */
+:root[data-style="anthropic"] {
+  color-scheme: light;
+
+  --bg-page-light: #f4f0e6;
+  --bg-page-dark: #1f1e1b;
+  --bg-surface-light: rgb(253 251 245 / 0.94);
+  --bg-surface-dark: rgb(38 36 32 / 0.92);
+  --bg-subtle-light: #ebe5d6;
+  --bg-subtle-dark: rgb(48 45 40 / 0.92);
+  --bg-hover-light: #e1d9c6;
+  --bg-hover-dark: rgb(62 58 51 / 0.96);
+  --text-primary-light: #1f1e1b;
+  --text-primary-dark: #f2eee3;
+  --text-secondary-light: #57534a;
+  --text-secondary-dark: #b8b2a3;
+  --text-muted-light: #857f71;
+  --text-muted-dark: #8d8778;
+  --border-light: rgb(31 30 27 / 0.12);
+  --border-dark: rgb(242 238 227 / 0.13);
+  --accent-light: #c2603a;
+  --accent-dark: #e08a64;
+  --accent-hover-light: #a54d2b;
+  --accent-hover-dark: #eda280;
+  --accent-soft-light: rgb(194 96 58 / 0.12);
+  --accent-soft-dark: rgb(224 138 100 / 0.17);
+  --accent-contrast-light: #ffffff;
+  --accent-contrast-dark: #1f140e;
+  --amber-light: #a06a12;
+  --amber-dark: #e2b866;
+  --amber-soft-light: #fbf0d9;
+  --amber-soft-dark: rgb(226 184 102 / 0.15);
+  --success-light: #3f6b4a;
+  --success-dark: #86b892;
+  --success-soft-light: #e4efe5;
+  --success-soft-dark: rgb(134 184 146 / 0.16);
+  --danger-light: #b23b2b;
+  --danger-dark: #e88370;
+  --danger-soft-light: #fbe6e1;
+  --danger-soft-dark: rgb(232 131 112 / 0.16);
+  --scrollbar-thumb-light: #cfc6b1;
+  --scrollbar-thumb-dark: #55514a;
+  --scrollbar-track-light: #ede7d9;
+  --scrollbar-track-dark: #2a2824;
+
+  --bg-page: light-dark(var(--bg-page-light), var(--bg-page-dark));
+  --bg-surface: light-dark(var(--bg-surface-light), var(--bg-surface-dark));
+  --bg-subtle: light-dark(var(--bg-subtle-light), var(--bg-subtle-dark));
+  --bg-hover: light-dark(var(--bg-hover-light), var(--bg-hover-dark));
+  --text-primary: light-dark(var(--text-primary-light), var(--text-primary-dark));
+  --text-secondary: light-dark(var(--text-secondary-light), var(--text-secondary-dark));
+  --text-muted: light-dark(var(--text-muted-light), var(--text-muted-dark));
+  --border-color: light-dark(var(--border-light), var(--border-dark));
+  --accent: light-dark(var(--accent-light), var(--accent-dark));
+  --accent-hover: light-dark(var(--accent-hover-light), var(--accent-hover-dark));
+  --accent-soft: light-dark(var(--accent-soft-light), var(--accent-soft-dark));
+  --accent-contrast: light-dark(var(--accent-contrast-light), var(--accent-contrast-dark));
+  --amber: light-dark(var(--amber-light), var(--amber-dark));
+  --amber-soft: light-dark(var(--amber-soft-light), var(--amber-soft-dark));
+  --success: light-dark(var(--success-light), var(--success-dark));
+  --success-soft: light-dark(var(--success-soft-light), var(--success-soft-dark));
+  --danger: light-dark(var(--danger-light), var(--danger-dark));
+  --danger-soft: light-dark(var(--danger-soft-light), var(--danger-soft-dark));
+  --scrollbar-thumb: light-dark(var(--scrollbar-thumb-light), var(--scrollbar-thumb-dark));
+  --scrollbar-track: light-dark(var(--scrollbar-track-light), var(--scrollbar-track-dark));
+
+  --font-display: "Tiempos Text", "Source Serif 4", Georgia, "Times New Roman", "Songti SC", "Noto Serif SC", "SimSun", serif;
+  --accent-2: #d9a05b;
+  --accent-3: #8c9a7a;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --specular-rim: light-dark(rgb(255 255 255 / 0.85), rgb(255 255 255 / 0.07));
+  --spotlight-color: light-dark(rgb(194 96 58 / 0.08), rgb(224 138 100 / 0.14));
+  --elev-shadow:
+    inset 0 1px 0 var(--specular-rim),
+    0 1px 2px light-dark(rgb(60 45 25 / 0.06), rgb(0 0 0 / 0.4)),
+    0 18px 40px -20px light-dark(rgb(60 45 25 / 0.22), rgb(0 0 0 / 0.6));
+  --elev-shadow-hover:
+    inset 0 1px 0 var(--specular-rim),
+    0 4px 10px light-dark(rgb(60 45 25 / 0.08), rgb(0 0 0 / 0.45)),
+    0 26px 54px -18px light-dark(rgb(60 45 25 / 0.28), rgb(0 0 0 / 0.7));
+  --play-btn-bg: linear-gradient(145deg, #d9774e, #b8552f);
+  --play-btn-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.3),
+    0 10px 26px -8px rgb(194 96 58 / 0.5);
+  --hero-accent-bar: linear-gradient(90deg, #c2603a, #d9a05b, #8c9a7a);
+  --title-gradient: linear-gradient(180deg, var(--text-primary) 55%, color-mix(in oklab, var(--text-primary) 60%, var(--accent)) 100%);
+  --lyric-stage-bg: linear-gradient(160deg, #fdfbf5, #f0eadb);
+  --lyric-line-bg: linear-gradient(135deg, rgb(194 96 58 / 0.09), rgb(217 160 91 / 0.08));
+  --lyric-line-color: var(--text-primary);
+  --lyric-text-glow: none;
+  --track-bg: light-dark(rgb(31 30 27 / 0.14), rgb(242 238 227 / 0.16));
+  --swatch-primary: #f4f0e6;
+  --swatch-secondary: #c2603a;
+}
+
+:root[data-style="anthropic"]:has(> head > meta[name="color-scheme"][content="dark"]) {
+  color-scheme: dark;
+  --lyric-stage-bg: linear-gradient(160deg, #2a2824, #1c1b18);
+  --lyric-line-bg: linear-gradient(135deg, rgb(224 138 100 / 0.14), rgb(140 154 122 / 0.1));
+  --lyric-text-glow: 0 0 32px rgb(224 138 100 / 0.25);
+}
+
+/* Anthropic 签名：纸感暖光 + 手绘感弧线 */
+:root[data-style="anthropic"] .ambient-beam {
+  height: 66vh;
+  background:
+    radial-gradient(ellipse 60% 55% at 62% -8%, rgb(217 160 91 / 0.3), transparent 70%),
+    radial-gradient(ellipse 44% 40% at 18% 6%, rgb(194 96 58 / 0.16), transparent 66%);
+  filter: blur(46px);
+}
+:root[data-style="anthropic"] .orb-1 { background: rgb(217 160 91 / 0.26); }
+:root[data-style="anthropic"] .orb-2 { background: rgb(194 96 58 / 0.2); }
+:root[data-style="anthropic"] .orb-3 { background: rgb(140 154 122 / 0.2); }
+:root[data-style="anthropic"] .ambient-grid {
+  opacity: 0.42;
+  background-image:
+    radial-gradient(light-dark(rgb(31 30 27 / 0.1), rgb(242 238 227 / 0.08)) 0.8px, transparent 0.8px);
+  background-size: 18px 18px;
+}
+
+:root[data-style="anthropic"] .hero-titles h1 {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+:root[data-style="anthropic"] .hero-watermark {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 700;
+  opacity: 0.3;
+}
+
+:root[data-style="anthropic"] .lyric-line {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  font-size: clamp(1.5rem, 2.6vw, 2.15rem);
+}
+
+:root[data-style="anthropic"] .lyric-stage-title {
+  color: var(--text-muted);
+  letter-spacing: 0.22em;
+}
+
+/* ==========================================================================
+   STYLE 9: GITHUB · 星云深空 (GitHub Universe / Copilot Cosmos)
+   ========================================================================== */
+:root[data-style="github"] {
+  color-scheme: dark;
+
+  --bg-page-light: #f6f8fa;
+  --bg-page-dark: #0d1117;
+  --bg-surface-light: rgb(255 255 255 / 0.92);
+  --bg-surface-dark: rgb(22 27 34 / 0.88);
+  --bg-subtle-light: #eaeef2;
+  --bg-subtle-dark: rgb(33 38 45 / 0.9);
+  --bg-hover-light: #dde3ea;
+  --bg-hover-dark: rgb(48 54 61 / 0.95);
+  --text-primary-light: #1f2328;
+  --text-primary-dark: #e6edf3;
+  --text-secondary-light: #59636e;
+  --text-secondary-dark: #9198a1;
+  --text-muted-light: #8c959f;
+  --text-muted-dark: #6e7681;
+  --border-light: #d0d7de;
+  --border-dark: #30363d;
+  --accent-light: #0969da;
+  --accent-dark: #58a6ff;
+  --accent-hover-light: #0550ae;
+  --accent-hover-dark: #79c0ff;
+  --accent-soft-light: rgb(9 105 218 / 0.1);
+  --accent-soft-dark: rgb(88 166 255 / 0.16);
+  --accent-contrast-light: #ffffff;
+  --accent-contrast-dark: #06121f;
+  --amber-light: #9a6700;
+  --amber-dark: #d29922;
+  --amber-soft-light: #fff8c5;
+  --amber-soft-dark: rgb(210 153 34 / 0.15);
+  --success-light: #1a7f37;
+  --success-dark: #3fb950;
+  --success-soft-light: #dafbe1;
+  --success-soft-dark: rgb(63 185 80 / 0.16);
+  --danger-light: #cf222e;
+  --danger-dark: #f85149;
+  --danger-soft-light: #ffebe9;
+  --danger-soft-dark: rgb(248 81 73 / 0.17);
+  --scrollbar-thumb-light: #c1c9d1;
+  --scrollbar-thumb-dark: #444c56;
+  --scrollbar-track-light: #f6f8fa;
+  --scrollbar-track-dark: #161b22;
+
+  --bg-page: light-dark(var(--bg-page-light), var(--bg-page-dark));
+  --bg-surface: light-dark(var(--bg-surface-light), var(--bg-surface-dark));
+  --bg-subtle: light-dark(var(--bg-subtle-light), var(--bg-subtle-dark));
+  --bg-hover: light-dark(var(--bg-hover-light), var(--bg-hover-dark));
+  --text-primary: light-dark(var(--text-primary-light), var(--text-primary-dark));
+  --text-secondary: light-dark(var(--text-secondary-light), var(--text-secondary-dark));
+  --text-muted: light-dark(var(--text-muted-light), var(--text-muted-dark));
+  --border-color: light-dark(var(--border-light), var(--border-dark));
+  --accent: light-dark(var(--accent-light), var(--accent-dark));
+  --accent-hover: light-dark(var(--accent-hover-light), var(--accent-hover-dark));
+  --accent-soft: light-dark(var(--accent-soft-light), var(--accent-soft-dark));
+  --accent-contrast: light-dark(var(--accent-contrast-light), var(--accent-contrast-dark));
+  --amber: light-dark(var(--amber-light), var(--amber-dark));
+  --amber-soft: light-dark(var(--amber-soft-light), var(--amber-soft-dark));
+  --success: light-dark(var(--success-light), var(--success-dark));
+  --success-soft: light-dark(var(--success-soft-light), var(--success-soft-dark));
+  --danger: light-dark(var(--danger-light), var(--danger-dark));
+  --danger-soft: light-dark(var(--danger-soft-light), var(--danger-soft-dark));
+  --scrollbar-thumb: light-dark(var(--scrollbar-thumb-light), var(--scrollbar-thumb-dark));
+  --scrollbar-track: light-dark(var(--scrollbar-track-light), var(--scrollbar-track-dark));
+
+  --font-display: "Mona Sans", "Inter", "Segoe UI Variable Display", "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --accent-2: #a371f7;
+  --accent-3: #3fb950;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --specular-rim: light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.08));
+  --spotlight-color: light-dark(rgb(9 105 218 / 0.08), rgb(88 166 255 / 0.16));
+  --elev-shadow:
+    inset 0 1px 0 var(--specular-rim),
+    0 0 0 1px light-dark(transparent, rgb(0 0 0 / 0.4)),
+    0 22px 50px -20px light-dark(rgb(31 35 40 / 0.16), rgb(0 0 0 / 0.75));
+  --elev-shadow-hover:
+    inset 0 1px 0 var(--specular-rim),
+    0 0 0 1px color-mix(in oklab, var(--accent) 45%, transparent),
+    0 26px 56px -18px light-dark(rgb(31 35 40 / 0.2), rgb(0 0 0 / 0.8));
+  --play-btn-bg: linear-gradient(135deg, #58a6ff, #a371f7);
+  --play-btn-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.4),
+    0 10px 28px -6px rgb(88 166 255 / 0.5);
+  --hero-accent-bar: linear-gradient(90deg, #58a6ff, #a371f7, #3fb950);
+  --title-gradient: linear-gradient(120deg, #e6edf3 25%, #79c0ff 70%, #d2a8ff 100%);
+  --lyric-stage-bg: linear-gradient(160deg, rgb(17 23 33 / 0.94), rgb(9 12 18 / 0.97));
+  --lyric-line-bg: radial-gradient(ellipse at 50% 0%, rgb(88 166 255 / 0.2), transparent 72%), rgb(13 17 23 / 0.85);
+  --lyric-line-color: light-dark(#1f2328, #e6edf3);
+  --lyric-text-glow: 0 0 32px rgb(88 166 255 / 0.3);
+  --track-bg: light-dark(#d0d7de, #30363d);
+  --swatch-primary: #58a6ff;
+  --swatch-secondary: #a371f7;
+}
+
+:root[data-style="github"]:has(> head > meta[name="color-scheme"][content="light"]) {
+  color-scheme: light;
+  --title-gradient: linear-gradient(180deg, #1f2328 35%, #0969da 100%);
+  --lyric-stage-bg: linear-gradient(160deg, #ffffff, #f0f4f9);
+  --lyric-line-bg: linear-gradient(135deg, rgb(9 105 218 / 0.08), rgb(163 113 247 / 0.07));
+  --lyric-text-glow: none;
+}
+
+/* GitHub 签名：Universe 星空 + 贡献绿格 */
+:root[data-style="github"] .ambient-beam {
+  height: 72vh;
+  inset: -26% -10% auto;
+  background:
+    radial-gradient(ellipse 55% 55% at 30% -6%, rgb(88 166 255 / 0.3), transparent 68%),
+    radial-gradient(ellipse 48% 48% at 74% 2%, rgb(163 113 247 / 0.28), transparent 66%);
+  filter: blur(48px);
+}
+:root[data-style="github"] .orb-1 { background: rgb(88 166 255 / 0.26); }
+:root[data-style="github"] .orb-2 { background: rgb(163 113 247 / 0.26); }
+:root[data-style="github"] .orb-3 { background: rgb(63 185 80 / 0.16); }
+:root[data-style="github"] .ambient-grid {
+  opacity: 0.7;
+  background-image:
+    radial-gradient(light-dark(rgb(31 35 40 / 0.1), rgb(230 237 243 / 0.14)) 1px, transparent 1px),
+    radial-gradient(light-dark(rgb(31 35 40 / 0.06), rgb(230 237 243 / 0.08)) 1px, transparent 1px);
+  background-size: 60px 60px, 20px 20px;
+  background-position: 0 0, 10px 10px;
+}
+
+/* 贡献热力图式星点装饰 */
+:root[data-style="github"] .ambient-stage::after {
+  content: "";
+  position: absolute;
+  right: 6%;
+  top: 16%;
+  width: 280px;
+  height: 120px;
+  opacity: 0.55;
+  background-image:
+    linear-gradient(rgb(63 185 80 / 0.9), rgb(63 185 80 / 0.9)),
+    linear-gradient(rgb(63 185 80 / 0.5), rgb(63 185 80 / 0.5)),
+    linear-gradient(rgb(88 166 255 / 0.6), rgb(88 166 255 / 0.6));
+  background-size: 10px 10px, 10px 10px, 10px 10px;
+  background-repeat: no-repeat;
+  background-position: 0 0, 16px 16px, 32px 0;
+  mask-image: radial-gradient(ellipse 70% 70% at 50% 50%, black, transparent 75%);
+  -webkit-mask-image: radial-gradient(ellipse 70% 70% at 50% 50%, black, transparent 75%);
+  filter: blur(0.5px);
+}
+
+:root[data-style="github"] .hero-titles h1 {
+  font-weight: 800;
+  letter-spacing: -0.035em;
+}
+
+:root[data-style="github"] .lyric-line {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-size: clamp(1.4rem, 2.4vw, 2rem);
+}
+
+:root[data-style="github"] .lyric-stage-title::before {
+  content: "$ ";
+  color: var(--success);
+}
+
+/* ==========================================================================
+   STYLE 10: FIGMA · 多巴胺几何 (Figma Config / Bright Geometric)
+   ========================================================================== */
+:root[data-style="figma"] {
+  color-scheme: light;
+
+  --bg-page-light: #fbfbfb;
+  --bg-page-dark: #16161a;
+  --bg-surface-light: #ffffff;
+  --bg-surface-dark: rgb(30 30 36 / 0.92);
+  --bg-subtle-light: #f1f1f4;
+  --bg-subtle-dark: rgb(42 42 50 / 0.92);
+  --bg-hover-light: #e6e6eb;
+  --bg-hover-dark: rgb(56 56 66 / 0.96);
+  --text-primary-light: #16161a;
+  --text-primary-dark: #f5f5f7;
+  --text-secondary-light: #4b4b55;
+  --text-secondary-dark: #b0b0bb;
+  --text-muted-light: #86868f;
+  --text-muted-dark: #80808c;
+  --border-light: #16161a;
+  --border-dark: rgb(245 245 247 / 0.22);
+  --accent-light: #7c3aed;
+  --accent-dark: #a78bfa;
+  --accent-hover-light: #6d28d9;
+  --accent-hover-dark: #c4b5fd;
+  --accent-soft-light: rgb(124 58 237 / 0.12);
+  --accent-soft-dark: rgb(167 139 250 / 0.18);
+  --accent-contrast-light: #ffffff;
+  --accent-contrast-dark: #14082b;
+  --amber-light: #c2410c;
+  --amber-dark: #fb923c;
+  --amber-soft-light: #ffedd5;
+  --amber-soft-dark: rgb(251 146 60 / 0.18);
+  --success-light: #0f8a5f;
+  --success-dark: #34d399;
+  --success-soft-light: #d1fae5;
+  --success-soft-dark: rgb(52 211 153 / 0.18);
+  --danger-light: #e11d48;
+  --danger-dark: #fb7185;
+  --danger-soft-light: #ffe4e6;
+  --danger-soft-dark: rgb(251 113 133 / 0.18);
+  --scrollbar-thumb-light: #c4c4cc;
+  --scrollbar-thumb-dark: #4b4b57;
+  --scrollbar-track-light: #f1f1f4;
+  --scrollbar-track-dark: #1e1e24;
+
+  --bg-page: light-dark(var(--bg-page-light), var(--bg-page-dark));
+  --bg-surface: light-dark(var(--bg-surface-light), var(--bg-surface-dark));
+  --bg-subtle: light-dark(var(--bg-subtle-light), var(--bg-subtle-dark));
+  --bg-hover: light-dark(var(--bg-hover-light), var(--bg-hover-dark));
+  --text-primary: light-dark(var(--text-primary-light), var(--text-primary-dark));
+  --text-secondary: light-dark(var(--text-secondary-light), var(--text-secondary-dark));
+  --text-muted: light-dark(var(--text-muted-light), var(--text-muted-dark));
+  --border-color: light-dark(var(--border-light), var(--border-dark));
+  --accent: light-dark(var(--accent-light), var(--accent-dark));
+  --accent-hover: light-dark(var(--accent-hover-light), var(--accent-hover-dark));
+  --accent-soft: light-dark(var(--accent-soft-light), var(--accent-soft-dark));
+  --accent-contrast: light-dark(var(--accent-contrast-light), var(--accent-contrast-dark));
+  --amber: light-dark(var(--amber-light), var(--amber-dark));
+  --amber-soft: light-dark(var(--amber-soft-light), var(--amber-soft-dark));
+  --success: light-dark(var(--success-light), var(--success-dark));
+  --success-soft: light-dark(var(--success-soft-light), var(--success-soft-dark));
+  --danger: light-dark(var(--danger-light), var(--danger-dark));
+  --danger-soft: light-dark(var(--danger-soft-light), var(--danger-soft-dark));
+  --scrollbar-thumb: light-dark(var(--scrollbar-thumb-light), var(--scrollbar-thumb-dark));
+  --scrollbar-track: light-dark(var(--scrollbar-track-light), var(--scrollbar-track-dark));
+
+  --font-display: "Whyte", "Inter", "Segoe UI Variable Display", "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --accent-2: #1abcfe;
+  --accent-3: #0acf83;
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --border-w: 2px;
+  --specular-rim: light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.08));
+  --spotlight-color: light-dark(rgb(124 58 237 / 0.08), rgb(167 139 250 / 0.16));
+  /* Figma 签名：硬黑描边 + 实心偏移投影（Neo-Brutalism） */
+  --elev-shadow:
+    4px 4px 0 0 light-dark(#16161a, rgb(0 0 0 / 0.7));
+  --elev-shadow-hover:
+    6px 6px 0 0 light-dark(#7c3aed, rgb(167 139 250 / 0.8));
+  --play-btn-bg: linear-gradient(135deg, #f24e1e, #a259ff 55%, #1abcfe);
+  --play-btn-shadow:
+    3px 3px 0 0 light-dark(#16161a, #000000),
+    inset 0 1px 0 rgb(255 255 255 / 0.4);
+  --hero-accent-bar: linear-gradient(90deg, #f24e1e, #ff7262, #a259ff, #1abcfe, #0acf83);
+  --title-gradient: linear-gradient(100deg, var(--text-primary) 45%, #7c3aed 100%);
+  --lyric-stage-bg: linear-gradient(150deg, #fff7ed 0%, #f5f3ff 50%, #ecfeff 100%);
+  --lyric-line-bg: linear-gradient(135deg, rgb(242 78 30 / 0.1), rgb(162 89 255 / 0.1));
+  --lyric-line-color: var(--text-primary);
+  --lyric-text-glow: none;
+  --track-bg: light-dark(rgb(22 22 26 / 0.16), rgb(245 245 247 / 0.2));
+  --swatch-primary: #f24e1e;
+  --swatch-secondary: #1abcfe;
+}
+
+:root[data-style="figma"]:has(> head > meta[name="color-scheme"][content="dark"]) {
+  color-scheme: dark;
+  --lyric-stage-bg: linear-gradient(150deg, #241c2e 0%, #1b2230 55%, #16262a 100%);
+  --lyric-line-bg: linear-gradient(135deg, rgb(242 78 30 / 0.2), rgb(26 188 254 / 0.16));
+}
+
+/* Figma 签名：几何色块背景 */
+:root[data-style="figma"] .ambient-beam {
+  height: 78vh;
+  inset: -24% -10% auto;
+  background:
+    radial-gradient(circle at 16% 12%, rgb(242 78 30 / 0.34), transparent 42%),
+    radial-gradient(circle at 84% 8%, rgb(26 188 254 / 0.34), transparent 44%),
+    radial-gradient(circle at 52% 30%, rgb(162 89 255 / 0.3), transparent 48%),
+    radial-gradient(circle at 70% 52%, rgb(10 207 131 / 0.24), transparent 40%);
+  filter: blur(34px);
+}
+:root[data-style="figma"] .orb-1 { background: rgb(242 78 30 / 0.3); filter: blur(70px); }
+:root[data-style="figma"] .orb-2 { background: rgb(26 188 254 / 0.3); filter: blur(70px); }
+:root[data-style="figma"] .orb-3 { background: rgb(10 207 131 / 0.26); filter: blur(70px); }
+:root[data-style="figma"] .ambient-grid {
+  opacity: 0.6;
+  background-image:
+    linear-gradient(light-dark(rgb(22 22 26 / 0.07), rgb(245 245 247 / 0.07)) 1px, transparent 1px),
+    linear-gradient(90deg, light-dark(rgb(22 22 26 / 0.07), rgb(245 245 247 / 0.07)) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+:root[data-style="figma"] .app-header {
+  background: light-dark(rgb(255 255 255 / 0.9), rgb(22 22 26 / 0.88));
+  border-bottom: 2px solid var(--border-color);
+  box-shadow: none;
+}
+
+:root[data-style="figma"] .card {
+  border-color: var(--border-color);
+}
+
+:root[data-style="figma"] .hero-titles h1 {
+  font-weight: 900;
+  letter-spacing: -0.04em;
+}
+
+:root[data-style="figma"] .hero-watermark {
+  opacity: 0.22;
+  font-weight: 900;
+}
+
+:root[data-style="figma"] .lyric-line {
+  border: 2px solid var(--border-color);
+  font-weight: 800;
+}
+
+:root[data-style="figma"] .play-btn,
+:root[data-style="figma"] .ctrl-btn,
+:root[data-style="figma"] .btn,
+:root[data-style="figma"] .tablist {
+  border-color: var(--border-color);
+}
+
+:root[data-style="figma"] [role="tab"][aria-selected="true"] {
+  border: 2px solid var(--border-color);
+}
+
+/* ==========================================================================
+   11. 顶栏新增风格快捷胶囊 (与原有 5 套并列)
+   - 仅在 >=1600px 宽屏出现，保证原有 1280~1599 布局完全不受影响
+   - 1600~1799px 仅显示色点（悬停/读屏有名称），>=1800px 显示完整名称 + NEW 角标
+   ========================================================================== */
+.qdot-vercel    { background: linear-gradient(135deg, #000000 0 50%, #ffffff 50% 100%); }
+.qdot-spotify   { background: linear-gradient(135deg, #1ed760, #ff5ea8); }
+.qdot-anthropic { background: linear-gradient(135deg, #f4f0e6, #c2603a); }
+.qdot-github    { background: linear-gradient(135deg, #58a6ff, #a371f7); }
+.qdot-figma     { background: linear-gradient(135deg, #f24e1e, #1abcfe); }
+
+/* 默认隐藏新增入口，窄屏不占用顶栏空间 */
+.dock-divider,
+.qstyle-btn.is-new {
+  display: none;
+}
+
+.dock-divider {
+  width: 1px;
+  align-self: stretch;
+  margin: 4px 3px;
+  background: var(--border-color);
+  flex-shrink: 0;
+}
+
+@media (min-width: 1600px) {
+  .dock-divider { display: block; }
+
+  .qstyle-btn.is-new {
+    display: inline-flex;
+    padding: 4px 7px;
+    gap: 0;
+  }
+
+  .qstyle-btn.is-new > span { display: none; }
+  .qstyle-btn.is-new::after { content: none; }
+  .qstyle-btn.is-new .qdot { width: 11px; height: 11px; }
+}
+
+@media (min-width: 1800px) {
+  .qstyle-btn.is-new {
+    padding: 4px 9px;
+    gap: 5px;
+  }
+
+  .qstyle-btn.is-new > span { display: inline; }
+
+  .qstyle-btn.is-new::after {
+    content: "NEW";
+    font-size: 0.56rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    padding: 1px 4px;
+    border-radius: 4px;
+    background: var(--accent);
+    color: var(--accent-contrast);
+  }
+}
+
+/* 兜底：仅在新增入口出现（>=1600px）后，极端窄宽时胶囊条内部横向滚动而不是撑破顶栏。
+   1280~1599px 不加任何规则，保证原有顶栏布局零改动。 */
+@media (min-width: 1600px) {
+  .quick-style-dock {
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .quick-style-dock::-webkit-scrollbar { display: none; }
+}
+
+/* ==========================================================================
+   12. 新增 5 套高拟真缩略图
+   ========================================================================== */
+.preview-vercel { background: #000000; border-color: #2e2e2e; }
+.preview-vercel .pv-beam { background: radial-gradient(ellipse at 50% 0%, rgb(255 255 255 / 0.28), transparent 68%); }
+.preview-vercel .pv-side { background: #0a0a0a; border: 1px solid #2e2e2e; border-radius: 3px; }
+.preview-vercel .pv-side span:first-child { background: #ffffff; }
+.preview-vercel .pv-side span:not(:first-child) { background: #3a3a3a; }
+.preview-vercel .pv-hero { background: #0a0a0a; border: 1px solid #2e2e2e; border-radius: 3px; }
+.preview-vercel .pv-hero i { background: #ffffff; }
+.preview-vercel .pv-hero b { background: #6e6e6e; }
+.preview-vercel .pv-lyric { background: #050505; border: 1px solid #2e2e2e; border-radius: 3px; }
+.preview-vercel .pv-lyric span { background: #ffffff; }
+.preview-vercel .pv-bars i { background: #ffffff; box-shadow: 0 0 0 3px rgb(255 255 255 / 0.18); }
+.preview-vercel .pv-bars b { background: linear-gradient(90deg, #ffffff 45%, #2e2e2e 45%); }
+
+.preview-spotify { background: #121212; border-color: rgb(30 215 96 / 0.4); }
+.preview-spotify .pv-beam {
+  background:
+    radial-gradient(ellipse at 20% 0%, rgb(30 215 96 / 0.6), transparent 62%),
+    radial-gradient(ellipse at 82% 0%, rgb(255 94 168 / 0.5), transparent 62%);
+}
+.preview-spotify .pv-side { background: #181818; border: 1px solid rgb(255 255 255 / 0.1); border-radius: 9px; }
+.preview-spotify .pv-side span:first-child { background: #1ed760; }
+.preview-spotify .pv-side span:not(:first-child) { background: #404040; }
+.preview-spotify .pv-hero { background: linear-gradient(150deg, #1a2e22, #181818 60%, #2a1a24); border: 1px solid rgb(255 255 255 / 0.1); border-radius: 9px; }
+.preview-spotify .pv-hero i { background: linear-gradient(90deg, #ffffff, #1ed760); }
+.preview-spotify .pv-hero b { background: #ffd23f; }
+.preview-spotify .pv-lyric { background: linear-gradient(135deg, rgb(30 215 96 / 0.28), rgb(255 94 168 / 0.2)); border-radius: 12px; }
+.preview-spotify .pv-lyric span { background: #ffffff; box-shadow: 0 0 8px rgb(30 215 96 / 0.8); }
+.preview-spotify .pv-bars i { background: linear-gradient(135deg, #1ed760, #ffd23f); box-shadow: 0 0 10px rgb(30 215 96 / 0.7); }
+.preview-spotify .pv-bars b { background: linear-gradient(90deg, #1ed760 40%, #ffd23f 62%, #ff5ea8 78%, #333333 78%); }
+
+.preview-anthropic {
+  background:
+    radial-gradient(circle at 80% 10%, rgb(217 160 91 / 0.5), transparent 55%),
+    linear-gradient(180deg, #f4f0e6, #ebe5d6);
+  border-color: rgb(194 96 58 / 0.3);
+}
+.preview-anthropic .pv-side { background: rgb(253 251 245 / 0.95); border: 1px solid rgb(31 30 27 / 0.12); }
+.preview-anthropic .pv-side span:first-child { background: #c2603a; }
+.preview-anthropic .pv-side span:not(:first-child) { background: #cfc6b1; }
+.preview-anthropic .pv-hero { background: #fdfbf5; border: 1px solid rgb(31 30 27 / 0.12); }
+.preview-anthropic .pv-hero i { background: #1f1e1b; }
+.preview-anthropic .pv-hero b { background: #c2603a; }
+.preview-anthropic .pv-lyric { background: linear-gradient(135deg, rgb(194 96 58 / 0.16), rgb(217 160 91 / 0.14)); border: 1px solid rgb(194 96 58 / 0.3); }
+.preview-anthropic .pv-lyric span { background: #1f1e1b; }
+.preview-anthropic .pv-bars i { background: linear-gradient(145deg, #d9774e, #b8552f); }
+.preview-anthropic .pv-bars b { background: linear-gradient(90deg, #c2603a 55%, #e1d9c6 55%); }
+
+.preview-github { background: #0d1117; border-color: #30363d; }
+.preview-github .pv-beam {
+  background:
+    radial-gradient(ellipse at 28% 0%, rgb(88 166 255 / 0.5), transparent 62%),
+    radial-gradient(ellipse at 76% 0%, rgb(163 113 247 / 0.45), transparent 62%);
+}
+.preview-github .pv-side { background: #161b22; border: 1px solid #30363d; border-radius: 4px; }
+.preview-github .pv-side span:first-child { background: #3fb950; }
+.preview-github .pv-side span:not(:first-child) { background: #30363d; }
+.preview-github .pv-hero { background: #161b22; border: 1px solid #30363d; border-radius: 4px; border-top: 2px solid #58a6ff; }
+.preview-github .pv-hero i { background: linear-gradient(90deg, #e6edf3, #79c0ff); }
+.preview-github .pv-hero b { background: #a371f7; }
+.preview-github .pv-lyric { background: #0d1117; border: 1px solid #30363d; border-radius: 4px; }
+.preview-github .pv-lyric span { background: #3fb950; }
+.preview-github .pv-bars i { background: linear-gradient(135deg, #58a6ff, #a371f7); box-shadow: 0 0 10px rgb(88 166 255 / 0.7); }
+.preview-github .pv-bars b { background: linear-gradient(90deg, #58a6ff 35%, #a371f7 60%, #30363d 60%); }
+
+.preview-figma {
+  background:
+    radial-gradient(circle at 16% 12%, #f24e1e, transparent 44%),
+    radial-gradient(circle at 86% 10%, #1abcfe, transparent 46%),
+    radial-gradient(circle at 52% 96%, #0acf83, transparent 50%),
+    #fbfbfb;
+  border-color: #16161a;
+}
+.preview-figma .pv-side { background: #ffffff; border: 2px solid #16161a; box-shadow: 3px 3px 0 #16161a; }
+.preview-figma .pv-side span:first-child { background: #a259ff; }
+.preview-figma .pv-side span:not(:first-child) { background: #c4c4cc; }
+.preview-figma .pv-hero { background: #ffffff; border: 2px solid #16161a; box-shadow: 3px 3px 0 #16161a; }
+.preview-figma .pv-hero i { background: #16161a; }
+.preview-figma .pv-hero b { background: #f24e1e; }
+.preview-figma .pv-lyric { background: linear-gradient(135deg, rgb(242 78 30 / 0.2), rgb(162 89 255 / 0.2)); border: 2px solid #16161a; box-shadow: 3px 3px 0 #16161a; }
+.preview-figma .pv-lyric span { background: #16161a; }
+.preview-figma .pv-bars i { background: linear-gradient(135deg, #f24e1e, #a259ff); box-shadow: 3px 3px 0 #16161a; }
+.preview-figma .pv-bars b { background: linear-gradient(90deg, #a259ff 30%, #1abcfe 55%, #0acf83 75%, #e6e6eb 75%); }
+
+/* 新增卡片角标（复用原有 ::before 位置，避免与追光 ::after 冲突） */
+.style-card.is-new-card::before {
+  content: "NEW";
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  z-index: 4;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #f24e1e;
+  color: #ffffff;
+  font-size: 0.66rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.35);
+}
+
+.style-card.is-new-card[aria-pressed="true"]::before {
+  content: "✓ 当前生效";
+  border-radius: 999px;
+  padding: 3px 10px;
+  background: var(--play-btn-bg);
+  color: var(--accent-contrast);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+
+/* ==========================================================================
+   13. 现代 CSS 增强：@property 动画流光、View Transitions、OKLCH 色彩
+   ========================================================================== */
+
+/* 注册可动画的角度自定义属性 —— 让 conic-gradient 可以平滑旋转 */
+@property --beam-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes beam-spin {
+  to { --beam-angle: 360deg; }
+}
+
+/* 歌词舞台：旋转流光描边（Spotify / Figma / GitHub 专属） */
+:root[data-style="spotify"] .lyric-stage,
+:root[data-style="figma"] .lyric-stage,
+:root[data-style="github"] .lyric-stage {
+  --beam-angle: 0deg;
+}
+
+:root[data-style="spotify"] .lyric-stage::before,
+:root[data-style="figma"] .lyric-stage::before,
+:root[data-style="github"] .lyric-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  pointer-events: none;
+  z-index: 2;
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: beam-spin 7s linear infinite;
+}
+
+:root[data-style="spotify"] .lyric-stage::before {
+  background: conic-gradient(from var(--beam-angle),
+    transparent 0deg, #1ed760 60deg, #ffd23f 120deg, #ff5ea8 180deg, #4d9fff 240deg, transparent 320deg);
+}
+
+:root[data-style="figma"] .lyric-stage::before {
+  background: conic-gradient(from var(--beam-angle),
+    #f24e1e 0deg, #ff7262 60deg, #a259ff 140deg, #1abcfe 220deg, #0acf83 300deg, #f24e1e 360deg);
+}
+
+:root[data-style="github"] .lyric-stage::before {
+  background: conic-gradient(from var(--beam-angle),
+    transparent 0deg, #58a6ff 90deg, #a371f7 180deg, #3fb950 260deg, transparent 340deg);
+}
+
+/* Vercel 风格：极简光标追光（细线高光，非彩色） */
+:root[data-style="vercel"] .spotlight-card::after {
+  background: radial-gradient(420px circle at var(--mx) var(--my), var(--spotlight-color), transparent 60%);
+}
+
+/* Figma 风格：粗黑描边悬停偏移 */
+@media (hover: hover) {
+  :root[data-style="figma"] .card:hover {
+    transform: translate(-2px, -2px);
+  }
+  :root[data-style="figma"] .sentence-item:hover,
+  :root[data-style="figma"] .grammar-example:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 3px 3px 0 0 var(--border-color);
+  }
+}
+
+/* View Transitions：切换主题时的整页转场 */
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root) {
+    animation: vt-out 0.34s cubic-bezier(0.4, 0, 1, 1) both;
+  }
+  ::view-transition-new(root) {
+    animation: vt-in 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  @keyframes vt-out {
+    to { opacity: 0; transform: scale(0.985); filter: blur(6px); }
+  }
+  @keyframes vt-in {
+    from { opacity: 0; transform: scale(1.02); filter: blur(8px) saturate(1.4); }
+  }
+}
+
+/* OKLCH 高饱和点缀（广色域屏幕下更通透） */
+@supports (color: oklch(0.7 0.2 150)) {
+  :root[data-style="spotify"] {
+    --accent-2: oklch(0.88 0.17 95);
+    --accent-3: oklch(0.72 0.2 350);
+  }
+  :root[data-style="github"] {
+    --accent-2: oklch(0.68 0.2 300);
+  }
+  :root[data-style="figma"] {
+    --accent-2: oklch(0.78 0.15 230);
+    --accent-3: oklch(0.78 0.17 160);
+  }
+}
+
+/* 减少动效偏好：关闭流光旋转 */
+@media (prefers-reduced-motion: reduce) {
+  :root[data-style="spotify"] .lyric-stage::before,
+  :root[data-style="figma"] .lyric-stage::before,
+  :root[data-style="github"] .lyric-stage::before {
+    animation: none;
+  }
+}
+
+/* ==========================================================================
+   14. 主题切换「传送门」转场（由 js/theme-fx.js 触发，纯装饰）
+   ========================================================================== */
+.theme-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(circle at 50% 45%,
+      color-mix(in oklab, var(--accent) 55%, transparent) 0%,
+      color-mix(in oklab, var(--accent-2) 40%, transparent) 38%,
+      transparent 70%);
+  animation: theme-veil-portal 0.62s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes theme-veil-portal {
+  0% {
+    opacity: 0;
+    clip-path: circle(0% at 50% 45%);
+    transform: scale(0.9);
+  }
+  35% {
+    opacity: 0.75;
+  }
+  100% {
+    opacity: 0;
+    clip-path: circle(140% at 50% 45%);
+    transform: scale(1.06);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-veil { display: none; }
+}

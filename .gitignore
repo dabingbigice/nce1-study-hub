@@ -1,0 +1,23 @@
+# 大体积音频与字幕目录（版权与体积原因，暂不公开）
+audio/
+audio2/
+audio3/
+*.mp3
+*.m4a
+*.wav
+*.ogg
+*.flac
+*.aac
+*.webm
+
+# 本地生成脚本与内部文件
+.workbuddy/
+.batch_prep.py
+.batch_run.py
+*.miora
+illustrations/batch_log.txt
+illustrations/batch_stdout.txt
+
+# 仅在本机使用的启动器（含本机路径）
+autostart-nce1-study-hub.vbs
+start-study-hub.ps1

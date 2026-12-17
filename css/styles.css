@@ -1058,15 +1058,65 @@ progress {
   font-weight: 600;
 }
 
-.speed-control select {
-  border: none;
-  background: transparent;
-  color: var(--text-primary);
+.speed-control .speed-range {
+  -webkit-appearance: none;
+  appearance: none;
+  inline-size: 108px;
+  block-size: 6px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    var(--accent) 0%,
+    var(--accent) var(--speed-progress, 0%),
+    var(--border-color) var(--speed-progress, 0%),
+    var(--border-color) 100%
+  );
+  cursor: pointer;
+  outline: none;
+}
+
+.speed-control .speed-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  inline-size: 15px;
+  block-size: 15px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--bg-page);
+  box-shadow: 0 1px 5px rgb(0 0 0 / 28%);
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.speed-control .speed-range::-webkit-slider-thumb:hover,
+.speed-control .speed-range:active::-webkit-slider-thumb {
+  transform: scale(1.18);
+}
+
+.speed-control .speed-range::-moz-range-thumb {
+  inline-size: 12px;
+  block-size: 12px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--bg-page);
+  box-shadow: 0 1px 5px rgb(0 0 0 / 28%);
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.speed-control .speed-range::-moz-range-thumb:hover,
+.speed-control .speed-range:active::-moz-range-thumb {
+  transform: scale(1.18);
+}
+
+.speed-control .speed-value {
   font-family: var(--font-mono);
   font-size: 0.82rem;
   font-weight: 700;
-  min-block-size: 30px;
-  cursor: pointer;
+  color: var(--text-primary);
+  min-inline-size: 42px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .pill-toggle {
@@ -1177,6 +1227,12 @@ progress {
   font-size: 0.84rem;
   color: var(--text-muted);
 }
+
+/* 语法笔记 / 课文原文两个模块：标题与说明放大 */
+#panel-grammar-notes .panel-title,
+#panel-original-text .panel-title { font-size: 1.25rem; }
+
+#panel-grammar-notes .panel-desc { font-size: 1rem; }
 
 .display-mode-group {
   display: inline-flex;
@@ -2182,7 +2238,7 @@ code {
 
 .grammar-note-block h3 {
   margin: 0 0 12px;
-  font-size: 1.02rem;
+  font-size: 1.2rem;
   font-weight: 800;
   color: var(--text-primary);
   display: flex;
@@ -2192,13 +2248,14 @@ code {
 }
 
 .note-block-hint {
-  font-size: 0.78rem;
+  font-size: 0.92rem;
   font-weight: 500;
   color: var(--text-muted);
 }
 
 .grammar-note-block p {
   margin: 0;
+  font-size: 1.05rem;
   line-height: 1.72;
   color: var(--text-secondary);
 }
@@ -2212,7 +2269,7 @@ code {
 
 .note-kicker {
   display: inline-block;
-  font-size: 0.78rem;
+  font-size: 0.9rem;
   font-weight: 700;
   letter-spacing: 0.03em;
   color: var(--accent);
@@ -2221,14 +2278,14 @@ code {
 
 .note-hero-block .note-headline {
   margin: 0 0 8px;
-  font-size: 1.45rem;
+  font-size: 1.62rem;
   font-weight: 800;
   line-height: 1.35;
   color: var(--text-primary);
 }
 
 .note-hero-block .note-oneliner {
-  font-size: 0.96rem;
+  font-size: 1.1rem;
   color: var(--text-primary);
   opacity: 0.9;
 }
@@ -2259,7 +2316,7 @@ code {
   border-radius: 999px;
   background: var(--accent-soft);
   color: var(--accent);
-  font-size: 0.78rem;
+  font-size: 0.92rem;
   font-weight: 700;
   margin-top: 1px;
 }
@@ -2273,7 +2330,7 @@ code {
 
 .note-formula-expr {
   font-family: var(--font-sans);
-  font-size: 1.02rem;
+  font-size: 1.2rem;
   font-weight: 700;
   color: var(--text-primary);
   background: transparent;
@@ -2283,7 +2340,7 @@ code {
 }
 
 .note-formula-sub {
-  font-size: 0.84rem;
+  font-size: 1rem;
   color: var(--text-muted);
   line-height: 1.5;
 }
@@ -2309,12 +2366,12 @@ code {
 }
 
 .note-point-num {
-  flex: 0 0 24px;
-  height: 24px;
+  flex: 0 0 26px;
+  height: 26px;
   border-radius: 50%;
   background: var(--accent);
   color: var(--accent-contrast);
-  font-size: 0.78rem;
+  font-size: 0.9rem;
   font-weight: 800;
   display: inline-flex;
   align-items: center;
@@ -2329,14 +2386,14 @@ code {
 
 .note-point-body h4 {
   margin: 0 0 4px;
-  font-size: 0.96rem;
+  font-size: 1.12rem;
   font-weight: 700;
   color: var(--text-primary);
   line-height: 1.45;
 }
 
 .note-point-body p {
-  font-size: 0.9rem;
+  font-size: 1.05rem;
   color: var(--text-secondary);
 }
 
@@ -2400,20 +2457,20 @@ code {
 
 .note-example-en {
   font-family: var(--font-serif);
-  font-size: 1.06rem;
+  font-size: 1.24rem;
   font-weight: 700;
   color: var(--text-primary) !important;
   line-height: 1.45 !important;
 }
 
 .note-example-cn {
-  font-size: 0.88rem;
+  font-size: 1.02rem;
   color: var(--text-secondary);
 }
 
 .note-example-tip {
   margin-top: 4px !important;
-  font-size: 0.84rem;
+  font-size: 1rem;
   color: var(--accent) !important;
   line-height: 1.5 !important;
   display: flex;
@@ -2427,7 +2484,7 @@ code {
   border-radius: 999px;
   background: var(--accent-soft);
   color: var(--accent);
-  font-size: 0.72rem;
+  font-size: 0.84rem;
   font-weight: 700;
 }
 
@@ -2442,7 +2499,7 @@ code {
 }
 
 .pitfall-count-badge {
-  font-size: 0.74rem;
+  font-size: 0.88rem;
   font-weight: 700;
   padding: 2px 9px;
   border-radius: 999px;
@@ -2478,7 +2535,7 @@ code {
 }
 
 .pitfall-index-badge {
-  font-size: 0.72rem;
+  font-size: 0.86rem;
   font-weight: 800;
   padding: 1px 8px;
   border-radius: 999px;
@@ -2487,7 +2544,7 @@ code {
 }
 
 .pitfall-tag-badge {
-  font-size: 0.72rem;
+  font-size: 0.86rem;
   font-weight: 700;
   padding: 1px 8px;
   border-radius: 999px;
@@ -2508,7 +2565,7 @@ code {
   gap: 10px;
   padding: 9px 12px;
   border-radius: 8px;
-  font-size: 0.94rem;
+  font-size: 1.08rem;
 }
 
 .pitfall-wrong {
@@ -2523,7 +2580,7 @@ code {
 
 .pitfall-mark {
   flex: 0 0 auto;
-  font-size: 0.76rem;
+  font-size: 0.9rem;
   font-weight: 800;
   padding: 2px 7px;
   border-radius: 6px;
@@ -2544,7 +2601,7 @@ code {
 }
 
 .pitfall-why {
-  font-size: 0.88rem;
+  font-size: 1.02rem;
   color: var(--text-primary) !important;
   line-height: 1.6 !important;
 }
@@ -2561,7 +2618,7 @@ code {
 }
 
 .note-mnemonic-text {
-  font-size: 1.06rem;
+  font-size: 1.22rem;
   font-weight: 700;
   color: var(--text-primary) !important;
   line-height: 1.65 !important;
@@ -2574,8 +2631,8 @@ code {
 }
 .note-pattern-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .note-pattern-list li { display: flex; flex-direction: column; gap: 2px; }
-.note-pattern-list li span:first-child { font-family: var(--font-serif); font-size: 1.02rem; color: var(--text-primary); }
-.note-pattern-list li span:last-child { font-size: 0.85rem; color: var(--text-muted); }
+.note-pattern-list li span:first-child { font-family: var(--font-serif); font-size: 1.18rem; color: var(--text-primary); }
+.note-pattern-list li span:last-child { font-size: 1rem; color: var(--text-muted); }
 
 /* ==========================================================================
    Unit / Stage Review Dialog (单元语法总复习弹窗)
@@ -3073,7 +3130,7 @@ code {
 .original-eyebrow {
   display: block;
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: 0.84rem;
   font-weight: 800;
   letter-spacing: 0.2em;
   color: var(--accent);
@@ -3091,7 +3148,7 @@ code {
 
 .original-subtitle {
   margin: 6px 0 0;
-  font-size: 1rem;
+  font-size: 1.16rem;
   color: var(--text-secondary);
 }
 
@@ -3107,7 +3164,7 @@ code {
 }
 
 .original-stat dt {
-  font-size: 0.68rem;
+  font-size: 0.82rem;
   letter-spacing: 0.08em;
   color: var(--text-muted);
 }
@@ -3115,7 +3172,7 @@ code {
 .original-stat dd {
   margin: 3px 0 0;
   font-family: var(--font-mono);
-  font-size: 1.05rem;
+  font-size: 1.2rem;
   font-weight: 700;
   color: var(--text-primary);
 }
@@ -3123,13 +3180,13 @@ code {
 .original-toolbar { margin-top: 16px; }
 
 .orig-chip {
-  min-block-size: 32px;
+  min-block-size: 34px;
   padding: 4px 14px;
   border-radius: 999px;
   border: 1px solid var(--border-color);
   background: transparent;
   color: var(--text-secondary);
-  font-size: 0.8rem;
+  font-size: 0.94rem;
   font-weight: 600;
   cursor: pointer;
   transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
@@ -3163,7 +3220,7 @@ code {
 
 /* 课文开头的理解性问题 */
 .original-para.is-question .original-para-en {
-  font-size: 1.12rem;
+  font-size: 1.3rem;
   font-style: italic;
   color: var(--text-secondary);
 }
@@ -3179,7 +3236,7 @@ code {
 .original-para-en {
   margin: 0;
   font-family: var(--font-serif);
-  font-size: 1.26rem;
+  font-size: 1.46rem;
   line-height: 1.9;
   color: var(--text-primary);
 }
@@ -3213,7 +3270,7 @@ code {
   margin: 12px 0 0;
   padding: 2px 0 2px 14px;
   border-left: 3px solid color-mix(in oklab, var(--accent) 45%, transparent);
-  font-size: 1.02rem;
+  font-size: 1.2rem;
   line-height: 1.8;
   color: var(--text-secondary);
 }
@@ -3267,7 +3324,7 @@ code {
 
 .orig-popover-cn {
   margin: 0;
-  font-size: 1.06rem;
+  font-size: 1.2rem;
   line-height: 1.7;
   color: var(--text-primary);
 }
@@ -3291,7 +3348,7 @@ code {
   border: 1px solid var(--border-color);
   background: var(--accent-soft);
   color: var(--accent);
-  font-size: 0.8rem;
+  font-size: 0.94rem;
   font-weight: 700;
   cursor: pointer;
   transition: background-color 0.16s ease, color 0.16s ease;
@@ -3304,7 +3361,7 @@ code {
 
 .orig-popover-time {
   font-family: var(--font-mono);
-  font-size: 0.74rem;
+  font-size: 0.88rem;
   color: var(--text-muted);
 }
 
@@ -3315,7 +3372,7 @@ code {
 
 @media (max-width: 640px) {
   .original-panel { padding: 20px 16px 24px; }
-  .original-para-en { font-size: 1.12rem; line-height: 1.8; }
+  .original-para-en { font-size: 1.32rem; line-height: 1.8; }
   .original-stats { width: 100%; }
   .original-stat { flex: 1; }
 }

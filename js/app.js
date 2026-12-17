@@ -165,6 +165,7 @@
     nextLineBtn: $("next-line-btn"),
     stopBtn: $("stop-btn"),
     speedSelect: $("playback-speed"),
+    speedValue: $("speed-value"),
     loopLineBtn: $("loop-line-btn"),
     shadowModeBtn: $("shadow-mode-btn"),
     abLoopBtn: $("ab-loop-btn"),
@@ -2434,6 +2435,35 @@
   }
 
   /* ------------------------------------------------------------------------
+     播放倍速（1× - 2× 滑块）
+     ------------------------------------------------------------------------ */
+  const SPEED_MIN = 1;
+  const SPEED_MAX = 2;
+  const SPEED_STEP = 0.05;
+
+  function formatSpeed(val) {
+    return `${val.toFixed(2)}×`;
+  }
+
+  // 将 state.settings.speed 同步到滑块、数值标签与音频/TTS 播放速率
+  function syncSpeedControl() {
+    const raw = Number(state.settings.speed);
+    const val = Number.isFinite(raw)
+      ? Number(Math.min(SPEED_MAX, Math.max(SPEED_MIN, Math.round(raw / SPEED_STEP) * SPEED_STEP)).toFixed(2))
+      : SPEED_MIN;
+    state.settings.speed = val;
+
+    if (dom.speedSelect) {
+      dom.speedSelect.value = String(val);
+      const pct = ((val - SPEED_MIN) / (SPEED_MAX - SPEED_MIN)) * 100;
+      dom.speedSelect.style.setProperty("--speed-progress", `${pct}%`);
+    }
+    if (dom.speedValue) dom.speedValue.textContent = formatSpeed(val);
+
+    dom.audio.playbackRate = val;
+  }
+
+  /* ------------------------------------------------------------------------
      事件绑定
      ------------------------------------------------------------------------ */
   function bindEvents() {
@@ -2559,11 +2589,13 @@
       }
     });
 
-    dom.speedSelect.addEventListener("change", (e) => {
+    dom.speedSelect.addEventListener("input", (e) => {
       state.settings.speed = Number(e.target.value);
+      syncSpeedControl();
       Storage.saveSettings(state.settings);
-      dom.audio.playbackRate = state.settings.speed;
-      announce(`播放倍速已调整为 ${state.settings.speed} 倍`);
+    });
+    dom.speedSelect.addEventListener("change", () => {
+      announce(`播放倍速已调整为 ${formatSpeed(state.settings.speed)}`);
     });
 
     dom.loopLineBtn.addEventListener("click", () => {
@@ -2910,7 +2942,7 @@
     bindEvents();
 
     // 恢复保存的播放/视图偏好
-    dom.speedSelect.value = String(state.settings.speed || 1);
+    syncSpeedControl();
     for (const b of dom.accentBtns) {
       b.setAttribute("aria-pressed", String(b.dataset.accent === (state.settings.accent || "en-GB")));
     }

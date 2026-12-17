@@ -88,7 +88,7 @@
   };
   const REMOVED_IDS = new Set([
     "open-import-btn", "lesson-quick-import-btn", "source-tts-btn",
-    "loop-line-btn", "shadow-mode-btn", "ab-loop-btn",
+    "loop-line-btn", "ab-loop-btn",
     "grammar-detail-text", "pattern-list", "vocab-grid",
     "lesson-notes-input", "notes-save-state", "custom-lrc-input",
     "save-custom-lrc-btn", "clear-custom-lrc-btn", "auto-scroll-check", "hero-listen-count",

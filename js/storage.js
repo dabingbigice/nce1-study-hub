@@ -339,7 +339,10 @@
     }
     try {
       var book = global.NCEBook && global.NCEBook.getBook ? global.NCEBook.getBook() : { manifestDir: "audio" };
-      const resp = await fetch(book.manifestDir + "/manifest.json", { cache: "no-store" });
+      var resolveUrl = (global.NCEAudioSource && global.NCEAudioSource.resolve)
+        ? global.NCEAudioSource.resolve
+        : function (p) { return p; };
+      const resp = await fetch(resolveUrl(book.manifestDir + "/manifest.json"), { cache: "no-store" });
       if (!resp.ok) return { audioMap: {}, lrcMap: {}, available: false };
       const data = await resp.json();
       const files = Array.isArray(data) ? data : (Array.isArray(data.files) ? data.files : []);
@@ -351,7 +354,7 @@
       for (const m of matched) {
         if (!m.unitId) continue;
         const encoded = m.file.name.split("/").map(encodeURIComponent).join("/");
-        const url = `${book.manifestDir}/${encoded}`;
+        const url = resolveUrl(`${book.manifestDir}/${encoded}`);
         if (m.isAudio && !audioMap[m.unitId]) audioMap[m.unitId] = { url, fileName: m.file.name };
         if (m.isLrc && !lrcMap[m.unitId]) lrcMap[m.unitId] = { url, fileName: m.file.name };
       }

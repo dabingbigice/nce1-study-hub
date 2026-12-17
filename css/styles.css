@@ -1322,7 +1322,7 @@ progress {
 
 .sentence-item {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: flex-start;
   gap: 12px;
   padding: 13px 15px;
@@ -1411,29 +1411,6 @@ progress {
   user-select: none;
   opacity: 0.55;
   transition: filter 0.2s ease, opacity 0.2s ease;
-}
-
-.line-actions {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.line-mini-btn {
-  min-inline-size: 28px;
-  min-block-size: 28px;
-  padding: 2px 7px;
-  border-radius: 6px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--text-muted);
-  font-size: 0.74rem;
-  font-weight: 600;
-}
-.line-mini-btn:hover {
-  background: var(--bg-surface);
-  border-color: var(--border-color);
-  color: var(--text-primary);
 }
 
 /* ==========================================================================

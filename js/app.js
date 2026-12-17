@@ -42,7 +42,6 @@
     sourceMode: "tts",        // 'official' | 'tts'
     isPlaying: false,
     activeLineIndex: -1,
-    loopSingleLine: false,
     shadowMode: false,
     autoChain: true,         // 自动连播默认开启：每课 5 遍后自动下一课
     autoChainPlays: 0,
@@ -88,7 +87,7 @@
   };
   const REMOVED_IDS = new Set([
     "open-import-btn", "lesson-quick-import-btn", "source-tts-btn",
-    "loop-line-btn", "ab-loop-btn",
+    "ab-loop-btn",
     "grammar-detail-text", "pattern-list", "vocab-grid",
     "lesson-notes-input", "notes-save-state", "custom-lrc-input",
     "save-custom-lrc-btn", "clear-custom-lrc-btn", "auto-scroll-check", "hero-listen-count",
@@ -166,7 +165,6 @@
     stopBtn: $("stop-btn"),
     speedSelect: $("playback-speed"),
     speedValue: $("speed-value"),
-    loopLineBtn: $("loop-line-btn"),
     shadowModeRange: $("shadow-mode-range"),
     shadowModeValue: $("shadow-mode-value"),
     abLoopBtn: $("ab-loop-btn"),
@@ -942,24 +940,8 @@
         playFromLine(idx, false);
       });
 
-      const actions = document.createElement("div");
-      actions.className = "line-actions";
-
-      const repeatBtn = document.createElement("button");
-      repeatBtn.type = "button";
-      repeatBtn.className = "line-mini-btn";
-      repeatBtn.textContent = "复读";
-      repeatBtn.setAttribute("aria-label", `单句循环复读第 ${idx + 1} 句`);
-      repeatBtn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        setLoopSingleLine(true);
-        playFromLine(idx, false);
-      });
-      actions.appendChild(repeatBtn);
-
       li.appendChild(playBtn);
       li.appendChild(body);
-      li.appendChild(actions);
       fragment.appendChild(li);
     });
 
@@ -1269,11 +1251,7 @@
 
         const nextAction = () => {
           if (token !== state.ttsSessionToken || !state.isPlaying) return;
-          if (state.loopSingleLine) {
-            speakIndex(idx);
-          } else {
-            speakIndex(idx + 1);
-          }
+          speakIndex(idx + 1);
         };
 
         if (state.shadowMode) {
@@ -1330,7 +1308,7 @@
       return;
     }
 
-    // 2. LRC 字幕同步 + 单句复读 + 影子跟读停顿
+    // 2. LRC 字幕同步 + 影子跟读停顿
     if (isTimedLrcActive()) {
       const lines = state.currentLrcLines;
       let matchedIdx = -1;
@@ -1351,12 +1329,6 @@
           state.isPlaying = false;
           state.ttsPlayingSingleLine = false;
           updatePlayButtonUI();
-          return;
-        }
-
-        // 单句循环复读
-        if (state.loopSingleLine && endT && t >= endT - 0.06) {
-          dom.audio.currentTime = curLine.time;
           return;
         }
 
@@ -1427,11 +1399,6 @@
       resetABLoop();
       announce("已关闭 A-B 复读");
     }
-  }
-
-  function setLoopSingleLine(val) {
-    state.loopSingleLine = val;
-    dom.loopLineBtn.setAttribute("aria-pressed", String(val));
   }
 
   const SHADOW_MIN = 0;
@@ -2619,11 +2586,6 @@
       announce(`播放倍速已调整为 ${formatSpeed(state.settings.speed)}`);
     });
 
-    dom.loopLineBtn.addEventListener("click", () => {
-      setLoopSingleLine(!state.loopSingleLine);
-      announce(state.loopSingleLine ? "已开启单句复读" : "已关闭单句复读");
-    });
-
     dom.shadowModeRange.addEventListener("input", (e) => {
       const val = Number(e.target.value) || 0;
       if (val <= 0) {
@@ -2932,8 +2894,6 @@
       } else if (e.key === "ArrowRight") {
         e.preventDefault();
         dom.nextLineBtn.click();
-      } else if (e.key.toLowerCase() === "r") {
-        dom.loopLineBtn.click();
       } else if (e.key.toLowerCase() === "s") {
         setShadowMode(!state.shadowMode);
         announce(state.shadowMode ? "已开启影子跟读模式" : "已关闭影子跟读模式");

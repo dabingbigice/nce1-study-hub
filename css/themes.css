@@ -2156,6 +2156,59 @@ dialog::backdrop {
   .search-field input {
     font-size: 16px; /* 防止 iOS 聚焦输入框时自动放大页面 */
   }
+
+  /* 影子跟读倒计时条：窄屏改两行，避免进度轨道被标签文字挤成 0 宽 */
+  .shadowing-bar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 10px;
+  }
+  .shadowing-label {
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
+    line-height: 1.45;
+  }
+  .shadowing-sec {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .shadowing-track {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  /* 风格工坊：明暗胶囊三等分不折字，底部按钮整行显示不换行 */
+  .style-scheme-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 10px 12px;
+  }
+  .style-scheme-label {
+    font-size: 0.8rem;
+    line-height: 1.45;
+  }
+  .style-scheme-pills {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+  }
+  .scheme-pill {
+    padding: 5px 4px;
+    font-size: 0.78rem;
+    white-space: nowrap;
+  }
+  #style-dialog .dialog-footer {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  #style-dialog .dialog-footer form {
+    width: 100%;
+  }
+  #style-dialog .dialog-footer .btn {
+    width: 100%;
+  }
 }
 
 /* 超窄屏（≤350px，如 320px 宽设备）：再收紧顶栏间距，防止品牌标与册别按钮重叠 */
@@ -2176,7 +2229,7 @@ dialog::backdrop {
   }
   .book-switch-btn {
     flex-shrink: 0;
-    padding: 4px 7px;
+    padding: 4px 10px;
     font-size: 0.68rem;
   }
   .header-actions {
@@ -2185,5 +2238,69 @@ dialog::backdrop {
   .style-trigger-btn {
     padding: 5px 6px;
     gap: 4px;
+  }
+  /* 320px 级别：字幕显示模式 4 个胶囊改 2×2，避免 3+1 落单 */
+  .display-mode-group {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+  .mode-chip {
+    justify-content: center;
+    text-align: center;
+  }
+}
+
+/* 触控设备：主要交互控件至少 44px 点击高度，滑杆加大拇指便于拖动 */
+@media (pointer: coarse) {
+  [role="tab"],
+  .seg-btn,
+  .seg-btn-sm,
+  .mode-chip,
+  .orig-chip,
+  .pill-toggle,
+  .book-switch-btn,
+  .style-trigger-btn,
+  .orig-popover-speak,
+  .scheme-pill,
+  .note-example-speak-btn {
+    min-block-size: 44px;
+  }
+  .note-example-speak-btn {
+    min-inline-size: 44px;
+  }
+  .seg-btn,
+  .seg-btn-sm,
+  .mode-chip,
+  .orig-chip,
+  .pill-toggle,
+  .book-switch-btn,
+  .orig-popover-speak,
+  .scheme-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #audio-scrubber {
+    height: 9px;
+  }
+  #audio-scrubber::-webkit-slider-thumb {
+    width: 24px;
+    height: 24px;
+  }
+  #audio-scrubber::-moz-range-thumb {
+    width: 24px;
+    height: 24px;
+  }
+  .speed-control .speed-range {
+    block-size: 8px;
+  }
+  .speed-control .speed-range::-webkit-slider-thumb {
+    inline-size: 20px;
+    block-size: 20px;
+  }
+  .speed-control .speed-range::-moz-range-thumb {
+    inline-size: 20px;
+    block-size: 20px;
   }
 }

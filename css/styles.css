@@ -543,8 +543,15 @@ progress {
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
-  touch-action: pan-y;
+  /* 不要在这里设 touch-action:pan-y —— 它会让手机端 tap 列表内按钮时被判定为滚动手势，
+     抑制 click 合成，导致课文项点不动。滚动交给 overflow-y:auto 默认处理即可。 */
   padding: 8px 10px 24px;
+}
+
+/* 侧边栏内所有可点击项：确保手机 tap 立即触发 click、不受滚动手势判定影响 */
+.sidebar-nav button,
+.sidebar-nav a {
+  touch-action: manipulation;
 }
 
 /* Module groups in sidebar */

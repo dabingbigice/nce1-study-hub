@@ -41,6 +41,8 @@
     // 播放引擎状态
     sourceMode: "tts",        // 'official' | 'tts'
     isPlaying: false,
+    isAudioLoading: false,   // 音频缓冲中（点击播放后、真正可播放前）
+    audioLoadingGuardId: null,
     activeLineIndex: -1,
     shadowMode: false,
     autoChain: true,         // 自动连播默认开启：每课 5 遍后自动下一课
@@ -161,6 +163,9 @@
     autoChainBtn: $("auto-chain-btn"),
     iconPlay: $("icon-play"),
     iconPause: $("icon-pause"),
+    playSpinner: $("play-spinner"),
+    audioLoading: $("audio-loading"),
+    audioLoadingText: $("audio-loading-text"),
     nextLineBtn: $("next-line-btn"),
     stopBtn: $("stop-btn"),
     speedSelect: $("playback-speed"),
@@ -1011,9 +1016,84 @@
      双引擎音频播放系统：Engine 1 (<audio>) + Engine 2 (Web Speech API)
      ------------------------------------------------------------------------ */
   function updatePlayButtonUI() {
+    const loading = state.isAudioLoading;
     dom.playPauseBtn.classList.toggle("is-playing", state.isPlaying);
-    dom.playPauseBtn.setAttribute("aria-label", state.isPlaying ? "暂停播放" : "开始播放");
+    dom.playPauseBtn.classList.toggle("is-loading", loading);
+    dom.playPauseBtn.setAttribute("aria-busy", String(loading));
+    dom.playPauseBtn.setAttribute("aria-label", loading ? "音频加载中" : (state.isPlaying ? "暂停播放" : "开始播放"));
     document.body.classList.toggle("is-audio-playing", state.isPlaying);
+    if (dom.audioLoading) dom.audioLoading.hidden = !loading;
+  }
+
+  // 统一切换音频加载态：按钮转圈 + 可见提示文字。sourceMode 为 tts 时不显示（语音合成无缓冲）
+  function setAudioLoading(on, text = "音频加载中…") {
+    const next = Boolean(on) && state.sourceMode === "official";
+    if (state.isAudioLoading === next && !text) return;
+    state.isAudioLoading = next;
+    if (dom.audioLoading) dom.audioLoading.classList.remove("is-notice");
+    if (dom.audioLoadingText) dom.audioLoadingText.textContent = text;
+    updatePlayButtonUI();
+  }
+
+  // 可见的短时提示（失败/无音频等），复用加载提示条，2.6 秒后自动收起
+  let audioNoticeTimerId = null;
+  function showAudioNotice(text) {
+    announce(text);
+    if (!dom.audioLoading) return;
+    state.isAudioLoading = false;
+    updatePlayButtonUI();
+    dom.audioLoading.classList.add("is-notice");
+    if (dom.audioLoadingText) dom.audioLoadingText.textContent = text;
+    dom.audioLoading.hidden = false;
+    clearTimeout(audioNoticeTimerId);
+    audioNoticeTimerId = setTimeout(() => {
+      dom.audioLoading.classList.remove("is-notice");
+      dom.audioLoading.hidden = true;
+    }, 2600);
+  }
+
+  // 统一播放官方音频：点击后立即进入加载态给视觉反馈，play() 成功/失败后再收起
+  function playOfficial({ onError = null, silent = false } = {}) {
+    dom.audio.playbackRate = Number(state.settings.speed) || 1;
+    state.isPlaying = true;
+    setAudioLoading(true, "音频加载中…");
+
+    // 兜底：极端情况下 play() 既不 resolve 也不 reject，避免永久转圈
+    clearTimeout(state.audioLoadingGuardId);
+    state.audioLoadingGuardId = setTimeout(() => {
+      if (state.isAudioLoading && state.isPlaying) {
+        setAudioLoading(false);
+        showAudioNotice("音频加载较慢，请稍后重试或检查网络");
+      }
+    }, 12000);
+
+    let p;
+    try {
+      p = dom.audio.play();
+    } catch (err) {
+      p = null;
+    }
+    if (p && typeof p.then === "function") {
+      p.then(() => {
+        clearTimeout(state.audioLoadingGuardId);
+        setAudioLoading(false);
+        state.isPlaying = !dom.audio.paused;
+        updatePlayButtonUI();
+      }).catch((err) => {
+        clearTimeout(state.audioLoadingGuardId);
+        // 主动 pause/切课导致的中断不算播放失败
+        if (err && err.name === "AbortError") {
+          setAudioLoading(false);
+          updatePlayButtonUI();
+          return;
+        }
+        setAudioLoading(false);
+        state.isPlaying = false;
+        updatePlayButtonUI();
+        if (onError) onError();
+        else if (!silent) showAudioNotice("音频播放失败，请检查文件格式或网络");
+      });
+    }
   }
 
   function updateAutoChainUI() {
@@ -1032,14 +1112,8 @@
 
   function playOfficialFromStart() {
     dom.audio.currentTime = 0;
-    dom.audio.playbackRate = Number(state.settings.speed) || 1;
     highlightActiveLine(0);
-    dom.audio.play().then(() => {
-      state.isPlaying = true;
-      updatePlayButtonUI();
-    }).catch(() => {
-      announce("音频播放失败，请检查文件格式");
-    });
+    playOfficial();
   }
 
   function goToNextLessonForChain() {
@@ -1064,10 +1138,7 @@
       if (state.sourceMode === "official") {
         if (!dom.audio.ended) return;
         dom.audio.currentTime = 0;
-        dom.audio.play().then(() => {
-          state.isPlaying = true;
-          updatePlayButtonUI();
-        }).catch(() => {});
+        playOfficial({ silent: true });
       } else if ("speechSynthesis" in window && !window.speechSynthesis.speaking) {
         playTtsSequence(0, false);
       }
@@ -1111,28 +1182,24 @@
       dom.audio.pause();
     }
     state.isPlaying = false;
+    setAudioLoading(false);
     updatePlayButtonUI();
   }
 
   function togglePlayPause() {
     if (state.sourceMode === "official") {
       if (!state.currentAudioUrl) {
-        announce("本课暂无离线音频，请切换到浏览器朗读");
+        showAudioNotice("本课暂无离线音频，请切换到浏览器朗读");
         return;
       }
       if (state.isPlaying) {
         clearShadowPause();
+        setAudioLoading(false);
         dom.audio.pause();
         state.isPlaying = false;
         updatePlayButtonUI();
       } else {
-        dom.audio.playbackRate = Number(state.settings.speed) || 1;
-        dom.audio.play().then(() => {
-          state.isPlaying = true;
-          updatePlayButtonUI();
-        }).catch(() => {
-          announce("音频播放失败，请检查文件格式");
-        });
+        playOfficial();
       }
       return;
     }
@@ -1154,13 +1221,9 @@
 
     if (state.sourceMode === "official" && state.currentAudioUrl && isTimedLrcActive() && lines[idx].time !== null) {
       dom.audio.currentTime = lines[idx].time;
-      dom.audio.playbackRate = Number(state.settings.speed) || 1;
       highlightActiveLine(idx);
       state.ttsPlayingSingleLine = singleOnly;
-      dom.audio.play().then(() => {
-        state.isPlaying = true;
-        updatePlayButtonUI();
-      }).catch(() => {});
+      playOfficial({ silent: true });
       return;
     }
 
@@ -1286,9 +1349,28 @@
     }
   });
 
+  // 缓冲/停滞时显示加载动画，真正开始播放后收起（手机端网络音频尤其需要）
+  dom.audio.addEventListener("waiting", () => {
+    if (state.sourceMode === "official" && state.isPlaying) setAudioLoading(true, "音频缓冲中…");
+  });
+  dom.audio.addEventListener("playing", () => {
+    clearTimeout(state.audioLoadingGuardId);
+    setAudioLoading(false);
+    state.isPlaying = true;
+    updatePlayButtonUI();
+  });
+  dom.audio.addEventListener("error", () => {
+    if (state.sourceMode !== "official") return;
+    setAudioLoading(false);
+    state.isPlaying = false;
+    updatePlayButtonUI();
+    showAudioNotice("音频加载失败，请检查网络或重新导入音频");
+  });
+
   dom.audio.addEventListener("ended", () => {
     clearShadowPause();
     state.isPlaying = false;
+    setAudioLoading(false);
     updatePlayButtonUI();
     handlePlaybackCompleted();
   });

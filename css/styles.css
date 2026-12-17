@@ -1022,6 +1022,57 @@ progress {
 .play-btn.is-playing #icon-play { opacity: 0; transform: scale(0.55); }
 .play-btn.is-playing #icon-pause { opacity: 1; transform: scale(1); }
 
+/* 播放按钮加载转圈：加载态盖住播放/暂停图标 */
+.play-spinner {
+  grid-area: 1 / 1;
+  width: 22px;
+  height: 22px;
+  border: 2.5px solid currentColor;
+  border-top-color: transparent;
+  border-right-color: transparent;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease;
+}
+.play-btn.is-loading .play-spinner {
+  opacity: 1;
+  animation: play-spin 0.7s linear infinite;
+}
+.play-btn.is-loading svg { opacity: 0 !important; }
+@keyframes play-spin { to { transform: rotate(360deg); } }
+
+/* 音频加载/提示条（播放器内可见反馈） */
+.audio-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 8px 0 2px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  background: color-mix(in oklab, var(--accent) 12%, transparent);
+  border: 1px solid color-mix(in oklab, var(--accent) 30%, transparent);
+  color: var(--text-primary);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+.audio-loading[hidden] { display: none; }
+.audio-loading-spinner {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--accent);
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: play-spin 0.7s linear infinite;
+}
+.audio-loading.is-notice {
+  background: color-mix(in oklab, var(--danger, #e05252) 12%, transparent);
+  border-color: color-mix(in oklab, var(--danger, #e05252) 35%, transparent);
+}
+.audio-loading.is-notice .audio-loading-spinner { display: none; }
+
 .ctrl-btn {
   min-inline-size: 38px;
   min-block-size: 38px;

@@ -592,7 +592,7 @@ html, body {
 /* 2-Column Bento Showcase Cards for Key Examples */
 .hero-grammar-examples {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr));
   gap: 10px;
   text-align: left;
 }
@@ -1207,7 +1207,7 @@ dialog::backdrop {
 
 .style-gallery {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
   gap: 16px;
 }
 
@@ -2098,13 +2098,92 @@ dialog::backdrop {
 }
 
 @media (max-width: 640px) {
+  /* 顶栏紧凑布局：收起副标题与"切换到"前缀，保证汉堡/册别/风格/快捷键/设置全部留在视口内 */
+  .app-header {
+    padding: 0 10px;
+    gap: 6px;
+  }
+  .header-left {
+    gap: 8px;
+    flex: 1 1 auto;
+  }
+  .brand {
+    gap: 0;
+  }
+  .brand-text {
+    display: none;
+  }
+  .brand-mark {
+    padding: 4px 8px;
+    font-size: 0.74rem;
+  }
+  .book-switch-btn {
+    margin-left: 0;
+    padding: 5px 9px;
+    font-size: 0.72rem;
+  }
+  .book-switch-prefix {
+    display: none;
+  }
+  .header-actions {
+    flex: 0 0 auto;
+    gap: 5px;
+  }
   .style-trigger-label {
     display: none;
   }
   .style-trigger-btn {
-    padding: 6px 9px;
+    padding: 5px 8px;
+    gap: 5px;
   }
   .style-gallery {
     grid-template-columns: 1fr;
+  }
+
+  /* 学习模式标签：窄屏改 2×2 网格，避免 4 个胶囊横向撑出视口 */
+  .tablist {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    border-radius: 18px;
+  }
+  [role="tab"] {
+    width: 100%;
+    padding: 8px 10px;
+    text-align: center;
+    justify-content: center;
+  }
+  .search-field input {
+    font-size: 16px; /* 防止 iOS 聚焦输入框时自动放大页面 */
+  }
+}
+
+/* 超窄屏（≤350px，如 320px 宽设备）：再收紧顶栏间距，防止品牌标与册别按钮重叠 */
+@media (max-width: 350px) {
+  .app-header {
+    padding: 0 8px;
+    gap: 4px;
+  }
+  .header-left {
+    gap: 5px;
+  }
+  .brand {
+    flex-shrink: 0;
+  }
+  .brand-mark {
+    padding: 4px 6px;
+    font-size: 0.68rem;
+  }
+  .book-switch-btn {
+    flex-shrink: 0;
+    padding: 4px 7px;
+    font-size: 0.68rem;
+  }
+  .header-actions {
+    gap: 4px;
+  }
+  .style-trigger-btn {
+    padding: 5px 6px;
+    gap: 4px;
   }
 }

@@ -267,7 +267,12 @@
     if (dom.statUnitLabel) dom.statUnitLabel.textContent = BOOK.unitLabel;
     if (dom.bookSwitchLabel) {
       var target = Book ? Book.BOOKS[Book.nextBookId()] : null;
-      dom.bookSwitchLabel.textContent = target ? ("切换到 " + target.mark) : "切换册别";
+      dom.bookSwitchLabel.textContent = target ? target.mark : "切换册别";
+      if (dom.bookSwitchBtn) {
+        dom.bookSwitchBtn.title = target
+          ? `切换到 ${target.name}（第一 / 二 / 三册循环）`
+          : "切换教材册别（第一 / 二 / 三册循环）";
+      }
     }
   }
 

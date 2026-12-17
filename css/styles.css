@@ -1251,11 +1251,13 @@ progress {
    from stretching over and occluding pointer hits on active panels. */
 .tabpanels-stack {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
 }
 
 .tabpanels-stack > [role="tabpanel"] {
   grid-area: 1 / 1;
+  min-width: 0;
 }
 
 .tabpanels-stack > [role="tabpanel"][hidden] {
@@ -2565,7 +2567,7 @@ code {
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(310px, 100%), 1fr));
   gap: 12px;
 }
 
@@ -2787,7 +2789,7 @@ code {
 
 .review-takeaways {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
   gap: 12px;
 }
 
@@ -2958,7 +2960,7 @@ code {
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
   gap: 10px;
 }
 

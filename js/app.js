@@ -167,7 +167,8 @@
     speedSelect: $("playback-speed"),
     speedValue: $("speed-value"),
     loopLineBtn: $("loop-line-btn"),
-    shadowModeBtn: $("shadow-mode-btn"),
+    shadowModeRange: $("shadow-mode-range"),
+    shadowModeValue: $("shadow-mode-value"),
     abLoopBtn: $("ab-loop-btn"),
 
     tabs: Array.from(document.querySelectorAll('[role="tab"]')),
@@ -1435,10 +1436,37 @@
     dom.loopLineBtn.setAttribute("aria-pressed", String(val));
   }
 
+  const SHADOW_MIN = 0;
+  const SHADOW_MAX = 2.5;
+
+  function formatShadowGap(val) {
+    return val > 0 ? `${Number(val).toFixed(1)}×` : "关";
+  }
+
+  // 把影子跟读开关 + 停顿倍率同步到播放条滑块、数值标签与设置面板
+  function syncShadowControl() {
+    const on = !!state.shadowMode;
+    const raw = Number(state.settings.shadowGapRatio);
+    const ratio = Number.isFinite(raw) ? Math.min(SHADOW_MAX, Math.max(0.8, raw)) : 1.2;
+    const shown = on ? ratio : 0;
+
+    if (dom.shadowModeRange) {
+      dom.shadowModeRange.value = String(shown);
+      const pct = ((shown - SHADOW_MIN) / (SHADOW_MAX - SHADOW_MIN)) * 100;
+      dom.shadowModeRange.style.setProperty("--speed-progress", `${pct}%`);
+    }
+    if (dom.shadowModeValue) dom.shadowModeValue.textContent = formatShadowGap(on ? ratio : 0);
+    if (dom.shadowGapRange) {
+      dom.shadowGapRange.value = String(ratio);
+      syncRangeFallbackProgress(dom.shadowGapRange);
+    }
+    if (dom.shadowGapValue) dom.shadowGapValue.textContent = `${ratio.toFixed(1)}× 句长`;
+  }
+
   function setShadowMode(val) {
-    state.shadowMode = val;
-    dom.shadowModeBtn.setAttribute("aria-pressed", String(val));
-    if (!val) clearShadowPause();
+    state.shadowMode = !!val;
+    if (!state.shadowMode) clearShadowPause();
+    syncShadowControl();
   }
 
   /* ------------------------------------------------------------------------
@@ -2603,9 +2631,20 @@
       announce(state.loopSingleLine ? "已开启单句复读" : "已关闭单句复读");
     });
 
-    dom.shadowModeBtn.addEventListener("click", () => {
-      setShadowMode(!state.shadowMode);
-      announce(state.shadowMode ? "已开启影子跟读模式" : "已关闭影子跟读模式");
+    dom.shadowModeRange.addEventListener("input", (e) => {
+      const val = Number(e.target.value) || 0;
+      if (val <= 0) {
+        setShadowMode(false);
+      } else {
+        state.settings.shadowGapRatio = val;
+        setShadowMode(true);
+        Storage.saveSettings(state.settings);
+      }
+    });
+    dom.shadowModeRange.addEventListener("change", () => {
+      announce(state.shadowMode
+        ? `影子跟读已开启，停顿 ${Number(state.settings.shadowGapRatio).toFixed(1)}× 句长`
+        : "已关闭影子跟读模式");
     });
 
     dom.abLoopBtn.addEventListener("click", cycleABLoop);
@@ -2844,6 +2883,8 @@
       dom.shadowGapValue.textContent = `${val.toFixed(1)}× 句长`;
       Storage.saveSettings(state.settings);
       syncRangeFallbackProgress(dom.shadowGapRange);
+      // 同步播放条上的影子跟读滑块（开启时直接反映新倍率，关闭时仍显示“关”）
+      syncShadowControl();
     });
 
     dom.autoScrollCheck.addEventListener("change", (e) => {
@@ -2913,7 +2954,8 @@
       } else if (e.key.toLowerCase() === "r") {
         dom.loopLineBtn.click();
       } else if (e.key.toLowerCase() === "s") {
-        dom.shadowModeBtn.click();
+        setShadowMode(!state.shadowMode);
+        announce(state.shadowMode ? "已开启影子跟读模式" : "已关闭影子跟读模式");
       } else if (e.key.toLowerCase() === "b") {
         const nextView = state.settings.viewMode === "blind" ? "bilingual" : "blind";
         const chip = dom.viewModeChips.find((c) => c.dataset.view === nextView);
@@ -2943,6 +2985,7 @@
 
     // 恢复保存的播放/视图偏好
     syncSpeedControl();
+    syncShadowControl();
     for (const b of dom.accentBtns) {
       b.setAttribute("aria-pressed", String(b.dataset.accent === (state.settings.accent || "en-GB")));
     }

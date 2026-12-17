@@ -266,7 +266,11 @@
             </div>
 
             <div class="study-modes-group">
-              <button type="button" id="shadow-mode-btn" class="pill-toggle" aria-pressed="false" title="开启后，每播放完一句会自动暂停，留出开口跟读的时间（停顿时长可在设置中调整）">影子跟读</button>
+              <div class="speed-control shadow-speed-control">
+                <label for="shadow-mode-range" class="ctrl-label">影子跟读</label>
+                <input type="range" id="shadow-mode-range" class="speed-range" min="0" max="2.5" step="0.1" value="0" aria-label="影子跟读停顿倍速，0 为关闭">
+                <span class="speed-value" id="shadow-mode-value">关</span>
+              </div>
 
               <div class="speed-control">
                 <label for="playback-speed" class="ctrl-label">倍速</label>

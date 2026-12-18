@@ -246,6 +246,7 @@
   height: min(180px, 26vh);
   pointer-events: none;
   background: linear-gradient(to bottom, rgb(3 5 9 / 0.78) 0%, rgb(3 5 9 / 0.38) 46%, transparent 100%);
+  transition: opacity 0.35s ease;
 }
 
 .cinema-topbar {
@@ -260,6 +261,7 @@
   gap: 16px;
   padding: clamp(16px, 2.4vw, 28px) clamp(16px, 3vw, 36px) 0;
   pointer-events: none;
+  transition: opacity 0.35s ease;
 }
 
 .cinema-heading {
@@ -338,6 +340,23 @@
   padding: clamp(46px, 9vh, 96px) clamp(16px, 3vw, 36px) max(16px, env(safe-area-inset-bottom));
   pointer-events: none;
   background: linear-gradient(to top, rgb(3 5 9 / 0.9) 0%, rgb(3 5 9 / 0.5) 46%, transparent 100%);
+  transition: opacity 0.35s ease;
+}
+
+/* 播放中无操作：顶部退出栏与底部进度条整体淡出，鼠标指针隐藏 */
+#cinema-dialog.is-controls-hidden .cinema-top-shade,
+#cinema-dialog.is-controls-hidden .cinema-topbar,
+#cinema-dialog.is-controls-hidden .cinema-bottom {
+  opacity: 0;
+}
+
+#cinema-dialog.is-controls-hidden .cinema-close-btn,
+#cinema-dialog.is-controls-hidden .cinema-controls {
+  pointer-events: none;
+}
+
+#cinema-dialog.is-controls-hidden .cinema-stage {
+  cursor: none;
 }
 
 .cinema-controls {
@@ -519,6 +538,12 @@
 
   .cinema-frame {
     transition-duration: 0.3s;
+  }
+
+  .cinema-top-shade,
+  .cinema-topbar,
+  .cinema-bottom {
+    transition-duration: 0.15s;
   }
 
   #cinema-dialog[open] {

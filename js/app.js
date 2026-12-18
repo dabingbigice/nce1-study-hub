@@ -3062,6 +3062,7 @@
      ------------------------------------------------------------------------ */
   const CINEMA_CACHE_TTL = 10000;
   const CINEMA_MAX_SCENES = 64;
+  const CINEMA_CONTROLS_IDLE_MS = 3000;
   const cinemaSceneCache = new Map();
   const cinema = {
     open: false,
@@ -3074,7 +3075,8 @@
     rafId: 0,
     wasPlayingBefore: false,
     playingUI: null,
-    preload: new Map()
+    preload: new Map(),
+    controlsTimerId: 0
   };
   let cinemaEntryToken = 0;
 
@@ -3277,6 +3279,23 @@
     togglePlayPause();
   }
 
+  // 播放中自动隐藏顶栏/进度条；鼠标移动、点击或键盘聚焦时唤回
+  function showCinemaControls(autoHide = true) {
+    if (!cinema.open) return;
+    dom.cinemaDialog.classList.remove("is-controls-hidden");
+    clearTimeout(cinema.controlsTimerId);
+    cinema.controlsTimerId = 0;
+    if (!autoHide) return;
+    cinema.controlsTimerId = setTimeout(() => {
+      cinema.controlsTimerId = 0;
+      if (!cinema.open) return;
+      const audio = dom.audio;
+      if (state.sourceMode === "official" && !audio.paused && !audio.ended) {
+        dom.cinemaDialog.classList.add("is-controls-hidden");
+      }
+    }, CINEMA_CONTROLS_IDLE_MS);
+  }
+
   function syncCinemaUI() {
     if (!cinema.open) return;
     const audio = dom.audio;
@@ -3285,6 +3304,14 @@
       cinema.playingUI = playing;
       dom.cinemaDialog.classList.toggle("is-playing", playing);
       dom.cinemaPlayBtn.setAttribute("aria-label", playing ? "暂停放映" : "播放放映");
+      if (playing) {
+        showCinemaControls(true);
+      } else if (!audio.ended && !state.isPlaying) {
+        // 用户主动暂停：控制条常驻
+        showCinemaControls(false);
+      } else if (audio.ended && !state.autoChain) {
+        showCinemaControls(false);
+      }
     }
     const t = Number(audio.currentTime) || 0;
     const dur = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0;
@@ -3301,6 +3328,37 @@
     if (!cinema.open) return;
     syncCinemaUI();
     cinema.rafId = requestAnimationFrame(cinemaLoop);
+  }
+
+  function cinemaFullscreenElement() {
+    return document.fullscreenElement || document.webkitFullscreenElement || null;
+  }
+
+  // 点开剧场时请求浏览器全屏（等效 F11，隐藏地址栏/标签栏/任务栏）
+  function enterCinemaFullscreen() {
+    // Chrome 禁止 <dialog> 本身进入全屏，改为让弹窗内的全屏舞台元素请求全屏
+    const el = dom.cinemaStage || dom.cinemaDialog;
+    if (!el || cinemaFullscreenElement() === el) return;
+    try {
+      if (typeof el.requestFullscreen === "function") {
+        const p = el.requestFullscreen({ navigationUI: "hide" });
+        if (p && typeof p.catch === "function") p.catch(() => {});
+      } else if (typeof el.webkitRequestFullscreen === "function") {
+        el.webkitRequestFullscreen();
+      }
+    } catch (e) {}
+  }
+
+  function exitCinemaFullscreen() {
+    if (!cinemaFullscreenElement()) return;
+    try {
+      if (typeof document.exitFullscreen === "function") {
+        const p = document.exitFullscreen();
+        if (p && typeof p.catch === "function") p.catch(() => {});
+      } else if (typeof document.webkitExitFullscreen === "function") {
+        document.webkitExitFullscreen();
+      }
+    } catch (e) {}
   }
 
   function startCinema(unit, scenes) {
@@ -3326,10 +3384,13 @@
     dom.cinemaCounter.textContent = `1 / ${scenes.length}`;
     dom.cinemaTime.textContent = "00:00 / 00:00";
     dom.cinemaTimelineFill.style.transform = "scaleX(0)";
-    dom.cinemaDialog.classList.remove("is-playing");
+    dom.cinemaDialog.classList.remove("is-playing", "is-controls-hidden");
+    clearTimeout(cinema.controlsTimerId);
+    cinema.controlsTimerId = 0;
 
     if (typeof dom.cinemaDialog.showModal === "function") dom.cinemaDialog.showModal();
     else dom.cinemaDialog.setAttribute("open", "");
+    enterCinemaFullscreen();
 
     const startIdx = cinemaSceneIndexAt(Number(dom.audio.currentTime) || 0);
     showCinemaScene(startIdx);
@@ -3350,6 +3411,8 @@
     cinema.open = false;
     cancelAnimationFrame(cinema.rafId);
     cinema.rafId = 0;
+    clearTimeout(cinema.controlsTimerId);
+    cinema.controlsTimerId = 0;
     cinema.switchToken++;
     cinema.preload.clear();
     [dom.cinemaFrameA, dom.cinemaFrameB].forEach((frame) => {
@@ -3358,10 +3421,11 @@
       frame.removeAttribute("src");
       frame.style.zIndex = "";
     });
-    dom.cinemaDialog.classList.remove("is-playing");
+    dom.cinemaDialog.classList.remove("is-playing", "is-controls-hidden");
     if (dom.cinemaDialog.open) {
       try { dom.cinemaDialog.close(); } catch (e) { dom.cinemaDialog.removeAttribute("open"); }
     }
+    exitCinemaFullscreen();
     if (shouldPause && state.sourceMode === "official" && !dom.audio.paused) {
       dom.audio.pause();
       state.isPlaying = false;
@@ -3421,7 +3485,21 @@
     });
     dom.cinemaStage.addEventListener("click", (e) => {
       if (e.target.closest && e.target.closest("button, a")) return;
+      // 控制条隐藏时，第一次点击只唤回控制条，不打断播放
+      if (dom.cinemaDialog.classList.contains("is-controls-hidden")) {
+        showCinemaControls(true);
+        return;
+      }
       toggleCinemaPlayback();
+    });
+    dom.cinemaDialog.addEventListener("pointermove", (e) => {
+      if (!cinema.open || e.pointerType === "touch") return;
+      const playing = state.sourceMode === "official" && !dom.audio.paused && !dom.audio.ended;
+      showCinemaControls(playing);
+    }, { passive: true });
+    dom.cinemaDialog.addEventListener("focusin", (e) => {
+      if (!cinema.open) return;
+      if (e.target && e.target.closest && e.target.closest("button")) showCinemaControls(true);
     });
     dom.cinemaDialog.addEventListener("keydown", (e) => {
       if (e.key !== " " && e.code !== "Space") return;
@@ -3432,6 +3510,15 @@
     dom.cinemaDialog.addEventListener("close", () => {
       if (cinema.open) closeCinema({ keepPlaying: false });
     });
+    const onFullscreenChange = () => {
+      if (!cinema.open) return;
+      if (!cinemaFullscreenElement()) {
+        // 用户用 Esc / 系统手势退出浏览器全屏：视为退出放映
+        closeCinema({ keepPlaying: false });
+      }
+    };
+    document.addEventListener("fullscreenchange", onFullscreenChange);
+    document.addEventListener("webkitfullscreenchange", onFullscreenChange);
   }
 
   /* ------------------------------------------------------------------------

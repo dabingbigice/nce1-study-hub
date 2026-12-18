@@ -255,8 +255,8 @@
     cinemaEntryMeta: $("cinema-entry-meta"),
     cinemaDialog: $("cinema-dialog"),
     cinemaStage: $("cinema-stage"),
-    cinemaFrameA: $("cinema-frame-a"),
-    cinemaFrameB: $("cinema-frame-b"),
+    cinemaFrames: $("cinema-frames"),
+    cinemaVeil: $("cinema-veil"),
     cinemaTitle: $("cinema-title"),
     cinemaCloseBtn: $("cinema-close-btn"),
     cinemaPlayBtn: $("cinema-play-btn"),
@@ -3063,6 +3063,10 @@
   const CINEMA_CACHE_TTL = 10000;
   const CINEMA_MAX_SCENES = 64;
   const CINEMA_CONTROLS_IDLE_MS = 3000;
+  const CINEMA_SCENE_LEAD = 0.35; // 提前 0.35s 开始淡入，让句子开始时画面已开始过渡
+  const CINEMA_FADE_MS = 1600;    // 与 cinema.css 的 opacity transition 时长保持一致
+  const CINEMA_FADE_CLEANUP_MS = 1950;
+  const CINEMA_VEIL_MAX = 0.36;   // 过渡中点轻微压暗，柔化两图重叠与亮度跳变
   const cinemaSceneCache = new Map();
   const cinema = {
     open: false,
@@ -3070,7 +3074,8 @@
     unitId: null,
     scenes: [],
     index: -1,
-    front: null,
+    layers: [],
+    veil: 0,
     switchToken: 0,
     rafId: 0,
     wasPlayingBefore: false,
@@ -3200,7 +3205,7 @@
     for (let i = 0; i < list.length; i++) {
       const st = list[i].time;
       if (st === null) continue;
-      if (t + 0.15 >= st) idx = i;
+      if (t + CINEMA_SCENE_LEAD >= st) idx = i;
       else break;
     }
     return idx;
@@ -3247,27 +3252,38 @@
     const token = ++cinema.switchToken;
     cinema.index = index;
     dom.cinemaCounter.textContent = `${index + 1} / ${cinema.scenes.length}`;
-
-    const incoming = cinema.front === dom.cinemaFrameA ? dom.cinemaFrameB : dom.cinemaFrameA;
-    const outgoing = cinema.front;
-    const ok = await prepareCinemaFrame(incoming, scene.url);
-    if (!ok || !cinema.open || token !== cinema.switchToken) return;
-
-    if (outgoing) outgoing.style.zIndex = "2";
-    incoming.style.zIndex = "3";
-    void incoming.offsetWidth;
-    incoming.classList.add("is-visible");
-
-    if (outgoing && outgoing !== incoming) {
-      clearTimeout(outgoing._cinemaHideTimer);
-      outgoing._cinemaHideTimer = setTimeout(() => {
-        if (!cinema.open || cinema.front === outgoing) return;
-        outgoing.classList.remove("is-visible");
-      }, 1200);
-    }
-    cinema.front = incoming;
     preloadCinemaScene((cinema.scenes[index + 1] || {}).url);
     preloadCinemaScene((cinema.scenes[index + 2] || {}).url);
+
+    // 每个分镜使用独立图层：新图在旧图上方缓慢淡入，旧图保持完整可见直到新图完全盖住，
+    // 句间很短时也不会复用未退场的帧或出现黑场/跳变。
+    const isInitial = cinema.layers.length === 0;
+    const layer = document.createElement("img");
+    layer.className = "cinema-frame" + (isInitial ? " is-enter" : "");
+    layer.alt = "";
+    layer.decoding = "async";
+    const ok = await prepareCinemaFrame(layer, scene.url);
+    if (!ok || !cinema.open || token !== cinema.switchToken) return;
+
+    dom.cinemaFrames.appendChild(layer);
+    void layer.offsetWidth;
+    layer.classList.add("is-visible");
+
+    const reduceMotion = Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    const entry = { el: layer, timer: 0, veil: !isInitial && !reduceMotion, fadeStart: performance.now() };
+    entry.timer = setTimeout(() => {
+      entry.timer = 0;
+      if (!cinema.open) return;
+      const cutoff = cinema.layers.indexOf(entry);
+      if (cutoff <= 0) return;
+      const older = cinema.layers.splice(0, cutoff);
+      older.forEach((old) => {
+        if (old.timer) clearTimeout(old.timer);
+        old.timer = 0;
+        old.el.remove();
+      });
+    }, CINEMA_FADE_CLEANUP_MS);
+    cinema.layers.push(entry);
   }
 
   function toggleCinemaPlayback() {
@@ -3322,6 +3338,23 @@
 
     const nextIdx = cinemaSceneIndexAt(t);
     if (nextIdx !== cinema.index) showCinemaScene(nextIdx);
+
+    // 过渡压暗遮罩：跟随进行中的淡入进度形成 0 → 峰值 → 0 的柔和包络
+    const now = performance.now();
+    let env = 0;
+    for (let i = 0; i < cinema.layers.length; i++) {
+      const layer = cinema.layers[i];
+      if (!layer.veil) continue;
+      const p = (now - layer.fadeStart) / CINEMA_FADE_MS;
+      if (p > 0 && p < 1) {
+        env = 1 - (1 - env) * (1 - Math.sin(Math.PI * p));
+      }
+    }
+    const veil = CINEMA_VEIL_MAX * env;
+    if (Math.abs(veil - cinema.veil) > 0.002) {
+      cinema.veil = veil;
+      dom.cinemaVeil.style.opacity = veil.toFixed(3);
+    }
   }
 
   function cinemaLoop() {
@@ -3361,24 +3394,29 @@
     } catch (e) {}
   }
 
+  function clearCinemaLayers() {
+    cinema.layers.forEach((entry) => {
+      if (entry.timer) clearTimeout(entry.timer);
+      entry.timer = 0;
+      entry.el.remove();
+    });
+    cinema.layers = [];
+    cinema.veil = 0;
+    if (dom.cinemaFrames) dom.cinemaFrames.replaceChildren();
+    if (dom.cinemaVeil) dom.cinemaVeil.style.opacity = "0";
+  }
+
   function startCinema(unit, scenes) {
     if (cinema.open) closeCinema({ keepPlaying: true });
     cinema.open = true;
     cinema.unitId = unit.id;
     cinema.scenes = scenes;
     cinema.index = -1;
-    cinema.front = null;
     cinema.switchToken = 0;
     cinema.playingUI = null;
     cinema.preload = new Map();
     cinema.wasPlayingBefore = Boolean(dom.audio && !dom.audio.paused && !dom.audio.ended);
-
-    [dom.cinemaFrameA, dom.cinemaFrameB].forEach((frame) => {
-      clearTimeout(frame._cinemaHideTimer);
-      frame.classList.remove("is-visible");
-      frame.style.zIndex = "";
-      frame.removeAttribute("src");
-    });
+    clearCinemaLayers();
 
     dom.cinemaTitle.textContent = `${lessonLabel(unit)} · ${unit.titleEn}`;
     dom.cinemaCounter.textContent = `1 / ${scenes.length}`;
@@ -3415,12 +3453,7 @@
     cinema.controlsTimerId = 0;
     cinema.switchToken++;
     cinema.preload.clear();
-    [dom.cinemaFrameA, dom.cinemaFrameB].forEach((frame) => {
-      clearTimeout(frame._cinemaHideTimer);
-      frame.classList.remove("is-visible");
-      frame.removeAttribute("src");
-      frame.style.zIndex = "";
-    });
+    clearCinemaLayers();
     dom.cinemaDialog.classList.remove("is-playing", "is-controls-hidden");
     if (dom.cinemaDialog.open) {
       try { dom.cinemaDialog.close(); } catch (e) { dom.cinemaDialog.removeAttribute("open"); }
@@ -3433,7 +3466,6 @@
     }
     cinema.scenes = [];
     cinema.index = -1;
-    cinema.front = null;
   }
 
   function launchCinemaWithScenes(unit, scenes) {

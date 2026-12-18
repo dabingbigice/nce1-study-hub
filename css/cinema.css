@@ -216,10 +216,17 @@
   -webkit-user-select: none;
 }
 
-.cinema-frame {
+.cinema-frames {
   position: absolute;
   inset: 0;
   z-index: 1;
+  overflow: hidden;
+  background: #04070c;
+}
+
+.cinema-frame {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -227,14 +234,34 @@
   opacity: 0;
   pointer-events: none;
   background: #04070c;
-  will-change: opacity;
-  transition: opacity 1.05s cubic-bezier(0.22, 0.61, 0.36, 1);
+  transform: scale(1.035);
+  transform-origin: center;
+  will-change: opacity, transform;
+  /* 1.6s 对应 js 的 CINEMA_FADE_MS；ease-in-out 让亮度变化更柔和、避免前快后慢的闪动感 */
+  transition: opacity 1.6s cubic-bezier(0.37, 0, 0.63, 1), transform 16s linear;
   -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
 }
 
 .cinema-frame.is-visible {
   opacity: 1;
+  transform: scale(1);
+}
+
+/* 首次开场的入场稍快一点，避免黑屏等待过久 */
+.cinema-frame.is-enter {
+  transition-duration: 0.95s, 16s;
+}
+
+/* 分镜过渡时同步压暗的柔光遮罩（透明度由 js 按过渡进度驱动） */
+.cinema-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: #04070c;
+  opacity: 0;
+  will-change: opacity;
 }
 
 .cinema-top-shade {
@@ -536,8 +563,10 @@
     transition: none;
   }
 
-  .cinema-frame {
-    transition-duration: 0.3s;
+  .cinema-frame,
+  .cinema-frame.is-enter {
+    transform: none;
+    transition: opacity 0.3s ease;
   }
 
   .cinema-top-shade,

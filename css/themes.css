@@ -216,7 +216,7 @@ html, body {
 }
 
 .quick-style-dock {
-  display: inline-flex;
+  display: none;
   align-items: center;
   gap: 3px;
   padding: 3px;
@@ -327,13 +327,31 @@ html, body {
   flex-shrink: 0;
 }
 
-/* On large desktops, quick-style-dock shows all 5 styles directly so keep style-trigger compact */
+.style-trigger-btn.theme-switch-cta {
+  border-color: color-mix(in oklab, var(--accent) 52%, var(--border-color));
+  background: var(--accent-soft);
+  color: var(--text-primary);
+}
+
+.style-trigger-count {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-size: 0.64rem;
+  font-weight: 800;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+@media (max-width: 960px) {
+  .style-trigger-count { display: none; }
+}
+
+/* 主题入口改为明确的“切换主题”按钮，引导打开完整主题工坊 */
 @media (min-width: 1280px) {
-  .style-trigger-label {
-    display: none;
-  }
   .style-trigger-btn {
-    padding: 6px 10px;
+    padding: 6px 12px;
   }
 }
 
@@ -919,12 +937,13 @@ body.is-audio-playing .eq-bars i {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  /* 台词切换只做轻微位移，不改透明度：避免点击重听时看起来像屏幕闪烁 */
   .lyric-line.is-fresh {
-    animation: lyric-cinematic-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: lyric-cinematic-in 0.18s ease-out both;
   }
   @keyframes lyric-cinematic-in {
-    from { opacity: 0.35; transform: translateY(6px) scale(0.99); }
-    to { opacity: 1; transform: translateY(0) scale(1); }
+    from { transform: translateY(2px); }
+    to { transform: translateY(0); }
   }
 }
 

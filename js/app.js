@@ -44,6 +44,9 @@
     isAudioLoading: false,   // 音频缓冲中（点击播放后、真正可播放前）
     audioLoadingGuardId: null,
     activeLineIndex: -1,
+    // 点击台词舞台/单句点读后短暂锁定字幕同步，避免 seek 前后两帧互相抢高亮造成闪烁
+    lyricSeekGuardUntil: 0,
+    lyricSeekTargetIndex: -1,
     shadowMode: false,
     autoChain: true,         // 自动连播默认开启：每课 5 遍后自动下一课
     autoChainPlays: 0,
@@ -238,6 +241,7 @@
 
     openStyleBtn: $("open-style-btn"),
     styleTriggerLabel: $("style-trigger-label"),
+    styleTriggerCount: $("style-trigger-count"),
     styleDialog: $("style-dialog"),
     styleCards: Array.from(document.querySelectorAll("[data-style-pick]")),
     schemePills: Array.from(document.querySelectorAll("[data-scheme-pick]")),
@@ -369,7 +373,16 @@
     { id: "spotify", name: "霓虹律动" },
     { id: "anthropic", name: "暖砂书院" },
     { id: "github", name: "星云深空" },
-    { id: "figma", name: "多巴胺几何" }
+    { id: "figma", name: "多巴胺几何" },
+    /* PRO 主题集（css/themes-pro.css · js/themes-pro.js） */
+    { id: "cyberpunk", name: "赛博朋克" },
+    { id: "synthwave", name: "复古日落" },
+    { id: "swiss", name: "瑞士商务" },
+    { id: "ink", name: "墨金国风" },
+    { id: "deepsea", name: "深海荧光" },
+    { id: "quantum", name: "量子座舱" },
+    { id: "aurora", name: "流光岛屿" },
+    { id: "bento", name: "便当矩阵" }
   ];
 
   const darkMedia = window.matchMedia("(prefers-color-scheme: dark)");
@@ -421,7 +434,15 @@
       try { localStorage.setItem("nce-ui-style", target.id); } catch (e) {}
     }
     if (dom.styleTriggerLabel) {
-      dom.styleTriggerLabel.textContent = target.name;
+      dom.styleTriggerLabel.textContent = "切换主题";
+    }
+    if (dom.styleTriggerCount) {
+      dom.styleTriggerCount.textContent = `${UI_STYLES.length}款`;
+    }
+    if (dom.openStyleBtn) {
+      const hint = `当前：${target.name}。点击打开主题工坊（共 ${UI_STYLES.length} 款主题）`;
+      dom.openStyleBtn.title = hint;
+      dom.openStyleBtn.setAttribute("aria-label", hint);
     }
     for (const card of dom.styleCards) {
       card.setAttribute("aria-pressed", String(card.dataset.stylePick === target.id));
@@ -534,8 +555,8 @@
       if (hasOfficialAudio(u.id)) audioCount++;
     }
     const pct = Math.round((masteredCount / LESSONS.length) * 100);
-    dom.statMasteredCount.textContent = String(masteredCount);
-    dom.statAudioCount.textContent = String(audioCount);
+    if (dom.statMasteredCount) dom.statMasteredCount.textContent = String(masteredCount);
+    if (dom.statAudioCount) dom.statAudioCount.textContent = String(audioCount);
     dom.overallProgressText.textContent = `${pct}% (${masteredCount}/${BOOK.totalUnits})`;
     dom.overallProgressBar.value = masteredCount;
     dom.overallProgressBar.textContent = `${pct}%`;
@@ -882,14 +903,18 @@
       dom.lyricLines.innerHTML = '<div class="lyric-empty">暂无课文</div>';
       return;
     }
-    const el = document.createElement("div");
-    el.className = "lyric-line is-active";
-    el.addEventListener("click", () => playFromLine(Math.max(0, state.activeLineIndex), false));
-    dom.lyricLines.replaceChildren(el);
-    highlightLyricLine(Math.max(0, state.activeLineIndex));
+    // 复用同一个台词节点：重渲染不再重建 DOM，也就不会重新触发入场动画
+    let el = dom.lyricLines.querySelector(".lyric-line");
+    if (!el) {
+      el = document.createElement("div");
+      el.className = "lyric-line is-active";
+      el.addEventListener("click", () => playFromLine(Math.max(0, state.activeLineIndex), false));
+      dom.lyricLines.replaceChildren(el);
+    }
+    highlightLyricLine(Math.max(0, state.activeLineIndex), { animate: false });
   }
 
-  function highlightLyricLine(index) {
+  function highlightLyricLine(index, { animate = true } = {}) {
     if (!dom.lyricLines) return;
     const lines = getActiveScriptLines();
     const el = dom.lyricLines.querySelector(".lyric-line");
@@ -902,8 +927,11 @@
     if (el.textContent !== nextText) {
       el.textContent = nextText;
       el.classList.remove("is-fresh");
-      void el.offsetWidth;
-      el.classList.add("is-fresh");
+      // 用户主动点击重听时不播放入场动画，避免文字闪一下
+      if (animate) {
+        void el.offsetWidth;
+        el.classList.add("is-fresh");
+      }
     }
   }
 
@@ -958,9 +986,9 @@
     dom.sentenceList.appendChild(fragment);
   }
 
-  function highlightActiveLine(index) {
+  function highlightActiveLine(index, options) {
     state.activeLineIndex = index;
-    highlightLyricLine(index);
+    highlightLyricLine(index, options);
     const items = dom.sentenceList.querySelectorAll(".sentence-item");
     items.forEach((el, idx) => {
       el.classList.toggle("is-active", idx === index);
@@ -1058,10 +1086,11 @@
   }
 
   // 统一播放官方音频：点击后立即进入加载态给视觉反馈，play() 成功/失败后再收起
-  function playOfficial({ onError = null, silent = false } = {}) {
+  function playOfficial({ onError = null, silent = false, quiet = false } = {}) {
     dom.audio.playbackRate = Number(state.settings.speed) || 1;
     state.isPlaying = true;
-    setAudioLoading(true, "音频加载中…");
+    // quiet：同一音频内重听当前句时不闪加载条（避免点击台词区时视觉上抖一下）
+    if (!quiet) setAudioLoading(true, "音频加载中…");
 
     // 兜底：极端情况下 play() 既不 resolve 也不 reject，避免永久转圈
     clearTimeout(state.audioLoadingGuardId);
@@ -1225,10 +1254,13 @@
     clearShadowPause();
 
     if (state.sourceMode === "official" && state.currentAudioUrl && isTimedLrcActive() && lines[idx].time !== null) {
+      // seek 后 400ms 内不让 timeupdate 把高亮抢回去，否则会看到两句来回闪
+      state.lyricSeekGuardUntil = performance.now() + 400;
+      state.lyricSeekTargetIndex = idx;
       dom.audio.currentTime = lines[idx].time;
-      highlightActiveLine(idx);
+      highlightActiveLine(idx, { animate: false });
       state.ttsPlayingSingleLine = singleOnly;
-      playOfficial({ silent: true });
+      playOfficial({ silent: true, quiet: true });
       return;
     }
 
@@ -1236,11 +1268,11 @@
     if (state.sourceMode === "official" && state.currentAudioUrl && !isTimedLrcActive() && !singleOnly) {
       // 无 LRC 时，点击句子用语音合成读该句
       speakTextOnce(lines[idx].en);
-      highlightActiveLine(idx);
+      highlightActiveLine(idx, { animate: false });
       return;
     }
 
-    playTtsSequence(idx, singleOnly);
+    playTtsSequence(idx, singleOnly, { animateFirst: false });
   }
 
   function pickPreferredVoice(accent) {
@@ -1273,7 +1305,7 @@
     window.speechSynthesis.speak(u);
   }
 
-  function playTtsSequence(startIdx, singleOnly = false) {
+  function playTtsSequence(startIdx, singleOnly = false, { animateFirst = true } = {}) {
     if (!("speechSynthesis" in window)) {
       announce("当前浏览器不支持语音合成");
       return;
@@ -1297,7 +1329,7 @@
         return;
       }
 
-      highlightActiveLine(idx);
+      highlightActiveLine(idx, { animate: animateFirst || idx !== startIdx });
       const line = lines[idx];
       const u = new SpeechSynthesisUtterance(line.en);
       const voice = pickPreferredVoice(state.settings.accent || "en-GB");
@@ -1356,7 +1388,10 @@
 
   // 缓冲/停滞时显示加载动画，真正开始播放后收起（手机端网络音频尤其需要）
   dom.audio.addEventListener("waiting", () => {
-    if (state.sourceMode === "official" && state.isPlaying) setAudioLoading(true, "音频缓冲中…");
+    if (state.sourceMode !== "official" || !state.isPlaying) return;
+    // 点击台词重听会产生 seek 后的 waiting/playing 抖动，这段窗口不显示加载条
+    if (performance.now() < state.lyricSeekGuardUntil) return;
+    setAudioLoading(true, "音频缓冲中…");
   });
   dom.audio.addEventListener("playing", () => {
     clearTimeout(state.audioLoadingGuardId);
@@ -1434,6 +1469,11 @@
         }
       }
 
+      // 单句点读/点击台词舞台后，seek 前后可能各来一次 timeupdate；
+      // 这段窗口内以用户点击的目标句为准，避免高亮在两句之间来回切换。
+      if (performance.now() < state.lyricSeekGuardUntil && state.lyricSeekTargetIndex >= 0) {
+        matchedIdx = state.lyricSeekTargetIndex;
+      }
       if (matchedIdx !== state.activeLineIndex) {
         lastShadowTriggeredLine = -1;
         highlightActiveLine(matchedIdx);

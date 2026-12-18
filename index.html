@@ -8,7 +8,7 @@
     try {
       var savedScheme = localStorage.getItem("nce1-color-scheme");
       document.querySelector('meta[name="color-scheme"]').content = savedScheme || "light dark";
-      var validStyles = { linear: 1, apple: 1, stripe: 1, porsche: 1, cyber: 1, vercel: 1, spotify: 1, anthropic: 1, github: 1, figma: 1 };
+      var validStyles = { linear: 1, apple: 1, stripe: 1, porsche: 1, cyber: 1, vercel: 1, spotify: 1, anthropic: 1, github: 1, figma: 1, cyberpunk: 1, synthwave: 1, swiss: 1, ink: 1, deepsea: 1, quantum: 1, aurora: 1, bento: 1 };
       var savedStyle = localStorage.getItem("nce-ui-style");
       document.documentElement.dataset.style = validStyles[savedStyle] ? savedStyle : "linear";
     } catch (e) {
@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/themes.css">
   <link rel="stylesheet" href="css/themes-extra.css">
+  <link rel="stylesheet" href="css/themes-pro.css">
 </head>
 <body>
   <!-- Flagship Ambient Volumetric Lighting & Spatial Backdrop -->
@@ -56,17 +57,6 @@
       </button>
     </div>
 
-    <div class="header-stats" aria-label="学习进度概览">
-      <div class="stat-pill" id="stat-mastered-pill">
-        <span class="stat-dot stat-dot-mastered" aria-hidden="true"></span>
-        <span>已掌握 <strong id="stat-mastered-count">0</strong>/<span id="stat-total">72</span> <span id="stat-unit-label">单元</span></span>
-      </div>
-      <div class="stat-pill" id="stat-audio-pill">
-        <span class="stat-dot stat-dot-audio" aria-hidden="true"></span>
-        <span>离线 MP3 音频 <strong id="stat-audio-count">0</strong>/<span id="stat-audio-total">72</span></span>
-      </div>
-    </div>
-
     <div class="header-actions">
       <div class="quick-style-dock" role="group" aria-label="快速切换官网风格">
         <button type="button" class="qstyle-btn" data-style-pick="linear" aria-pressed="true" title="曜石星穹 · Linear / Raycast 旗舰暗夜风">
@@ -100,10 +90,35 @@
         <button type="button" class="qstyle-btn is-new" data-style-pick="figma" aria-pressed="false" aria-label="多巴胺几何" title="多巴胺几何 · Figma Config 明亮几何风">
           <i class="qdot qdot-figma" aria-hidden="true"></i><span>多巴胺几何</span>
         </button>
+        <button type="button" class="qstyle-btn is-new" data-style-pick="quantum" aria-pressed="false" aria-label="量子座舱" title="量子座舱 · Quantum · HUD">
+          <i class="qdot qdot-quantum" aria-hidden="true"></i><span>量子座舱</span>
+        </button>
+        <button type="button" class="qstyle-btn is-new" data-style-pick="aurora" aria-pressed="false" aria-label="流光岛屿" title="流光岛屿 · Aurora · Glass">
+          <i class="qdot qdot-aurora" aria-hidden="true"></i><span>流光岛屿</span>
+        </button>
+        <button type="button" class="qstyle-btn is-new" data-style-pick="bento" aria-pressed="false" aria-label="便当矩阵" title="便当矩阵 · Bento · Grid">
+          <i class="qdot qdot-bento" aria-hidden="true"></i><span>便当矩阵</span>
+        </button>
+        <button type="button" class="qstyle-btn is-new" data-style-pick="cyberpunk" aria-pressed="false" aria-label="赛博朋克" title="赛博朋克 · Cyberpunk 2077 霓虹故障风">
+          <i class="qdot qdot-cyberpunk" aria-hidden="true"></i><span>赛博朋克</span>
+        </button>
+        <button type="button" class="qstyle-btn is-new" data-style-pick="synthwave" aria-pressed="false" aria-label="复古日落" title="复古日落 · Synthwave · Sunset">
+          <i class="qdot qdot-synthwave" aria-hidden="true"></i><span>复古日落</span>
+        </button>
+        <button type="button" class="qstyle-btn is-new" data-style-pick="swiss" aria-pressed="false" aria-label="瑞士商务" title="瑞士商务 · Swiss · Business">
+          <i class="qdot qdot-swiss" aria-hidden="true"></i><span>瑞士商务</span>
+        </button>
+        <button type="button" class="qstyle-btn is-new" data-style-pick="ink" aria-pressed="false" aria-label="墨金国风" title="墨金国风 · Ink · Gold">
+          <i class="qdot qdot-ink" aria-hidden="true"></i><span>墨金国风</span>
+        </button>
+        <button type="button" class="qstyle-btn is-new" data-style-pick="deepsea" aria-pressed="false" aria-label="深海荧光" title="深海荧光 · Deepsea · Glow">
+          <i class="qdot qdot-deepsea" aria-hidden="true"></i><span>深海荧光</span>
+        </button>
       </div>
-      <button type="button" id="open-style-btn" class="style-trigger-btn" aria-label="打开风格工坊" title="打开风格工坊预览（快捷键 T 快速轮换）">
+      <button type="button" id="open-style-btn" class="style-trigger-btn theme-switch-cta" aria-label="切换主题，打开完整主题工坊" title="点击切换主题，查看全部风格（快捷键 T 快速轮换）">
         <span class="style-trigger-swatch" id="style-trigger-swatch" aria-hidden="true"></span>
-        <span class="style-trigger-label" id="style-trigger-label">曜石星穹</span>
+        <span class="style-trigger-label" id="style-trigger-label">切换主题</span>
+        <span class="style-trigger-count" id="style-trigger-count" aria-hidden="true"></span>
         <svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <rect x="3" y="3" width="7" height="7" rx="1.5"/>
           <rect x="14" y="3" width="7" height="7" rx="1.5"/>
@@ -293,7 +308,7 @@
         </section>
 
         <!-- English Lyric-style Display (播放器下方台词区) -->
-        <section class="lyric-stage card spotlight-card tilt-card" id="lyric-stage" aria-label="英文歌词式跟读">
+        <section class="lyric-stage card" id="lyric-stage" aria-label="英文歌词式跟读">
           <div class="lyric-stage-head">
             <span class="lyric-stage-title-wrap">
               <span class="eq-bars" id="lyric-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
@@ -495,7 +510,7 @@
       <div class="dialog-header">
         <div>
           <h1 id="style-dialog-title">旗舰官网风格工坊</h1>
-          <p class="style-dialog-sub">10 套对标世界顶级官网的立体视觉系统 · 顶栏一键直切，或按 <kbd>T</kbd> 键即时轮换</p>
+          <p class="style-dialog-sub">点击顶栏「切换主题」查看全部风格 · 也可按 <kbd>T</kbd> 键即时轮换</p>
         </div>
         <form method="dialog">
           <button type="submit" class="icon-btn" aria-label="关闭风格工坊">
@@ -706,6 +721,143 @@
               <p>橙紫蓝绿几何色块碰撞、粗黑描边与硬朗偏移投影，明亮活泼，一打开就想动手练两句。</p>
             </div>
           </button>
+
+          <button type="button" class="style-card spotlight-card tilt-card is-new-card" data-style-pick="quantum" aria-pressed="false">
+            <div class="style-preview preview-quantum" aria-hidden="true">
+              <div class="pv-beam"></div>
+              <div class="pv-side"><span></span><span></span><span></span></div>
+              <div class="pv-main">
+                <div class="pv-hero"><i></i><b></b></div>
+                <div class="pv-lyric"><span></span></div>
+                <div class="pv-bars"><i></i><b></b></div>
+              </div>
+            </div>
+            <div class="style-card-meta">
+              <div class="style-card-top">
+                <strong>量子座舱</strong>
+                <span class="style-en-tag">Quantum · HUD</span>
+              </div>
+              <p>科技 HUD 座舱：右置侧栏、切角面板、扫描线，粒子星网会随光标聚散。</p>
+            </div>
+          </button>
+
+          <button type="button" class="style-card spotlight-card tilt-card is-new-card" data-style-pick="aurora" aria-pressed="false">
+            <div class="style-preview preview-aurora" aria-hidden="true">
+              <div class="pv-beam"></div>
+              <div class="pv-side"><span></span><span></span><span></span></div>
+              <div class="pv-main">
+                <div class="pv-hero"><i></i><b></b></div>
+                <div class="pv-lyric"><span></span></div>
+                <div class="pv-bars"><i></i><b></b></div>
+              </div>
+            </div>
+            <div class="style-card-meta">
+              <div class="style-card-top">
+                <strong>流光岛屿</strong>
+                <span class="style-en-tag">Aurora · Glass</span>
+              </div>
+              <p>悬浮胶囊顶栏与玻璃侧栏，流体极光随光标流动，卡片 3D 倾斜跟随。</p>
+            </div>
+          </button>
+
+          <button type="button" class="style-card spotlight-card tilt-card is-new-card" data-style-pick="bento" aria-pressed="false">
+            <div class="style-preview preview-bento" aria-hidden="true">
+              <div class="pv-beam"></div>
+              <div class="pv-side"><span></span><span></span><span></span></div>
+              <div class="pv-main">
+                <div class="pv-hero"><i></i><b></b></div>
+                <div class="pv-lyric"><span></span></div>
+                <div class="pv-bars"><i></i><b></b></div>
+              </div>
+            </div>
+            <div class="style-card-meta">
+              <div class="style-card-top">
+                <strong>便当矩阵</strong>
+                <span class="style-en-tag">Bento · Grid</span>
+              </div>
+              <p>宽屏 12 栏便当布局：播放器与歌词并排，马卡龙配色与弹性悬浮。</p>
+            </div>
+          </button>
+
+          <button type="button" class="style-card spotlight-card tilt-card is-new-card" data-style-pick="cyberpunk" aria-pressed="false">
+            <div class="style-preview preview-cyberpunk" aria-hidden="true">
+              <div class="pv-beam"></div>
+              <div class="pv-side"><span></span><span></span><span></span></div>
+              <div class="pv-main">
+                <div class="pv-hero"><i></i><b></b></div>
+                <div class="pv-lyric"><span></span></div>
+                <div class="pv-bars"><i></i><b></b></div>
+              </div>
+            </div>
+            <div class="style-card-meta">
+              <div class="style-card-top"><strong>赛博朋克</strong><span class="style-en-tag">Cyberpunk · 2077</span></div>
+              <p>霓虹黄/品红/青三色撞色，透视霓虹网格地平线，标题故障抖动，切角面板与扫描线。</p>
+            </div>
+          </button>
+
+          <button type="button" class="style-card spotlight-card tilt-card is-new-card" data-style-pick="synthwave" aria-pressed="false">
+            <div class="style-preview preview-synthwave" aria-hidden="true">
+              <div class="pv-beam"></div>
+              <div class="pv-side"><span></span><span></span><span></span></div>
+              <div class="pv-main">
+                <div class="pv-hero"><i></i><b></b></div>
+                <div class="pv-lyric"><span></span></div>
+                <div class="pv-bars"><i></i><b></b></div>
+              </div>
+            </div>
+            <div class="style-card-meta">
+              <div class="style-card-top"><strong>复古日落</strong><span class="style-en-tag">Synthwave · Sunset</span></div>
+              <p>80 年代复古未来：渐变落日、透视霓虹网格、斜体发光大标题。</p>
+            </div>
+          </button>
+
+          <button type="button" class="style-card spotlight-card tilt-card is-new-card" data-style-pick="swiss" aria-pressed="false">
+            <div class="style-preview preview-swiss" aria-hidden="true">
+              <div class="pv-beam"></div>
+              <div class="pv-side"><span></span><span></span><span></span></div>
+              <div class="pv-main">
+                <div class="pv-hero"><i></i><b></b></div>
+                <div class="pv-lyric"><span></span></div>
+                <div class="pv-bars"><i></i><b></b></div>
+              </div>
+            </div>
+            <div class="style-card-meta">
+              <div class="style-card-top"><strong>瑞士商务</strong><span class="style-en-tag">Swiss · Business</span></div>
+              <p>国际主义商务：红黑白三色、粗黑描边硬阴影、12 栏参考线与超大标题。</p>
+            </div>
+          </button>
+
+          <button type="button" class="style-card spotlight-card tilt-card is-new-card" data-style-pick="ink" aria-pressed="false">
+            <div class="style-preview preview-ink" aria-hidden="true">
+              <div class="pv-beam"></div>
+              <div class="pv-side"><span></span><span></span><span></span></div>
+              <div class="pv-main">
+                <div class="pv-hero"><i></i><b></b></div>
+                <div class="pv-lyric"><span></span></div>
+                <div class="pv-bars"><i></i><b></b></div>
+              </div>
+            </div>
+            <div class="style-card-meta">
+              <div class="style-card-top"><strong>墨金国风</strong><span class="style-en-tag">Ink · Gold</span></div>
+              <p>墨黑底配鎏金与朱砂印章，楷体标题、角标装饰，沉稳东方美学。</p>
+            </div>
+          </button>
+
+          <button type="button" class="style-card spotlight-card tilt-card is-new-card" data-style-pick="deepsea" aria-pressed="false">
+            <div class="style-preview preview-deepsea" aria-hidden="true">
+              <div class="pv-beam"></div>
+              <div class="pv-side"><span></span><span></span><span></span></div>
+              <div class="pv-main">
+                <div class="pv-hero"><i></i><b></b></div>
+                <div class="pv-lyric"><span></span></div>
+                <div class="pv-bars"><i></i><b></b></div>
+              </div>
+            </div>
+            <div class="style-card-meta">
+              <div class="style-card-top"><strong>深海荧光</strong><span class="style-en-tag">Deepsea · Glow</span></div>
+              <p>深海生物荧光：青蓝极光光柱摇曳，气泡上升，圆润玻璃卡片。</p>
+            </div>
+          </button>
         </div>
       </div>
 
@@ -737,7 +889,7 @@
           <li><span>上一句 / 后退 5 秒</span><kbd>←</kbd></li>
           <li><span>下一句 / 前进 5 秒</span><kbd>→</kbd></li>
           <li><span>盲听遮罩一键显隐</span><kbd>B</kbd></li>
-          <li><span>切换官网风格（10 套轮换）</span><kbd>T</kbd></li>
+          <li><span>切换官网风格（13 套轮换）</span><kbd>T</kbd></li>
           <li><span>上一课 / 下一课</span><span><kbd>[</kbd> / <kbd>]</kbd></span></li>
         </ul>
       </div>
@@ -762,5 +914,6 @@
   <script defer src="js/storage.js"></script>
   <script defer src="js/app.js"></script>
   <script defer src="js/theme-fx.js"></script>
+  <script defer src="js/themes-pro.js"></script>
 </body>
 </html>

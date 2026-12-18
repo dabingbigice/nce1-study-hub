@@ -21,6 +21,7 @@
   <link rel="stylesheet" href="css/themes.css">
   <link rel="stylesheet" href="css/themes-extra.css">
   <link rel="stylesheet" href="css/themes-pro.css">
+  <link rel="stylesheet" href="css/cinema.css">
 </head>
 <body>
   <!-- Flagship Ambient Volumetric Lighting & Spatial Backdrop -->
@@ -212,6 +213,22 @@
             </div>
           </div>
         </section>
+
+        <!-- Lesson Cinema Entry (cover = first illustration; fullscreen synced slideshow) -->
+        <button type="button" class="cinema-entry" id="cinema-entry" aria-label="本课剧场加载中">
+          <span class="cinema-entry-media" aria-hidden="true">
+            <img class="cinema-entry-cover" id="cinema-entry-cover" alt="" decoding="async">
+            <span class="cinema-entry-shade"></span>
+          </span>
+          <span class="cinema-entry-body">
+            <span class="cinema-entry-kicker">LESSON CINEMA · 本课剧场</span>
+            <strong class="cinema-entry-title">跟着录音，走进课文画面</strong>
+            <span class="cinema-entry-meta" id="cinema-entry-meta">正在检索本课分镜…</span>
+          </span>
+          <span class="cinema-entry-play" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><polygon points="7 4.5 19.5 12 7 19.5 7 4.5"/></svg>
+          </span>
+        </button>
 
         <!-- Integrated Audio Studio Player -->
         <section class="player-card card spotlight-card" aria-label="精听播放器">
@@ -897,6 +914,38 @@
         <form method="dialog">
           <button type="submit" class="btn btn-primary" autofocus>知道了</button>
         </form>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Modal Dialog 4: Lesson Cinema (fullscreen slideshow synced with lesson audio) -->
+  <dialog id="cinema-dialog" class="cinema-dialog" aria-labelledby="cinema-title">
+    <div class="cinema-stage" id="cinema-stage">
+      <img class="cinema-frame" id="cinema-frame-a" alt="" decoding="async">
+      <img class="cinema-frame" id="cinema-frame-b" alt="" decoding="async">
+      <div class="cinema-top-shade" aria-hidden="true"></div>
+
+      <header class="cinema-topbar">
+        <div class="cinema-heading">
+          <span class="cinema-kicker">LESSON CINEMA · 本课剧场</span>
+          <h2 class="cinema-title" id="cinema-title">Lesson 1 · Excuse me!</h2>
+        </div>
+        <button type="button" class="cinema-close-btn" id="cinema-close-btn" aria-label="退出全屏放映（Esc）">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+          <span>退出</span>
+        </button>
+      </header>
+
+      <div class="cinema-bottom">
+        <div class="cinema-controls">
+          <button type="button" class="cinema-ctrl-btn" id="cinema-play-btn" aria-label="播放放映" autofocus>
+            <svg class="cinema-icon-play" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><polygon points="7 4.5 19.5 12 7 19.5 7 4.5"/></svg>
+            <svg class="cinema-icon-pause" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><rect x="6" y="4.5" width="4.4" height="15" rx="1.2"/><rect x="13.6" y="4.5" width="4.4" height="15" rx="1.2"/></svg>
+          </button>
+          <div class="cinema-timeline" aria-hidden="true"><span class="cinema-timeline-fill" id="cinema-timeline-fill"></span></div>
+          <span class="cinema-time" id="cinema-time">00:00 / 00:00</span>
+          <span class="cinema-counter" id="cinema-counter">1 / 1</span>
+        </div>
       </div>
     </div>
   </dialog>

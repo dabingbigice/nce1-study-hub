@@ -1,0 +1,527 @@
+/* ==========================================================================
+   Lesson Cinema · 本课剧场
+   - 入口封面按钮：封面 = 本课第一张课文插画
+   - 全屏电影式分镜放映：双帧交叉淡入，随课文音频时间轴切图
+   ========================================================================== */
+
+.cinema-entry {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  min-height: clamp(122px, 14vw, 164px);
+  padding: 0;
+  margin: 0;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: var(--radius-lg, 18px);
+  background: #06090f;
+  color: #fff;
+  font: inherit;
+  text-align: left;
+  overflow: hidden;
+  cursor: pointer;
+  isolation: isolate;
+  appearance: none;
+  box-shadow: 0 14px 34px rgb(0 0 0 / 0.2);
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.35s ease, border-color 0.35s ease;
+}
+
+.cinema-entry:hover {
+  transform: translateY(-2px);
+  border-color: rgb(255 255 255 / 0.3);
+  box-shadow: 0 18px 44px rgb(0 0 0 / 0.3);
+}
+
+.cinema-entry:active {
+  transform: translateY(0);
+}
+
+.cinema-entry:focus-visible {
+  outline: 2px solid var(--accent, #6d5efc);
+  outline-offset: 3px;
+}
+
+.cinema-entry-media {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 24% 30%, rgb(109 94 252 / 0.32), transparent 46%),
+    linear-gradient(120deg, #0b1220 0%, #121a2c 55%, #080c15 100%);
+}
+
+.cinema-entry-cover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  opacity: 0;
+  transform: scale(1.04);
+  transition: opacity 0.65s ease, transform 1.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.cinema-entry.has-cover .cinema-entry-cover {
+  opacity: 1;
+}
+
+.cinema-entry:hover .cinema-entry-cover {
+  transform: scale(1.075);
+}
+
+.cinema-entry-shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgb(4 7 12 / 0.92) 0%, rgb(4 7 12 / 0.68) 40%, rgb(4 7 12 / 0.2) 74%, rgb(4 7 12 / 0.38) 100%),
+    linear-gradient(0deg, rgb(4 7 12 / 0.34), transparent 45%);
+}
+
+.cinema-entry-body {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  max-width: min(72%, 640px);
+  padding: 18px clamp(18px, 2.6vw, 30px);
+  pointer-events: none;
+}
+
+.cinema-entry-kicker {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgb(255 255 255 / 0.62);
+}
+
+.cinema-entry-title {
+  font-family: var(--font-serif, Georgia, "Songti SC", serif);
+  font-size: clamp(1.12rem, 1.9vw, 1.55rem);
+  font-weight: 700;
+  line-height: 1.3;
+  color: #fff;
+  text-shadow: 0 2px 14px rgb(0 0 0 / 0.45);
+}
+
+.cinema-entry-meta {
+  font-size: 0.82rem;
+  color: rgb(255 255 255 / 0.76);
+  letter-spacing: 0.01em;
+}
+
+.cinema-entry.is-loading .cinema-entry-meta {
+  opacity: 0.65;
+}
+
+.cinema-entry.is-empty .cinema-entry-kicker {
+  color: rgb(255 255 255 / 0.52);
+}
+
+.cinema-entry.is-empty .cinema-entry-title {
+  color: rgb(255 255 255 / 0.86);
+}
+
+.cinema-entry.is-empty .cinema-entry-meta {
+  color: rgb(255 255 255 / 0.58);
+}
+
+.cinema-entry-play {
+  position: absolute;
+  top: 50%;
+  right: clamp(18px, 3vw, 34px);
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.94);
+  color: #090c13;
+  pointer-events: none;
+  transform: translateY(-50%);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.35), 0 0 0 6px rgb(255 255 255 / 0.12);
+  transition: transform 0.3s ease, background-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.cinema-entry-play svg {
+  margin-left: 3px;
+}
+
+.cinema-entry:hover .cinema-entry-play {
+  transform: translateY(-50%) scale(1.07);
+  background: #fff;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.42), 0 0 0 8px rgb(255 255 255 / 0.14);
+}
+
+.cinema-entry.is-empty .cinema-entry-play {
+  background: rgb(255 255 255 / 0.12);
+  color: rgb(255 255 255 / 0.72);
+  box-shadow: none;
+}
+
+.cinema-entry.is-empty:hover .cinema-entry-play {
+  background: rgb(255 255 255 / 0.16);
+}
+
+/* --------------------------------------------------------------------------
+   Fullscreen cinema dialog
+   -------------------------------------------------------------------------- */
+#cinema-dialog {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: #000;
+  color: #fff;
+  overflow: hidden;
+  box-shadow: none;
+  overscroll-behavior: contain;
+}
+
+#cinema-dialog[open] {
+  display: block;
+  animation: cinema-open-fade 0.45s ease both;
+}
+
+#cinema-dialog::backdrop {
+  background: #000;
+  backdrop-filter: none;
+}
+
+@keyframes cinema-open-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.cinema-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+  isolation: isolate;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.cinema-frame {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  opacity: 0;
+  pointer-events: none;
+  background: #04070c;
+  will-change: opacity;
+  transition: opacity 1.05s cubic-bezier(0.22, 0.61, 0.36, 1);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+
+.cinema-frame.is-visible {
+  opacity: 1;
+}
+
+.cinema-top-shade {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 4;
+  height: min(180px, 26vh);
+  pointer-events: none;
+  background: linear-gradient(to bottom, rgb(3 5 9 / 0.78) 0%, rgb(3 5 9 / 0.38) 46%, transparent 100%);
+}
+
+.cinema-topbar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 6;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: clamp(16px, 2.4vw, 28px) clamp(16px, 3vw, 36px) 0;
+  pointer-events: none;
+}
+
+.cinema-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.cinema-kicker {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgb(255 255 255 / 0.6);
+}
+
+.cinema-title {
+  margin: 0;
+  font-family: var(--font-serif, Georgia, "Songti SC", serif);
+  font-size: clamp(0.98rem, 1.6vw, 1.3rem);
+  font-weight: 600;
+  line-height: 1.35;
+  color: rgb(255 255 255 / 0.94);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: min(72vw, 900px);
+}
+
+.cinema-close-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 8px 15px;
+  border: 1px solid rgb(255 255 255 / 0.22);
+  border-radius: 999px;
+  background: rgb(10 13 20 / 0.42);
+  color: #fff;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  pointer-events: auto;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  transition: background-color 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
+}
+
+.cinema-close-btn:hover {
+  background: rgb(255 255 255 / 0.18);
+  border-color: rgb(255 255 255 / 0.42);
+}
+
+.cinema-close-btn:active {
+  transform: scale(0.97);
+}
+
+.cinema-close-btn:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+.cinema-bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: clamp(46px, 9vh, 96px) clamp(16px, 3vw, 36px) max(16px, env(safe-area-inset-bottom));
+  pointer-events: none;
+  background: linear-gradient(to top, rgb(3 5 9 / 0.9) 0%, rgb(3 5 9 / 0.5) 46%, transparent 100%);
+}
+
+.cinema-controls {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  pointer-events: auto;
+}
+
+.cinema-ctrl-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid rgb(255 255 255 / 0.26);
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.12);
+  color: #fff;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: background-color 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+}
+
+.cinema-ctrl-btn:hover {
+  background: rgb(255 255 255 / 0.24);
+  border-color: rgb(255 255 255 / 0.48);
+}
+
+.cinema-ctrl-btn:active {
+  transform: scale(0.95);
+}
+
+.cinema-ctrl-btn:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+#cinema-play-btn .cinema-icon-pause { display: none; }
+#cinema-dialog.is-playing #cinema-play-btn .cinema-icon-play { display: none; }
+#cinema-dialog.is-playing #cinema-play-btn .cinema-icon-pause { display: block; }
+
+.cinema-timeline {
+  position: relative;
+  flex: 1 1 auto;
+  height: 3px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.22);
+  overflow: hidden;
+}
+
+.cinema-timeline-fill {
+  position: absolute;
+  inset: 0;
+  display: block;
+  border-radius: inherit;
+  background: rgb(255 255 255 / 0.92);
+  transform: scaleX(0);
+  transform-origin: left center;
+  will-change: transform;
+}
+
+.cinema-time {
+  flex: 0 0 auto;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+  font-size: 0.78rem;
+  color: rgb(255 255 255 / 0.68);
+  white-space: nowrap;
+}
+
+.cinema-counter {
+  flex: 0 0 auto;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.12);
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+  font-size: 0.76rem;
+  color: rgb(255 255 255 / 0.88);
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .cinema-entry {
+    min-height: 112px;
+    border-radius: var(--radius-md, 14px);
+  }
+
+  .cinema-entry-body {
+    max-width: calc(100% - 76px);
+    gap: 4px;
+    padding: 14px 16px;
+  }
+
+  .cinema-entry-kicker {
+    font-size: 0.6rem;
+    letter-spacing: 0.14em;
+  }
+
+  .cinema-entry-title {
+    font-size: 1.04rem;
+  }
+
+  .cinema-entry-meta {
+    font-size: 0.74rem;
+    line-height: 1.4;
+  }
+
+  .cinema-entry-play {
+    right: 14px;
+    width: 44px;
+    height: 44px;
+  }
+
+  .cinema-entry-play svg {
+    width: 19px;
+    height: 19px;
+  }
+
+  .cinema-topbar {
+    padding-top: max(14px, env(safe-area-inset-top));
+  }
+
+  .cinema-close-btn span {
+    display: none;
+  }
+
+  .cinema-close-btn {
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .cinema-title {
+    max-width: calc(100vw - 96px);
+    font-size: 0.92rem;
+  }
+
+  .cinema-bottom {
+    padding-bottom: max(14px, env(safe-area-inset-bottom));
+  }
+
+  .cinema-controls {
+    gap: 10px;
+  }
+
+  .cinema-ctrl-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .cinema-time {
+    font-size: 0.7rem;
+  }
+
+  .cinema-counter {
+    padding: 2px 8px;
+    font-size: 0.7rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .cinema-entry-title {
+    font-size: 0.94rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cinema-entry,
+  .cinema-entry-cover,
+  .cinema-entry-play {
+    transition: none;
+  }
+
+  .cinema-frame {
+    transition-duration: 0.3s;
+  }
+
+  #cinema-dialog[open] {
+    animation: none;
+  }
+}

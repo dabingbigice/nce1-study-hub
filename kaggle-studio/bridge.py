@@ -223,7 +223,7 @@ def submit(payload):
         "id": job_id, "backend": backend, "status": "queued", "stage": "已提交",
         "prompts": prompts[:200], "prompt": prompts[0][:200], "count": len(prompts),
         "size": size, "width": w, "height": h,
-        "steps": int(payload.get("steps") or 4), "seed": int(payload.get("seed") or -1),
+        "steps": int(payload.get("steps") or 12), "seed": int(payload.get("seed") or -1),
         "created_at": _now(), "started_at": None, "finished_at": None,
         "files": [], "error": "", "progress": 0,
     }

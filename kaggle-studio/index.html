@@ -150,7 +150,7 @@
         </select>
       </label>
       <label class="fld"><span class="lb">步数</span>
-        <input type="number" id="stepsIn" value="4" min="1" max="60">
+        <input type="number" id="stepsIn" value="12" min="1" max="60">
       </label>
       <label class="fld"><span class="lb">随机种子（-1 随机）</span>
         <input type="number" id="seedIn" value="-1">
@@ -272,7 +272,7 @@ function usePreset(id){const p=PRESETS.find(x=>String(x.id)===String(id));if(p){
 async function startGen(){
   const prompts=$('promptBox').value.split('\n').map(s=>s.trim()).filter(Boolean);
   if(!prompts.length){flash($('genFlash'),false,'请先输入提示词');return;}
-  const payload={backend:CUR_BACKEND,prompts,size:$('sizeSel').value,steps:parseInt($('stepsIn').value||4),seed:parseInt($('seedIn').value||-1)};
+  const payload={backend:CUR_BACKEND,prompts,size:$('sizeSel').value,steps:parseInt($('stepsIn').value||12),seed:parseInt($('seedIn').value||-1)};
   $('genBtn').disabled=true;$('jobStage').textContent='提交中…';
   const d=await api('/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
   $('genBtn').disabled=false;

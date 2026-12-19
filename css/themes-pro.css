@@ -628,3 +628,478 @@
 .preview-deepsea .pv-side span:first-child { background: #1df2d0; } .preview-deepsea .pv-side span:not(:first-child) { background: #0f4a6b; }
 .preview-deepsea .pv-hero i { background: #dffcff; } .preview-deepsea .pv-hero b { background: #4d9fff; } .preview-deepsea .pv-lyric span { background: #b27dff; }
 .preview-deepsea .pv-bars i { background: linear-gradient(90deg, #1df2d0, #4d9fff); } .preview-deepsea .pv-bars b { background: #0f4a6b; }
+
+/* ==========================================================================
+   大厂官网灵感系列：21 NVIDIA 绿芯算力 · 22 SpaceX 星舰黑幕 · 23 Fluent 云母微软
+   24 Nothing 透明点阵 · 25 Rolex 皇冠绿金
+   ========================================================================== */
+/* ---------- NVIDIA · 绿芯算力 ---------- */
+:root[data-style="nvidia"] {
+  color-scheme: dark;
+  --bg-page: light-dark(#f4f6f0, #000000); --bg-surface: light-dark(#ffffff, #0e0e0e); --bg-subtle: light-dark(#ebeee4, #171717); --bg-hover: light-dark(#dfe4d4, #222222);
+  --text-primary: light-dark(#111111, #ffffff); --text-secondary: light-dark(#4a4a4a, #bbbbbb); --text-muted: light-dark(#727272, #8a8a8a);
+  --border-color: light-dark(#d6dccb, #2a2a2a);
+  --accent: light-dark(#5a8f00, #76b900); --accent-hover: light-dark(#467000, #8fd400); --accent-soft: light-dark(#e8f3d3, rgb(118 185 0 / .14)); --accent-contrast: light-dark(#fff, #000);
+  --amber: light-dark(#b07000, #ffb400); --amber-soft: light-dark(#fbefd2, rgb(255 180 0 / .14));
+  --success: light-dark(#5a8f00, #76b900); --success-soft: light-dark(#e8f3d3, rgb(118 185 0 / .14));
+  --danger: light-dark(#c4262e, #ff4d4d); --danger-soft: light-dark(#fde3e3, rgb(255 77 77 / .14));
+  --scrollbar-thumb: light-dark(#b9c4a4, #333); --scrollbar-track: transparent;
+  --font-display: "NVIDIA Sans", "DINPro", "Bahnschrift", "Arial", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --accent-2: #76b900; --accent-3: #ffffff;
+  --radius-sm: 2px; --radius-md: 2px; --radius-lg: 4px; --border-w: 1px; --surface-backdrop: none; --specular-rim: transparent;
+  --spotlight-color: rgb(118 185 0 / .14);
+  --elev-shadow: 0 0 0 1px var(--border-color); --elev-shadow-hover: 0 0 0 1px #76b900, 0 0 36px -10px rgb(118 185 0 / .6);
+  --play-btn-bg: #76b900; --play-btn-shadow: 0 0 0 4px rgb(118 185 0 / .25), 0 0 30px rgb(118 185 0 / .6);
+  --hero-accent-bar: linear-gradient(90deg, #76b900 0 120px, transparent 120px);
+  --title-gradient: linear-gradient(var(--text-primary), var(--text-primary));
+  --lyric-stage-bg: light-dark(#f8faf4, #050505); --lyric-line-bg: light-dark(#fff, #101010); --lyric-line-color: var(--text-primary); --lyric-text-glow: 0 0 12px rgb(118 185 0 / .55); --track-bg: light-dark(#d6dccb, #262626);
+  --swatch-primary: #76b900; --swatch-secondary: #000; --header-h: 60px; --sidebar-w: 290px;
+}
+:root[data-style="nvidia"]:has(> head > meta[name="color-scheme"][content="light"]) { color-scheme: light; }
+:root[data-style="nvidia"] body { font-family: var(--font-display); }
+:root[data-style="nvidia"] .ambient-beam { background: radial-gradient(ellipse 50% 45% at 85% 0%, rgb(118 185 0 / .22), transparent 70%); filter: none; }
+:root[data-style="nvidia"] .ambient-orb { opacity: 0; }
+:root[data-style="nvidia"] .ambient-grid { opacity: 0; }
+:root[data-style="nvidia"] .app-header { background: light-dark(#fff, #000); border-bottom: 1px solid var(--border-color); box-shadow: inset 0 -3px 0 #76b900; }
+:root[data-style="nvidia"] .brand-mark { background: #76b900; color: #000; border-radius: 0; font-weight: 900; letter-spacing: .04em; clip-path: polygon(0 0, 100% 0, 100% 70%, 85% 100%, 0 100%); }
+:root[data-style="nvidia"] .brand-name { font-weight: 800; letter-spacing: .02em; text-transform: uppercase; font-size: .92rem; }
+:root[data-style="nvidia"] .stat-pill, :root[data-style="nvidia"] .header-stats { border-radius: 0; background: transparent; border-left: 3px solid #76b900; }
+:root[data-style="nvidia"] .sidebar { background: light-dark(#fafbf7, #0a0a0a); }
+:root[data-style="nvidia"] .card, :root[data-style="nvidia"] .panel-surface { background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 2px; box-shadow: none; transition: border-color .25s, box-shadow .25s; }
+:root[data-style="nvidia"] .card::before { content: ""; position: absolute; left: 0; top: 0; height: 3px; width: 0; background: #76b900; transition: width .5s cubic-bezier(.2,.8,.2,1); pointer-events: none; }
+:root[data-style="nvidia"] .card:hover::before { width: 100%; }
+:root[data-style="nvidia"] .card:hover { box-shadow: var(--elev-shadow-hover); }
+:root[data-style="nvidia"] .lesson-hero h1, :root[data-style="nvidia"] .hero-titles h1 { font-weight: 900; letter-spacing: -.01em; text-transform: none; background: none; -webkit-text-fill-color: currentColor; color: var(--text-primary); }
+:root[data-style="nvidia"] .btn { border-radius: 2px; font-weight: 700; }
+:root[data-style="nvidia"] .btn-primary { background: #76b900; color: #000; }
+:root[data-style="nvidia"] .btn-primary:hover { background: #8fd400; }
+:root[data-style="nvidia"] .lyric-line { border-radius: 0; border-left: 3px solid transparent; }
+:root[data-style="nvidia"] .lyric-line:hover { border-left-color: #76b900; }
+.qdot-nvidia { background: linear-gradient(135deg, #76b900 50%, #000 50%); }
+.preview-nvidia { background: #000; }
+.preview-nvidia .pv-beam { background: radial-gradient(ellipse at 90% 0%, rgb(118 185 0 / .45), transparent 60%); }
+.preview-nvidia .pv-side, .preview-nvidia .pv-hero, .preview-nvidia .pv-lyric { background: #0e0e0e; border: 1px solid #2a2a2a; border-radius: 0; }
+.preview-nvidia .pv-hero { border-top: 2px solid #76b900; }
+.preview-nvidia .pv-side span:first-child { background: #76b900; } .preview-nvidia .pv-side span:not(:first-child) { background: #2a2a2a; }
+.preview-nvidia .pv-hero i { background: #fff; } .preview-nvidia .pv-hero b { background: #76b900; } .preview-nvidia .pv-lyric span { background: #76b900; }
+.preview-nvidia .pv-bars i { background: #76b900; } .preview-nvidia .pv-bars b { background: #2a2a2a; }
+
+/* ---------- SPACEX · 星舰黑幕 ---------- */
+:root[data-style="spacex"] {
+  color-scheme: dark;
+  --bg-page: light-dark(#f2f2f2, #000000); --bg-surface: light-dark(rgb(255 255 255 / .82), rgb(10 10 12 / .62)); --bg-subtle: light-dark(rgb(0 0 0 / .05), rgb(255 255 255 / .05)); --bg-hover: light-dark(rgb(0 0 0 / .09), rgb(255 255 255 / .1));
+  --text-primary: light-dark(#0a0a0a, #f5f5f5); --text-secondary: light-dark(#454545, #b4b4b4); --text-muted: light-dark(#6f6f6f, #7c7c7c);
+  --border-color: light-dark(rgb(0 0 0 / .14), rgb(255 255 255 / .14));
+  --accent: light-dark(#0a0a0a, #ffffff); --accent-hover: light-dark(#333, #dcdcdc); --accent-soft: light-dark(rgb(0 0 0 / .06), rgb(255 255 255 / .1)); --accent-contrast: light-dark(#fff, #000);
+  --amber: light-dark(#b06a00, #ffb547); --amber-soft: light-dark(#fbefd8, rgb(255 181 71 / .14));
+  --success: light-dark(#1a7f37, #6ee7a0); --success-soft: light-dark(#dcf3e3, rgb(110 231 160 / .13));
+  --danger: light-dark(#c42b2b, #ff6b6b); --danger-soft: light-dark(#fde3e3, rgb(255 107 107 / .14));
+  --scrollbar-thumb: light-dark(#bbb, #333); --scrollbar-track: transparent;
+  --font-display: "D-DIN", "Eurostile", "Bahnschrift", "Arial Narrow", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --accent-2: #fff; --accent-3: #9aa4b2;
+  --radius-sm: 0; --radius-md: 0; --radius-lg: 0; --border-w: 1px; --surface-backdrop: blur(14px); --specular-rim: transparent;
+  --spotlight-color: rgb(255 255 255 / .06);
+  --elev-shadow: 0 0 0 1px var(--border-color); --elev-shadow-hover: 0 0 0 1px light-dark(#0a0a0a, #fff);
+  --play-btn-bg: transparent; --play-btn-shadow: 0 0 0 2px light-dark(#0a0a0a, #fff);
+  --hero-accent-bar: linear-gradient(90deg, transparent, light-dark(#0a0a0a, #fff), transparent);
+  --title-gradient: linear-gradient(var(--text-primary), var(--text-primary));
+  --lyric-stage-bg: light-dark(rgb(255 255 255 / .6), rgb(0 0 0 / .45)); --lyric-line-bg: transparent; --lyric-line-color: var(--text-primary); --lyric-text-glow: 0 0 14px rgb(255 255 255 / .4); --track-bg: var(--border-color);
+  --swatch-primary: #000; --swatch-secondary: #fff; --header-h: 64px; --sidebar-w: 280px;
+}
+:root[data-style="spacex"]:has(> head > meta[name="color-scheme"][content="light"]) { color-scheme: light; }
+:root[data-style="spacex"] body { font-family: var(--font-display); letter-spacing: .02em; }
+:root[data-style="spacex"] .ambient-beam { inset: auto -20% -60% -20%; height: 90vh; border-radius: 50%; filter: blur(2px);
+  background: radial-gradient(ellipse 50% 50% at 50% 50%, transparent 62%, rgb(120 170 255 / .35) 66%, rgb(60 110 220 / .12) 70%, transparent 76%); }
+:root[data-style="spacex"] .ambient-orb, :root[data-style="spacex"] .ambient-grid { opacity: 0; }
+:root[data-style="spacex"] .app-header { background: transparent; border-bottom: 1px solid var(--border-color); backdrop-filter: blur(8px); box-shadow: none; }
+:root[data-style="spacex"] .brand-mark { background: transparent; color: var(--text-primary); border-radius: 0; letter-spacing: .32em; font-weight: 700; padding-left: 0; }
+:root[data-style="spacex"] .brand-name { text-transform: uppercase; letter-spacing: .24em; font-size: .82rem; font-weight: 700; }
+:root[data-style="spacex"] .brand-sub { text-transform: uppercase; letter-spacing: .18em; font-size: .64rem; }
+:root[data-style="spacex"] .stat-pill, :root[data-style="spacex"] .header-stats { border-radius: 0; background: transparent; text-transform: uppercase; letter-spacing: .12em; font-size: .72rem; }
+:root[data-style="spacex"] .sidebar { background: light-dark(rgb(255 255 255 / .6), rgb(0 0 0 / .5)); backdrop-filter: blur(14px); }
+:root[data-style="spacex"] .card, :root[data-style="spacex"] .panel-surface { background: var(--bg-surface); backdrop-filter: var(--surface-backdrop); border: 1px solid var(--border-color); border-radius: 0; box-shadow: none; transition: border-color .4s; }
+:root[data-style="spacex"] .card:hover { border-color: light-dark(#0a0a0a, rgb(255 255 255 / .6)); }
+:root[data-style="spacex"] .lesson-hero h1, :root[data-style="spacex"] .hero-titles h1 { text-transform: uppercase; letter-spacing: .08em; font-weight: 700; background: none; -webkit-text-fill-color: currentColor; color: var(--text-primary); }
+:root[data-style="spacex"] .btn { border-radius: 0; text-transform: uppercase; letter-spacing: .16em; font-size: .74rem; font-weight: 700; border: 2px solid var(--text-primary); background: transparent; color: var(--text-primary); position: relative; overflow: hidden; z-index: 0; transition: color .35s; }
+:root[data-style="spacex"] .btn::before { content: ""; position: absolute; inset: 0; background: var(--text-primary); transform: scaleY(0); transform-origin: bottom; transition: transform .35s cubic-bezier(.2,.8,.2,1); z-index: -1; }
+:root[data-style="spacex"] .btn:hover { color: var(--bg-page); }
+:root[data-style="spacex"] .btn:hover::before { transform: scaleY(1); }
+:root[data-style="spacex"] .btn-primary { background: transparent; color: var(--text-primary); }
+:root[data-style="spacex"] .lyric-line { border-radius: 0; }
+.qdot-spacex { background: radial-gradient(circle at 50% 120%, #5d8cff 0 30%, #000 31%); box-shadow: inset 0 0 0 1px #555; }
+.preview-spacex { background: #000; }
+.preview-spacex .pv-beam { background: radial-gradient(ellipse 80% 50% at 50% 130%, transparent 60%, rgb(120 170 255 / .6) 64%, transparent 72%), radial-gradient(1px 1px at 20% 30%, #fff, transparent), radial-gradient(1px 1px at 70% 20%, #fff, transparent), radial-gradient(1px 1px at 45% 60%, #fff, transparent); }
+.preview-spacex .pv-side, .preview-spacex .pv-hero, .preview-spacex .pv-lyric { background: rgb(255 255 255 / .04); border: 1px solid rgb(255 255 255 / .18); border-radius: 0; }
+.preview-spacex .pv-side span:first-child { background: #fff; } .preview-spacex .pv-side span:not(:first-child) { background: #333; }
+.preview-spacex .pv-hero i { background: #fff; } .preview-spacex .pv-hero b { background: #777; } .preview-spacex .pv-lyric span { background: #ddd; }
+.preview-spacex .pv-bars i { background: transparent; box-shadow: inset 0 0 0 1px #fff; } .preview-spacex .pv-bars b { background: #333; }
+
+/* ---------- FLUENT · 云母微软 ---------- */
+:root[data-style="fluent"] {
+  color-scheme: light;
+  --bg-page: light-dark(#f3f3f3, #202020); --bg-surface: light-dark(rgb(255 255 255 / .72), rgb(44 44 44 / .7)); --bg-subtle: light-dark(rgb(0 0 0 / .035), rgb(255 255 255 / .05)); --bg-hover: light-dark(rgb(0 0 0 / .06), rgb(255 255 255 / .08));
+  --text-primary: light-dark(#1a1a1a, #ffffff); --text-secondary: light-dark(#5d5d5d, #c5c5c5); --text-muted: light-dark(#7a7a7a, #9a9a9a);
+  --border-color: light-dark(rgb(0 0 0 / .08), rgb(255 255 255 / .08));
+  --accent: light-dark(#0067c0, #4cc2ff); --accent-hover: light-dark(#1975c5, #62cdff); --accent-soft: light-dark(rgb(0 103 192 / .1), rgb(76 194 255 / .14)); --accent-contrast: light-dark(#fff, #000);
+  --amber: light-dark(#9d5d00, #fce100); --amber-soft: light-dark(#fff4ce, rgb(252 225 0 / .12));
+  --success: light-dark(#0f7b0f, #6ccb5f); --success-soft: light-dark(#dff6dd, rgb(108 203 95 / .14));
+  --danger: light-dark(#c42b1c, #ff99a4); --danger-soft: light-dark(#fde7e9, rgb(255 153 164 / .14));
+  --scrollbar-thumb: light-dark(#c2c2c2, #5a5a5a); --scrollbar-track: transparent;
+  --font-sans: "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --accent-2: #8764b8; --accent-3: #00b7c3;
+  --radius-sm: 4px; --radius-md: 8px; --radius-lg: 8px; --border-w: 1px; --surface-backdrop: blur(30px) saturate(1.25); --specular-rim: light-dark(rgb(255 255 255 / .9), rgb(255 255 255 / .08));
+  --spotlight-color: light-dark(rgb(0 103 192 / .07), rgb(76 194 255 / .1));
+  --elev-shadow: 0 0 0 1px var(--border-color), 0 2px 4px light-dark(rgb(0 0 0 / .04), rgb(0 0 0 / .26)), 0 8px 16px light-dark(rgb(0 0 0 / .04), rgb(0 0 0 / .2));
+  --elev-shadow-hover: 0 0 0 1px var(--border-color), 0 8px 16px light-dark(rgb(0 0 0 / .08), rgb(0 0 0 / .3)), 0 32px 64px light-dark(rgb(0 0 0 / .12), rgb(0 0 0 / .4));
+  --play-btn-bg: var(--accent); --play-btn-shadow: 0 4px 14px -4px var(--accent);
+  --hero-accent-bar: linear-gradient(90deg, #0067c0, #8764b8, #00b7c3);
+  --title-gradient: linear-gradient(var(--text-primary), var(--text-primary));
+  --lyric-stage-bg: light-dark(rgb(255 255 255 / .5), rgb(32 32 32 / .5)); --lyric-line-bg: light-dark(rgb(255 255 255 / .7), rgb(255 255 255 / .04)); --lyric-line-color: var(--text-primary); --lyric-text-glow: none; --track-bg: light-dark(rgb(0 0 0 / .1), rgb(255 255 255 / .14));
+  --swatch-primary: #0067c0; --swatch-secondary: #8764b8; --header-h: 52px; --sidebar-w: 300px;
+}
+:root[data-style="fluent"]:has(> head > meta[name="color-scheme"][content="dark"]) { color-scheme: dark; }
+:root[data-style="fluent"] body { font-family: var(--font-sans); background: var(--bg-page); }
+/* Mica / Bloom 壁纸 */
+:root[data-style="fluent"] .ambient-beam { inset: -20%; height: auto; filter: blur(60px); opacity: light-dark(.55, .45);
+  background: radial-gradient(ellipse 40% 50% at 20% 40%, #4f9bff, transparent 70%), radial-gradient(ellipse 40% 45% at 75% 30%, #b693ff, transparent 70%), radial-gradient(ellipse 50% 40% at 60% 90%, #4ee0d6, transparent 70%); animation: flBloom 20s ease-in-out infinite alternate; }
+@keyframes flBloom { to { transform: rotate(8deg) scale(1.08); } }
+:root[data-style="fluent"] .ambient-orb, :root[data-style="fluent"] .ambient-grid { opacity: 0; }
+:root[data-style="fluent"] .app-header { background: light-dark(rgb(243 243 243 / .7), rgb(32 32 32 / .7)); backdrop-filter: var(--surface-backdrop); border-bottom: 1px solid var(--border-color); box-shadow: none; }
+:root[data-style="fluent"] .brand-mark { background: conic-gradient(#f25022 0 25%, #7fba00 0 50%, #00a4ef 0 75%, #ffb900 0); color: transparent; width: 22px; height: 22px; padding: 0; border-radius: 3px; overflow: hidden; font-size: 0; }
+:root[data-style="fluent"] .brand-name { font-family: var(--font-display); font-weight: 600; }
+:root[data-style="fluent"] .stat-pill, :root[data-style="fluent"] .header-stats { border-radius: 4px; background: var(--bg-subtle); border: 1px solid var(--border-color); }
+@media (min-width: 961px) {
+  :root[data-style="fluent"] .workspace { gap: 0; }
+  :root[data-style="fluent"] .sidebar { background: light-dark(rgb(243 243 243 / .55), rgb(32 32 32 / .55)); backdrop-filter: var(--surface-backdrop); border-right: 1px solid var(--border-color); }
+  :root[data-style="fluent"] .study-main { background: light-dark(rgb(249 249 249 / .55), rgb(39 39 39 / .55)); border-top-left-radius: 8px; border-left: 1px solid var(--border-color); border-top: 1px solid var(--border-color); }
+}
+:root[data-style="fluent"] .card, :root[data-style="fluent"] .panel-surface { background: var(--bg-surface); backdrop-filter: var(--surface-backdrop); border: 1px solid var(--border-color); border-radius: 8px; box-shadow: var(--elev-shadow); transition: box-shadow .3s cubic-bezier(.1,.9,.2,1), transform .3s cubic-bezier(.1,.9,.2,1); }
+:root[data-style="fluent"] .card:hover { box-shadow: var(--elev-shadow-hover); }
+/* Reveal 高光（Fluent 经典） */
+:root[data-style="fluent"] .card::before { content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; padding: 1px;
+  background: radial-gradient(140px circle at var(--gx, -50%) var(--gy, -50%), light-dark(rgb(0 103 192 / .5), rgb(255 255 255 / .45)), transparent 70%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; opacity: 0; transition: opacity .2s; }
+:root[data-style="fluent"] .card:hover::before { opacity: 1; }
+:root[data-style="fluent"] .lesson-hero h1, :root[data-style="fluent"] .hero-titles h1 { font-family: var(--font-display); font-weight: 600; letter-spacing: -.01em; background: none; -webkit-text-fill-color: currentColor; color: var(--text-primary); }
+:root[data-style="fluent"] .btn { border-radius: 4px; border: 1px solid var(--border-color); box-shadow: inset 0 -1px 0 light-dark(rgb(0 0 0 / .12), rgb(255 255 255 / .05)); font-weight: 500; }
+:root[data-style="fluent"] .btn-primary { background: var(--accent); color: var(--accent-contrast); border-color: transparent; box-shadow: inset 0 -1px 0 rgb(0 0 0 / .25); }
+:root[data-style="fluent"] .btn:active { transform: scale(.97); }
+:root[data-style="fluent"] .lyric-line { border-radius: 6px; position: relative; }
+:root[data-style="fluent"] .lyric-line:hover::before { content: ""; position: absolute; left: 0; top: 30%; bottom: 30%; width: 3px; border-radius: 3px; background: var(--accent); }
+.qdot-fluent { background: conic-gradient(#f25022 0 25%, #7fba00 0 50%, #00a4ef 0 75%, #ffb900 0); border-radius: 3px !important; }
+.preview-fluent { background: #f3f3f3; }
+.preview-fluent .pv-beam { filter: blur(10px); background: radial-gradient(circle at 20% 40%, #4f9bff, transparent 50%), radial-gradient(circle at 80% 30%, #b693ff, transparent 50%), radial-gradient(circle at 60% 95%, #4ee0d6, transparent 50%); opacity: .6; }
+.preview-fluent .pv-side, .preview-fluent .pv-hero, .preview-fluent .pv-lyric { background: rgb(255 255 255 / .75); border: 1px solid rgb(0 0 0 / .08); border-radius: 6px; }
+.preview-fluent .pv-side span:first-child { background: #0067c0; } .preview-fluent .pv-side span:not(:first-child) { background: #d6d6d6; }
+.preview-fluent .pv-hero i { background: #1a1a1a; } .preview-fluent .pv-hero b { background: #0067c0; } .preview-fluent .pv-lyric span { background: #8764b8; }
+.preview-fluent .pv-bars i { background: #0067c0; border-radius: 4px; } .preview-fluent .pv-bars b { background: #d6d6d6; }
+
+/* ---------- NOTHING · 透明点阵 ---------- */
+:root[data-style="nothing"] {
+  color-scheme: dark;
+  --bg-page: light-dark(#f2f2ef, #000000); --bg-surface: light-dark(#ffffff, #0c0c0c); --bg-subtle: light-dark(#e9e9e5, #161616); --bg-hover: light-dark(#dededa, #1f1f1f);
+  --text-primary: light-dark(#000, #fff); --text-secondary: light-dark(#4b4b4b, #b0b0b0); --text-muted: light-dark(#777, #7a7a7a);
+  --border-color: light-dark(#d3d3ce, #262626);
+  --accent: #d71921; --accent-hover: #ff2a33; --accent-soft: light-dark(#fbe2e3, rgb(215 25 33 / .16)); --accent-contrast: #fff;
+  --amber: light-dark(#a06a00, #ffc23a); --amber-soft: light-dark(#f8edd2, rgb(255 194 58 / .13));
+  --success: light-dark(#1a7f37, #4be07f); --success-soft: light-dark(#dcf3e3, rgb(75 224 127 / .13));
+  --danger: #d71921; --danger-soft: light-dark(#fbe2e3, rgb(215 25 33 / .16));
+  --scrollbar-thumb: light-dark(#bbb, #333); --scrollbar-track: transparent;
+  --font-display: "Ndot", "Doto", "Courier New", ui-monospace, "Microsoft YaHei", monospace;
+  --font-sans: "Space Grotesk", "Inter", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --accent-2: #fff; --accent-3: #d71921;
+  --radius-sm: 999px; --radius-md: 18px; --radius-lg: 24px; --border-w: 1px; --surface-backdrop: none; --specular-rim: transparent;
+  --spotlight-color: rgb(215 25 33 / .08);
+  --elev-shadow: 0 0 0 1px var(--border-color); --elev-shadow-hover: 0 0 0 1px var(--text-primary);
+  --play-btn-bg: #d71921; --play-btn-shadow: 0 0 0 6px rgb(215 25 33 / .18);
+  --hero-accent-bar: radial-gradient(circle, var(--text-primary) 1.4px, transparent 1.6px) 0 0 / 8px 8px;
+  --title-gradient: linear-gradient(var(--text-primary), var(--text-primary));
+  --lyric-stage-bg: var(--bg-surface); --lyric-line-bg: var(--bg-subtle); --lyric-line-color: var(--text-primary); --lyric-text-glow: none; --track-bg: var(--border-color);
+  --swatch-primary: #000; --swatch-secondary: #d71921; --header-h: 60px; --sidebar-w: 290px;
+}
+:root[data-style="nothing"]:has(> head > meta[name="color-scheme"][content="light"]) { color-scheme: light; }
+:root[data-style="nothing"] body { font-family: var(--font-sans); }
+:root[data-style="nothing"] .ambient-beam, :root[data-style="nothing"] .ambient-orb, :root[data-style="nothing"] .ambient-grid { opacity: 0; }
+:root[data-style="nothing"] .app-header { background: var(--bg-page); border-bottom: 1px dashed var(--border-color); box-shadow: none; }
+:root[data-style="nothing"] .brand-mark { background: transparent; color: var(--text-primary); border: 1px solid var(--text-primary); border-radius: 999px; font-family: var(--font-display); letter-spacing: .1em; }
+:root[data-style="nothing"] .brand-mark::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: #d71921; animation: nRec 1.6s steps(2) infinite; }
+@keyframes nRec { 50% { opacity: 0; } }
+:root[data-style="nothing"] .brand-name { font-family: var(--font-display); text-transform: uppercase; letter-spacing: .14em; }
+:root[data-style="nothing"] .stat-pill, :root[data-style="nothing"] .header-stats { border-radius: 999px; background: transparent; border: 1px solid var(--border-color); font-family: var(--font-mono); }
+:root[data-style="nothing"] .card, :root[data-style="nothing"] .panel-surface { background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 24px; box-shadow: none; transition: border-color .3s, transform .4s cubic-bezier(.2,.8,.2,1); }
+:root[data-style="nothing"] .card:hover { border-color: var(--text-primary); }
+:root[data-style="nothing"] .card::after { content: ""; position: absolute; top: 14px; right: 16px; width: 34px; height: 10px; pointer-events: none; opacity: .5;
+  background: radial-gradient(circle, var(--text-primary) 1.3px, transparent 1.6px) 0 0 / 7px 7px; }
+:root[data-style="nothing"] .lesson-hero h1, :root[data-style="nothing"] .hero-titles h1 { font-family: var(--font-display); text-transform: uppercase; letter-spacing: .06em; font-weight: 700; background: none; -webkit-text-fill-color: currentColor; color: var(--text-primary); }
+:root[data-style="nothing"] .btn { border-radius: 999px; border: 1px solid var(--text-primary); background: transparent; color: var(--text-primary); font-family: var(--font-mono); text-transform: uppercase; letter-spacing: .08em; font-size: .76rem; }
+:root[data-style="nothing"] .btn:hover { background: var(--text-primary); color: var(--bg-page); }
+:root[data-style="nothing"] .btn-primary { background: #d71921; border-color: #d71921; color: #fff; }
+:root[data-style="nothing"] .lyric-line { border-radius: 14px; }
+.qdot-nothing { background: radial-gradient(circle, #fff 1px, transparent 1.4px) 0 0 / 4px 4px, #000; box-shadow: inset 0 0 0 1px #555; }
+.preview-nothing { background: #000; }
+.preview-nothing .pv-beam { background: radial-gradient(circle, rgb(255 255 255 / .35) 1px, transparent 1.4px) 0 0 / 8px 8px; opacity: .5; }
+.preview-nothing .pv-side, .preview-nothing .pv-hero, .preview-nothing .pv-lyric { background: #0c0c0c; border: 1px solid #333; border-radius: 10px; }
+.preview-nothing .pv-side span:first-child { background: #d71921; } .preview-nothing .pv-side span:not(:first-child) { background: #333; }
+.preview-nothing .pv-hero i { background: #fff; } .preview-nothing .pv-hero b { background: #d71921; } .preview-nothing .pv-lyric span { background: #fff; }
+.preview-nothing .pv-bars i { background: #d71921; border-radius: 999px; } .preview-nothing .pv-bars b { background: #333; border-radius: 999px; }
+
+/* ---------- ROLEX · 皇冠绿金 ---------- */
+:root[data-style="rolex"] {
+  color-scheme: dark;
+  --bg-page: light-dark(#f6f2e7, #04241a); --bg-surface: light-dark(#fffdf6, #073326); --bg-subtle: light-dark(#efe8d3, #0a3d2e); --bg-hover: light-dark(#e6dcbe, #0e4a38);
+  --text-primary: light-dark(#0b2b20, #f6efd9); --text-secondary: light-dark(#3d5a4d, #c8c0a2); --text-muted: light-dark(#66806f, #93a08a);
+  --border-color: light-dark(#d8cba0, #1b5a45);
+  --accent: light-dark(#006039, #c9a45c); --accent-hover: light-dark(#004a2c, #e0bd74); --accent-soft: light-dark(#dcefe4, rgb(201 164 92 / .14)); --accent-contrast: light-dark(#fff, #1d1404);
+  --amber: light-dark(#9a7420, #c9a45c); --amber-soft: light-dark(#f6ecd2, rgb(201 164 92 / .14));
+  --success: light-dark(#006039, #6fd3a0); --success-soft: light-dark(#dcefe4, rgb(111 211 160 / .13));
+  --danger: light-dark(#a8281c, #ef7a68); --danger-soft: light-dark(#f8e0dc, rgb(239 122 104 / .14));
+  --scrollbar-thumb: light-dark(#cdbd8a, #1f6b52); --scrollbar-track: transparent;
+  --font-display: "Didot", "Bodoni 72", "Playfair Display", "Noto Serif SC", "Songti SC", Georgia, serif;
+  --accent-2: #c9a45c; --accent-3: #006039;
+  --radius-sm: 2px; --radius-md: 2px; --radius-lg: 4px; --border-w: 1px; --surface-backdrop: none; --specular-rim: rgb(201 164 92 / .25);
+  --spotlight-color: rgb(201 164 92 / .14);
+  --elev-shadow: 0 0 0 1px var(--border-color), 0 20px 40px -26px rgb(0 0 0 / .7);
+  --elev-shadow-hover: 0 0 0 1px #c9a45c, 0 26px 50px -24px rgb(0 0 0 / .8), 0 0 40px -18px rgb(201 164 92 / .5);
+  --play-btn-bg: radial-gradient(circle at 35% 30%, #f3dc9e, #b88a3c 60%, #7a5718);
+  --play-btn-shadow: 0 0 0 1px #f3dc9e, 0 10px 26px -8px rgb(201 164 92 / .7);
+  --hero-accent-bar: linear-gradient(90deg, transparent, #c9a45c, transparent);
+  --title-gradient: linear-gradient(180deg, #f8e7b6 0%, #c9a45c 55%, #8f6a26 100%);
+  --lyric-stage-bg: light-dark(#fbf8ee, #052c20); --lyric-line-bg: light-dark(#fffdf6, #083829); --lyric-line-color: var(--text-primary); --lyric-text-glow: none; --track-bg: light-dark(#ddd0a8, #1b5a45);
+  --swatch-primary: #006039; --swatch-secondary: #c9a45c; --header-h: 72px; --sidebar-w: 290px;
+}
+:root[data-style="rolex"]:has(> head > meta[name="color-scheme"][content="light"]) { color-scheme: light; }
+:root[data-style="rolex"] body { background: radial-gradient(ellipse 80% 60% at 50% 0%, light-dark(#fffaf0, #0a4a36), var(--bg-page) 70%) fixed; }
+:root[data-style="rolex"] .ambient-beam { background: linear-gradient(115deg, transparent 40%, rgb(243 220 158 / .12) 50%, transparent 60%); background-size: 250% 100%; inset: 0; height: auto; filter: none; animation: rxSheen 9s ease-in-out infinite; }
+@keyframes rxSheen { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+:root[data-style="rolex"] .ambient-orb { opacity: 0; }
+:root[data-style="rolex"] .ambient-grid { opacity: .5; background-image: repeating-linear-gradient(90deg, transparent 0 6px, light-dark(rgb(0 96 57 / .03), rgb(201 164 92 / .035)) 6px 7px); }
+:root[data-style="rolex"] .app-header { background: light-dark(#006039, #021a12); color: #f6efd9; border-bottom: 1px solid #c9a45c; box-shadow: 0 12px 30px -18px rgb(0 0 0 / .8); justify-content: space-between; }
+:root[data-style="rolex"] .app-header .brand-name { font-family: var(--font-display); font-size: 1.18rem; letter-spacing: .2em; text-transform: uppercase; color: #f3dc9e; }
+:root[data-style="rolex"] .app-header .brand-sub { color: #b9c9b8; letter-spacing: .12em; }
+:root[data-style="rolex"] .app-header .icon-btn, :root[data-style="rolex"] .app-header .style-trigger-btn, :root[data-style="rolex"] .app-header .book-switch-btn, :root[data-style="rolex"] .app-header .qstyle-btn { color: #f6efd9; }
+:root[data-style="rolex"] .brand-mark { background: transparent; color: #f3dc9e; border: 1px solid #c9a45c; border-radius: 2px; font-family: var(--font-display); letter-spacing: .16em; }
+:root[data-style="rolex"] .brand-mark::before { content: "♛ "; }
+:root[data-style="rolex"] .app-header .stat-pill, :root[data-style="rolex"] .app-header .header-stats { background: rgb(255 255 255 / .06); color: #f6efd9; border: 1px solid rgb(201 164 92 / .4); border-radius: 2px; }
+:root[data-style="rolex"] .card, :root[data-style="rolex"] .panel-surface { background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 2px; box-shadow: var(--elev-shadow); transition: transform .6s cubic-bezier(.2,.8,.2,1), box-shadow .5s; }
+:root[data-style="rolex"] .card::before { content: ""; position: absolute; inset: 6px; border: 1px solid rgb(201 164 92 / .22); pointer-events: none; }
+:root[data-style="rolex"] .card:hover { transform: translateY(-4px); box-shadow: var(--elev-shadow-hover); }
+:root[data-style="rolex"] .lesson-hero { text-align: left; }
+:root[data-style="rolex"] .lesson-hero h1, :root[data-style="rolex"] .hero-titles h1 { font-family: var(--font-display); font-weight: 400; letter-spacing: .04em; background: var(--title-gradient); -webkit-background-clip: text; background-clip: text; color: transparent; }
+:root[data-style="rolex"] .btn { border-radius: 2px; letter-spacing: .14em; text-transform: uppercase; font-size: .74rem; }
+:root[data-style="rolex"] .btn-primary { background: linear-gradient(180deg, #e0bd74, #b88a3c); color: #1d1404; border: 1px solid #f3dc9e; }
+:root[data-style="rolex"] .lyric-line { border-radius: 2px; }
+.qdot-rolex { background: radial-gradient(circle at 50% 50%, #f3dc9e 0 28%, #006039 30%); }
+.preview-rolex { background: radial-gradient(ellipse at 50% 0%, #0a4a36, #04241a 70%); }
+.preview-rolex .pv-beam { background: linear-gradient(115deg, transparent 40%, rgb(243 220 158 / .3) 50%, transparent 60%); }
+.preview-rolex .pv-side, .preview-rolex .pv-hero, .preview-rolex .pv-lyric { background: #073326; border: 1px solid #c9a45c; border-radius: 1px; }
+.preview-rolex .pv-side span:first-child { background: #c9a45c; } .preview-rolex .pv-side span:not(:first-child) { background: #1b5a45; }
+.preview-rolex .pv-hero i { background: #f3dc9e; } .preview-rolex .pv-hero b { background: #c9a45c; } .preview-rolex .pv-lyric span { background: #f6efd9; }
+.preview-rolex .pv-bars i { background: linear-gradient(90deg, #f3dc9e, #b88a3c); } .preview-rolex .pv-bars b { background: #1b5a45; }
+/* ==========================================================================
+   大厂官网灵感系列 II：26 Notion 墨笔札记 · 27 OpenAI 鼠尾草 · 28 Airbnb 珊瑚暖居 · 29 PlayStation 蓝光殿堂
+   ========================================================================== */
+/* ---------- NOTION · 墨笔札记 ---------- */
+:root[data-style="notion"] {
+  color-scheme: light;
+  --bg-page: light-dark(#ffffff, #191919); --bg-surface: light-dark(#ffffff, #202020); --bg-subtle: light-dark(#f7f6f3, #252525); --bg-hover: light-dark(#efeeeb, #2f2f2f);
+  --text-primary: light-dark(#37352f, #e6e6e5); --text-secondary: light-dark(#5f5e5b, #ababaa); --text-muted: light-dark(#9b9a97, #7f7f7e);
+  --border-color: light-dark(#e9e9e7, #2f2f2f);
+  --accent: light-dark(#2383e2, #529cca); --accent-hover: light-dark(#0b6bcb, #6cb0dd); --accent-soft: light-dark(#e7f3f8, rgb(82 156 202 / .16)); --accent-contrast: #fff;
+  --amber: light-dark(#cb912f, #ffdc49); --amber-soft: light-dark(#fbf3db, rgb(255 220 73 / .12));
+  --success: light-dark(#448361, #4dab9a); --success-soft: light-dark(#edf3ec, rgb(77 171 154 / .14));
+  --danger: light-dark(#d44c47, #ff7369); --danger-soft: light-dark(#fdebec, rgb(255 115 105 / .14));
+  --scrollbar-thumb: light-dark(#d3d1cb, #444); --scrollbar-track: transparent;
+  --font-sans: ui-sans-serif, -apple-system, "Segoe UI", Helvetica, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-display: Lyon-Text, Georgia, "Noto Serif SC", "Songti SC", serif;
+  --accent-2: #e16259; --accent-3: #9065b0;
+  --radius-sm: 4px; --radius-md: 6px; --radius-lg: 8px; --border-w: 1px; --surface-backdrop: none; --specular-rim: transparent;
+  --spotlight-color: transparent;
+  --elev-shadow: none; --elev-shadow-hover: light-dark(rgb(15 15 15 / .05) 0 0 0 1px, rgb(15 15 15 / .1) 0 3px 6px, rgb(15 15 15 / .2) 0 9px 24px);
+  --play-btn-bg: var(--text-primary); --play-btn-shadow: none;
+  --hero-accent-bar: transparent;
+  --title-gradient: linear-gradient(var(--text-primary), var(--text-primary));
+  --lyric-stage-bg: var(--bg-subtle); --lyric-line-bg: transparent; --lyric-line-color: var(--text-primary); --lyric-text-glow: none; --track-bg: var(--border-color);
+  --swatch-primary: #37352f; --swatch-secondary: #f7f6f3; --header-h: 46px; --sidebar-w: 260px;
+}
+:root[data-style="notion"]:has(> head > meta[name="color-scheme"][content="dark"]) { color-scheme: dark; }
+:root[data-style="notion"] body { font-family: var(--font-sans); }
+:root[data-style="notion"] .ambient-stage { display: none; }
+:root[data-style="notion"] .app-header { background: var(--bg-page); border-bottom: 1px solid var(--border-color); box-shadow: none; }
+:root[data-style="notion"] .brand-mark { background: var(--bg-page); color: var(--text-primary); border: 2px solid var(--text-primary); border-radius: 4px; font-weight: 800; box-shadow: 2px 2px 0 var(--text-primary); }
+:root[data-style="notion"] .brand-name { font-weight: 600; font-size: .9rem; }
+:root[data-style="notion"] .stat-pill, :root[data-style="notion"] .header-stats { border-radius: 4px; background: var(--bg-subtle); }
+:root[data-style="notion"] .sidebar { background: var(--bg-subtle); border-right: 0; }
+@media (min-width: 961px) { :root[data-style="notion"] .study-container { max-width: 900px; margin: 0 auto; } }
+:root[data-style="notion"] .card, :root[data-style="notion"] .panel-surface { background: var(--bg-surface); border: 1px solid transparent; border-radius: 6px; box-shadow: none; transition: background .15s, border-color .15s; }
+:root[data-style="notion"] .card:hover { background: light-dark(#fbfbfa, #232323); border-color: var(--border-color); }
+:root[data-style="notion"] .card::before { content: "⋮⋮"; position: absolute; left: -22px; top: 18px; color: var(--text-muted); font-size: 14px; letter-spacing: -3px; opacity: 0; transition: opacity .15s; cursor: grab; }
+:root[data-style="notion"] .card:hover::before { opacity: 1; }
+:root[data-style="notion"] .lesson-hero { padding-top: 64px; }
+:root[data-style="notion"] .lesson-hero::after { content: "📘"; position: absolute; top: 10px; left: 22px; font-size: 44px; line-height: 1; transition: transform .3s cubic-bezier(.3,1.6,.4,1); }
+:root[data-style="notion"] .lesson-hero:hover::after { transform: rotate(-10deg) scale(1.12); }
+:root[data-style="notion"] .lesson-hero h1, :root[data-style="notion"] .hero-titles h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(1.9rem, 3.4vw, 2.6rem); letter-spacing: -.01em; background: none; -webkit-text-fill-color: currentColor; color: var(--text-primary); }
+:root[data-style="notion"] .btn { border-radius: 4px; font-weight: 500; }
+:root[data-style="notion"] .btn-primary { background: var(--accent); color: #fff; }
+:root[data-style="notion"] .lyric-line { border-radius: 4px; }
+:root[data-style="notion"] .lyric-line:hover { background: var(--bg-hover); }
+.qdot-notion { background: #fff; box-shadow: inset 0 0 0 2px #37352f; border-radius: 3px !important; }
+.preview-notion { background: #fff; }
+.preview-notion .pv-side { background: #f7f6f3; border-radius: 0; }
+.preview-notion .pv-side span:first-child { background: #37352f; } .preview-notion .pv-side span:not(:first-child) { background: #dcdad5; }
+.preview-notion .pv-hero, .preview-notion .pv-lyric { background: #fff; border: 1px solid #e9e9e7; border-radius: 4px; }
+.preview-notion .pv-hero i { background: #37352f; } .preview-notion .pv-hero b { background: #e16259; } .preview-notion .pv-lyric span { background: #2383e2; }
+.preview-notion .pv-bars i { background: #37352f; } .preview-notion .pv-bars b { background: #e9e9e7; }
+
+/* ---------- OPENAI · 鼠尾草 ---------- */
+:root[data-style="openai"] {
+  color-scheme: light;
+  --bg-page: light-dark(#f7f7f4, #0d0d0d); --bg-surface: light-dark(#ffffff, #171717); --bg-subtle: light-dark(#efefea, #212121); --bg-hover: light-dark(#e6e6df, #2a2a2a);
+  --text-primary: light-dark(#0d0d0d, #ececec); --text-secondary: light-dark(#4d4d4d, #b4b4b4); --text-muted: light-dark(#7a7a7a, #8a8a8a);
+  --border-color: light-dark(#e3e3dc, #2a2a2a);
+  --accent: light-dark(#10a37f, #19c37d); --accent-hover: light-dark(#0b8566, #3fd497); --accent-soft: light-dark(#ddf3ec, rgb(25 195 125 / .14)); --accent-contrast: #fff;
+  --amber: light-dark(#b07400, #f5b748); --amber-soft: light-dark(#faefd8, rgb(245 183 72 / .13));
+  --success: light-dark(#10a37f, #19c37d); --success-soft: light-dark(#ddf3ec, rgb(25 195 125 / .14));
+  --danger: light-dark(#d03a3a, #ff7676); --danger-soft: light-dark(#fbe4e4, rgb(255 118 118 / .14));
+  --scrollbar-thumb: light-dark(#cfcfc6, #3a3a3a); --scrollbar-track: transparent;
+  --font-sans: "Söhne", "Inter", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-display: "Söhne", "Inter Display", "Segoe UI Variable Display", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --accent-2: #ab68ff; --accent-3: #ff8a5b;
+  --radius-sm: 999px; --radius-md: 16px; --radius-lg: 24px; --border-w: 1px; --surface-backdrop: none; --specular-rim: transparent;
+  --spotlight-color: rgb(16 163 127 / .06);
+  --elev-shadow: 0 0 0 1px var(--border-color); --elev-shadow-hover: 0 0 0 1px var(--border-color), 0 20px 40px -24px light-dark(rgb(0 0 0 / .25), rgb(0 0 0 / .7));
+  --play-btn-bg: var(--text-primary); --play-btn-shadow: none;
+  --hero-accent-bar: linear-gradient(90deg, #10a37f, #ab68ff, #ff8a5b);
+  --title-gradient: linear-gradient(var(--text-primary), var(--text-primary));
+  --lyric-stage-bg: var(--bg-surface); --lyric-line-bg: transparent; --lyric-line-color: var(--text-primary); --lyric-text-glow: none; --track-bg: var(--border-color);
+  --swatch-primary: #10a37f; --swatch-secondary: #0d0d0d; --header-h: 58px; --sidebar-w: 270px;
+}
+:root[data-style="openai"]:has(> head > meta[name="color-scheme"][content="dark"]) { color-scheme: dark; }
+:root[data-style="openai"] body { font-family: var(--font-sans); }
+:root[data-style="openai"] .ambient-beam { inset: 30% -10% auto; height: 70vh; filter: blur(80px); opacity: .35;
+  background: conic-gradient(from 0deg at 50% 50%, #10a37f, #6ee7b7, #ab68ff, #ff8a5b, #10a37f); border-radius: 50%; animation: oaSpin 30s linear infinite; }
+@keyframes oaSpin { to { transform: rotate(360deg); } }
+:root[data-style="openai"] .ambient-orb, :root[data-style="openai"] .ambient-grid { opacity: 0; }
+:root[data-style="openai"] .app-header { background: light-dark(rgb(247 247 244 / .85), rgb(13 13 13 / .85)); backdrop-filter: blur(14px); border-bottom: 0; box-shadow: none; }
+:root[data-style="openai"] .brand-mark { background: var(--text-primary); color: var(--bg-page); border-radius: 50%; width: 30px; height: 30px; padding: 0; font-size: 0; position: relative; }
+:root[data-style="openai"] .brand-mark::before { content: "✺"; font-size: 18px; position: absolute; inset: 0; display: grid; place-items: center; animation: oaSpin 12s linear infinite; }
+:root[data-style="openai"] .brand-name { font-weight: 600; }
+:root[data-style="openai"] .stat-pill, :root[data-style="openai"] .header-stats { border-radius: 999px; background: var(--bg-surface); border: 1px solid var(--border-color); }
+:root[data-style="openai"] .sidebar { background: light-dark(#f2f2ee, #111); border-right: 0; }
+:root[data-style="openai"] .card, :root[data-style="openai"] .panel-surface { background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 24px; box-shadow: none; transition: box-shadow .4s, transform .4s cubic-bezier(.2,.8,.2,1); }
+:root[data-style="openai"] .card:hover { box-shadow: var(--elev-shadow-hover); transform: translateY(-2px); }
+:root[data-style="openai"] .lesson-hero h1, :root[data-style="openai"] .hero-titles h1 { font-family: var(--font-display); font-weight: 500; letter-spacing: -.025em; font-size: clamp(2rem, 4vw, 3rem); background: none; -webkit-text-fill-color: currentColor; color: var(--text-primary); }
+:root[data-style="openai"] .btn { border-radius: 999px; font-weight: 500; }
+:root[data-style="openai"] .btn-primary { background: var(--text-primary); color: var(--bg-page); }
+:root[data-style="openai"] .btn-primary:hover { background: var(--accent); color: #fff; }
+:root[data-style="openai"] .lyric-line { border-radius: 14px; }
+.qdot-openai { background: conic-gradient(#10a37f, #ab68ff, #ff8a5b, #10a37f); }
+.preview-openai { background: #f7f7f4; }
+.preview-openai .pv-beam { background: radial-gradient(circle at 50% 70%, rgb(16 163 127 / .35), rgb(171 104 255 / .2) 35%, transparent 60%); filter: blur(6px); }
+.preview-openai .pv-side { background: #f2f2ee; }
+.preview-openai .pv-side span:first-child { background: #0d0d0d; } .preview-openai .pv-side span:not(:first-child) { background: #dcdcd4; }
+.preview-openai .pv-hero, .preview-openai .pv-lyric { background: #fff; border: 1px solid #e3e3dc; border-radius: 10px; }
+.preview-openai .pv-hero i { background: #0d0d0d; } .preview-openai .pv-hero b { background: #10a37f; } .preview-openai .pv-lyric span { background: #ab68ff; }
+.preview-openai .pv-bars i { background: #0d0d0d; border-radius: 999px; } .preview-openai .pv-bars b { background: #e3e3dc; border-radius: 999px; }
+
+/* ---------- AIRBNB · 珊瑚暖居 ---------- */
+:root[data-style="airbnb"] {
+  color-scheme: light;
+  --bg-page: light-dark(#ffffff, #121212); --bg-surface: light-dark(#ffffff, #1c1c1c); --bg-subtle: light-dark(#f7f7f7, #242424); --bg-hover: light-dark(#ebebeb, #2e2e2e);
+  --text-primary: light-dark(#222222, #f2f2f2); --text-secondary: light-dark(#6a6a6a, #b0b0b0); --text-muted: light-dark(#8a8a8a, #8a8a8a);
+  --border-color: light-dark(#dddddd, #333333);
+  --accent: light-dark(#ff385c, #ff5a76); --accent-hover: light-dark(#e00b41, #ff7a90); --accent-soft: light-dark(#fff0f3, rgb(255 90 118 / .15)); --accent-contrast: #fff;
+  --amber: light-dark(#c13515, #ffb400); --amber-soft: light-dark(#fff3e8, rgb(255 180 0 / .14));
+  --success: light-dark(#008a05, #3ccf6e); --success-soft: light-dark(#e6f6e7, rgb(60 207 110 / .14));
+  --danger: light-dark(#c13515, #ff6b5b); --danger-soft: light-dark(#ffece8, rgb(255 107 91 / .14));
+  --scrollbar-thumb: light-dark(#cfcfcf, #3c3c3c); --scrollbar-track: transparent;
+  --font-sans: "Airbnb Cereal", "Circular", "Nunito Sans", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-display: var(--font-sans);
+  --accent-2: #bd1e59; --accent-3: #e61e4d;
+  --radius-sm: 12px; --radius-md: 16px; --radius-lg: 24px; --border-w: 1px; --surface-backdrop: none; --specular-rim: transparent;
+  --spotlight-color: transparent;
+  --elev-shadow: 0 6px 16px light-dark(rgb(0 0 0 / .08), rgb(0 0 0 / .4)); --elev-shadow-hover: 0 14px 34px light-dark(rgb(0 0 0 / .14), rgb(0 0 0 / .6));
+  --play-btn-bg: linear-gradient(90deg, #e61e4d, #e31c5f, #d70466, #bd1e59); --play-btn-shadow: 0 8px 20px -6px rgb(230 30 77 / .6);
+  --hero-accent-bar: linear-gradient(90deg, #e61e4d, #d70466, #bd1e59);
+  --title-gradient: linear-gradient(var(--text-primary), var(--text-primary));
+  --lyric-stage-bg: var(--bg-surface); --lyric-line-bg: var(--bg-subtle); --lyric-line-color: var(--text-primary); --lyric-text-glow: none; --track-bg: var(--border-color);
+  --swatch-primary: #ff385c; --swatch-secondary: #222; --header-h: 72px; --sidebar-w: 290px;
+}
+:root[data-style="airbnb"]:has(> head > meta[name="color-scheme"][content="dark"]) { color-scheme: dark; }
+:root[data-style="airbnb"] body { font-family: var(--font-sans); }
+:root[data-style="airbnb"] .ambient-stage { display: none; }
+:root[data-style="airbnb"] .app-header { background: var(--bg-page); border-bottom: 1px solid var(--border-color); box-shadow: none; }
+:root[data-style="airbnb"] .brand-mark { background: none; color: #ff385c; font-size: 1.05rem; font-weight: 800; padding: 0; }
+:root[data-style="airbnb"] .brand-name { color: #ff385c; font-weight: 800; font-size: 1.15rem; letter-spacing: -.02em; }
+/* 胶囊搜索式统计条 */
+:root[data-style="airbnb"] .header-stats { border-radius: 999px; border: 1px solid var(--border-color); box-shadow: 0 1px 2px rgb(0 0 0 / .08), 0 4px 12px rgb(0 0 0 / .05); padding: 4px 6px 4px 16px; background: var(--bg-surface); transition: box-shadow .2s; }
+:root[data-style="airbnb"] .header-stats:hover { box-shadow: 0 2px 4px rgb(0 0 0 / .18); }
+:root[data-style="airbnb"] .stat-pill { background: transparent; border-radius: 999px; }
+:root[data-style="airbnb"] .stat-pill + .stat-pill { border-left: 1px solid var(--border-color); }
+:root[data-style="airbnb"] .sidebar { background: var(--bg-page); }
+:root[data-style="airbnb"] .card, :root[data-style="airbnb"] .panel-surface { background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 24px; box-shadow: none; transition: box-shadow .3s, transform .3s; }
+:root[data-style="airbnb"] .card:hover { box-shadow: var(--elev-shadow-hover); transform: translateY(-2px); }
+:root[data-style="airbnb"] .lesson-hero { background: radial-gradient(ellipse 70% 120% at 100% 0%, light-dark(#fff0f3, rgb(255 56 92 / .12)), transparent 60%), var(--bg-surface); }
+:root[data-style="airbnb"] .lesson-hero h1, :root[data-style="airbnb"] .hero-titles h1 { font-weight: 800; letter-spacing: -.02em; background: none; -webkit-text-fill-color: currentColor; color: var(--text-primary); }
+:root[data-style="airbnb"] .btn { border-radius: 8px; font-weight: 600; }
+:root[data-style="airbnb"] .btn-primary { color: #fff; background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), #ff385c 0%, #e61e4d 27.5%, #e31c5f 40%, #d70466 57.5%, #bd1e59 75%, #bd1e59 100%); }
+:root[data-style="airbnb"] .btn:active { transform: scale(.96); }
+:root[data-style="airbnb"] .lyric-line { border-radius: 12px; }
+.qdot-airbnb { background: linear-gradient(135deg, #ff385c, #bd1e59); }
+.preview-airbnb { background: #fff; }
+.preview-airbnb .pv-side { background: #fff; border: 1px solid #ddd; border-radius: 10px; }
+.preview-airbnb .pv-side span:first-child { background: #ff385c; } .preview-airbnb .pv-side span:not(:first-child) { background: #ddd; }
+.preview-airbnb .pv-hero, .preview-airbnb .pv-lyric { background: #fff; border: 1px solid #ddd; border-radius: 12px; box-shadow: 0 4px 10px rgb(0 0 0 / .06); }
+.preview-airbnb .pv-hero i { background: #222; } .preview-airbnb .pv-hero b { background: #ff385c; } .preview-airbnb .pv-lyric span { background: #ff385c; }
+.preview-airbnb .pv-bars i { background: linear-gradient(90deg, #e61e4d, #bd1e59); border-radius: 6px; } .preview-airbnb .pv-bars b { background: #ddd; }
+
+/* ---------- PLAYSTATION · 蓝光殿堂 ---------- */
+:root[data-style="playstation"] {
+  color-scheme: dark;
+  --bg-page: light-dark(#eef3fb, #00072b); --bg-surface: light-dark(rgb(255 255 255 / .85), rgb(6 22 78 / .6)); --bg-subtle: light-dark(rgb(0 67 156 / .06), rgb(255 255 255 / .06)); --bg-hover: light-dark(rgb(0 67 156 / .1), rgb(255 255 255 / .12));
+  --text-primary: light-dark(#0a1a3c, #ffffff); --text-secondary: light-dark(#3b4f78, #b8c6ee); --text-muted: light-dark(#6a7aa0, #8596c8);
+  --border-color: light-dark(rgb(0 67 156 / .16), rgb(255 255 255 / .14));
+  --accent: light-dark(#0070d1, #1f8bff); --accent-hover: light-dark(#0059a8, #4ca3ff); --accent-soft: light-dark(rgb(0 112 209 / .1), rgb(31 139 255 / .18)); --accent-contrast: #fff;
+  --amber: light-dark(#b07a00, #ffc400); --amber-soft: light-dark(#fbf0d2, rgb(255 196 0 / .14));
+  --success: light-dark(#0a8f6a, #00d68f); --success-soft: light-dark(#d8f4ea, rgb(0 214 143 / .14));
+  --danger: light-dark(#d02a4a, #ff5a7a); --danger-soft: light-dark(#fde3e8, rgb(255 90 122 / .15));
+  --scrollbar-thumb: light-dark(#a9bde0, #1d3a8a); --scrollbar-track: transparent;
+  --font-sans: "SST", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-display: "SST", "Segoe UI Variable Display", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --accent-2: #00d68f; --accent-3: #ff5a7a;
+  --radius-sm: 999px; --radius-md: 14px; --radius-lg: 20px; --border-w: 1px; --surface-backdrop: blur(18px) saturate(1.3); --specular-rim: rgb(255 255 255 / .12);
+  --spotlight-color: rgb(31 139 255 / .18);
+  --elev-shadow: 0 0 0 1px var(--border-color), 0 24px 50px -28px rgb(0 40 140 / .8);
+  --elev-shadow-hover: 0 0 0 2px #fff, 0 0 0 5px #1f8bff, 0 30px 60px -26px rgb(31 139 255 / .7);
+  --play-btn-bg: #1f8bff; --play-btn-shadow: 0 0 0 3px #fff, 0 0 30px rgb(31 139 255 / .8);
+  --hero-accent-bar: linear-gradient(90deg, #1f8bff, transparent);
+  --title-gradient: linear-gradient(180deg, #ffffff, #b8d4ff);
+  --lyric-stage-bg: light-dark(rgb(255 255 255 / .6), rgb(0 10 50 / .45)); --lyric-line-bg: transparent; --lyric-line-color: var(--text-primary); --lyric-text-glow: 0 0 16px rgb(31 139 255 / .7); --track-bg: var(--border-color);
+  --swatch-primary: #1f8bff; --swatch-secondary: #00072b; --header-h: 62px; --sidebar-w: 290px;
+}
+:root[data-style="playstation"]:has(> head > meta[name="color-scheme"][content="light"]) { color-scheme: light; }
+:root[data-style="playstation"] body { font-family: var(--font-sans); background: radial-gradient(ellipse 120% 80% at 50% 110%, light-dark(#cfe0ff, #0a3fb8), var(--bg-page) 65%) fixed; }
+:root[data-style="playstation"] .ambient-beam { background: radial-gradient(ellipse 60% 40% at 50% 0%, rgb(31 139 255 / .3), transparent 70%); filter: none; }
+:root[data-style="playstation"] .ambient-orb, :root[data-style="playstation"] .ambient-grid { opacity: 0; }
+:root[data-style="playstation"] .app-header { background: light-dark(rgb(255 255 255 / .7), rgb(0 7 43 / .65)); backdrop-filter: var(--surface-backdrop); border-bottom: 1px solid var(--border-color); box-shadow: none; }
+:root[data-style="playstation"] .brand-mark { background: none; color: var(--text-primary); padding: 0; font-weight: 300; letter-spacing: .18em; }
+:root[data-style="playstation"] .brand-mark::after { content: " △○✕□"; color: #1f8bff; letter-spacing: .1em; font-weight: 600; }
+:root[data-style="playstation"] .brand-name { font-weight: 300; letter-spacing: .04em; font-size: 1rem; }
+:root[data-style="playstation"] .stat-pill, :root[data-style="playstation"] .header-stats { border-radius: 999px; background: var(--bg-subtle); }
+:root[data-style="playstation"] .sidebar { background: light-dark(rgb(255 255 255 / .55), rgb(0 10 50 / .45)); backdrop-filter: var(--surface-backdrop); }
+:root[data-style="playstation"] .card, :root[data-style="playstation"] .panel-surface { background: var(--bg-surface); backdrop-filter: var(--surface-backdrop); border: 1px solid var(--border-color); border-radius: 20px; box-shadow: var(--elev-shadow); transition: transform .35s cubic-bezier(.2,.8,.2,1), box-shadow .35s; }
+/* PS5 主机界面式聚焦：白+蓝双圈放大 */
+:root[data-style="playstation"] .card:hover { transform: scale(1.012); box-shadow: var(--elev-shadow-hover); }
+:root[data-style="playstation"] .lesson-hero h1, :root[data-style="playstation"] .hero-titles h1 { font-weight: 300; letter-spacing: -.01em; font-size: clamp(2rem, 4vw, 3.1rem); background: var(--title-gradient); -webkit-background-clip: text; background-clip: text; color: transparent; }
+:root[data-style="playstation"]:has(> head > meta[name="color-scheme"][content="light"]) .lesson-hero h1 { background: none; color: var(--text-primary); -webkit-text-fill-color: currentColor; }
+:root[data-style="playstation"] .btn { border-radius: 999px; font-weight: 600; transition: transform .2s, box-shadow .2s; }
+:root[data-style="playstation"] .btn:hover, :root[data-style="playstation"] .btn:focus-visible { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #1f8bff; transform: scale(1.04); }
+:root[data-style="playstation"] .btn-primary { background: #1f8bff; color: #fff; }
+:root[data-style="playstation"] .lyric-line { border-radius: 14px; }
+.qdot-playstation { background: radial-gradient(circle at 50% 120%, #1f8bff, #00072b 70%); }
+.preview-playstation { background: radial-gradient(ellipse at 50% 120%, #0a3fb8, #00072b 65%); }
+.preview-playstation .pv-side, .preview-playstation .pv-hero, .preview-playstation .pv-lyric { background: rgb(255 255 255 / .08); border: 1px solid rgb(255 255 255 / .18); border-radius: 10px; }
+.preview-playstation .pv-hero { box-shadow: 0 0 0 1px #fff, 0 0 0 3px #1f8bff; }
+.preview-playstation .pv-side span:first-child { background: #1f8bff; } .preview-playstation .pv-side span:not(:first-child) { background: rgb(255 255 255 / .2); }
+.preview-playstation .pv-hero i { background: #fff; } .preview-playstation .pv-hero b { background: #1f8bff; } .preview-playstation .pv-lyric span { background: #b8d4ff; }
+.preview-playstation .pv-bars i { background: #1f8bff; border-radius: 999px; } .preview-playstation .pv-bars b { background: rgb(255 255 255 / .2); }

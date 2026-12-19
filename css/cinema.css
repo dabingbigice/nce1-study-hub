@@ -49,6 +49,7 @@
   background:
     radial-gradient(circle at 24% 30%, rgb(109 94 252 / 0.32), transparent 46%),
     linear-gradient(120deg, #0b1220 0%, #121a2c 55%, #080c15 100%);
+  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .cinema-entry-cover {
@@ -60,15 +61,17 @@
   object-position: center;
   opacity: 0;
   transform: scale(1.04);
-  transition: opacity 0.65s ease, transform 1.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+  will-change: opacity, transform;
+  transition: opacity 1.15s cubic-bezier(0.37, 0, 0.63, 1), transform 7.5s linear;
 }
 
-.cinema-entry.has-cover .cinema-entry-cover {
+.cinema-entry-cover.is-visible {
   opacity: 1;
+  transform: scale(1);
 }
 
-.cinema-entry:hover .cinema-entry-cover {
-  transform: scale(1.075);
+.cinema-entry:hover .cinema-entry-media {
+  transform: scale(1.015);
 }
 
 .cinema-entry-shade {
@@ -558,9 +561,14 @@
 
 @media (prefers-reduced-motion: reduce) {
   .cinema-entry,
+  .cinema-entry-media,
   .cinema-entry-cover,
   .cinema-entry-play {
     transition: none;
+  }
+
+  .cinema-entry:hover .cinema-entry-media {
+    transform: none;
   }
 
   .cinema-frame,

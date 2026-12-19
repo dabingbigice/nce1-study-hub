@@ -8,7 +8,7 @@
     try {
       var savedScheme = localStorage.getItem("nce1-color-scheme");
       document.querySelector('meta[name="color-scheme"]').content = savedScheme || "light dark";
-      var validStyles = { linear: 1, apple: 1, stripe: 1, porsche: 1, cyber: 1, vercel: 1, spotify: 1, anthropic: 1, github: 1, figma: 1, cyberpunk: 1, synthwave: 1, swiss: 1, ink: 1, deepsea: 1, quantum: 1, aurora: 1, bento: 1 };
+      var validStyles = { linear: 1, apple: 1, stripe: 1, porsche: 1, cyber: 1, vercel: 1, spotify: 1, anthropic: 1, github: 1, figma: 1, cyberpunk: 1, notion: 1, openai: 1, airbnb: 1, playstation: 1, nvidia: 1, spacex: 1, fluent: 1, nothing: 1, rolex: 1, synthwave: 1, swiss: 1, ink: 1, deepsea: 1, quantum: 1, aurora: 1, bento: 1 };
       var savedStyle = localStorage.getItem("nce-ui-style");
       document.documentElement.dataset.style = validStyles[savedStyle] ? savedStyle : "linear";
     } catch (e) {
@@ -115,6 +115,33 @@
         <button type="button" class="qstyle-btn is-new" data-style-pick="deepsea" aria-pressed="false" aria-label="深海荧光" title="深海荧光 · Deepsea · Glow">
           <i class="qdot qdot-deepsea" aria-hidden="true"></i><span>深海荧光</span>
         </button>
+        <button type="button" class="qstyle-btn is-new" data-style-pick="nvidia" aria-pressed="false" aria-label="绿芯算力" title="绿芯算力 · NVIDIA · AI">
+          <i class="qdot qdot-nvidia" aria-hidden="true"></i><span>绿芯算力</span>
+        </button>
+        <button type="button" class="qstyle-btn is-new" data-style-pick="spacex" aria-pressed="false" aria-label="星舰黑幕" title="星舰黑幕 · SpaceX · Tesla">
+          <i class="qdot qdot-spacex" aria-hidden="true"></i><span>星舰黑幕</span>
+        </button>
+        <button type="button" class="qstyle-btn is-new" data-style-pick="fluent" aria-pressed="false" aria-label="云母微软" title="云母微软 · Microsoft · Fluent">
+          <i class="qdot qdot-fluent" aria-hidden="true"></i><span>云母微软</span>
+        </button>
+        <button type="button" class="qstyle-btn is-new" data-style-pick="nothing" aria-pressed="false" aria-label="透明点阵" title="透明点阵 · Nothing · Phone">
+          <i class="qdot qdot-nothing" aria-hidden="true"></i><span>透明点阵</span>
+        </button>
+        <button type="button" class="qstyle-btn is-new" data-style-pick="rolex" aria-pressed="false" aria-label="皇冠绿金" title="皇冠绿金 · Rolex · Luxury">
+          <i class="qdot qdot-rolex" aria-hidden="true"></i><span>皇冠绿金</span>
+        </button>
+        <button type="button" class="qstyle-btn is-new" data-style-pick="notion" aria-pressed="false" aria-label="墨笔札记" title="墨笔札记 · Notion · Docs">
+          <i class="qdot qdot-notion" aria-hidden="true"></i><span>墨笔札记</span>
+        </button>
+        <button type="button" class="qstyle-btn is-new" data-style-pick="openai" aria-pressed="false" aria-label="鼠尾草" title="鼠尾草 · OpenAI · ChatGPT">
+          <i class="qdot qdot-openai" aria-hidden="true"></i><span>鼠尾草</span>
+        </button>
+        <button type="button" class="qstyle-btn is-new" data-style-pick="airbnb" aria-pressed="false" aria-label="珊瑚暖居" title="珊瑚暖居 · Airbnb · Home">
+          <i class="qdot qdot-airbnb" aria-hidden="true"></i><span>珊瑚暖居</span>
+        </button>
+        <button type="button" class="qstyle-btn is-new" data-style-pick="playstation" aria-pressed="false" aria-label="蓝光殿堂" title="蓝光殿堂 · PlayStation · PS5">
+          <i class="qdot qdot-playstation" aria-hidden="true"></i><span>蓝光殿堂</span>
+        </button>
       </div>
       <button type="button" id="open-style-btn" class="style-trigger-btn theme-switch-cta" aria-label="切换主题，打开完整主题工坊" title="点击切换主题，查看全部风格（快捷键 T 快速轮换）">
         <span class="style-trigger-swatch" id="style-trigger-swatch" aria-hidden="true"></span>
@@ -181,12 +208,6 @@
         <section class="lesson-hero card spotlight-card">
           <span class="hero-watermark" id="hero-watermark" aria-hidden="true">01</span>
           <div class="hero-top-row">
-            <div class="hero-badges">
-              <span class="badge badge-unit" id="hero-lesson-badge">Lesson 1 &amp; 2</span>
-              <span class="badge badge-module" id="hero-module-badge">第一阶段</span>
-              <span class="badge badge-source" id="hero-audio-source-badge">真实课文 · 浏览器朗读</span>
-            </div>
-
             <div class="hero-status-actions">
               <button type="button" id="lesson-status-btn" class="btn btn-soft" aria-label="切换本课学习状态">
                 <span class="status-indicator" id="lesson-status-dot" aria-hidden="true"></span>
@@ -218,6 +239,7 @@
         <button type="button" class="cinema-entry" id="cinema-entry" aria-label="本课剧场加载中">
           <span class="cinema-entry-media" aria-hidden="true">
             <img class="cinema-entry-cover" id="cinema-entry-cover" alt="" decoding="async">
+            <img class="cinema-entry-cover" id="cinema-entry-cover-b" alt="" decoding="async">
             <span class="cinema-entry-shade"></span>
           </span>
           <span class="cinema-entry-body">
@@ -873,6 +895,150 @@
             <div class="style-card-meta">
               <div class="style-card-top"><strong>深海荧光</strong><span class="style-en-tag">Deepsea · Glow</span></div>
               <p>深海生物荧光：青蓝极光光柱摇曳，气泡上升，圆润玻璃卡片。</p>
+            </div>
+          </button>
+
+          <button type="button" class="style-card spotlight-card tilt-card is-new-card" data-style-pick="nvidia" aria-pressed="false">
+            <div class="style-preview preview-nvidia" aria-hidden="true">
+              <div class="pv-beam"></div>
+              <div class="pv-side"><span></span><span></span><span></span></div>
+              <div class="pv-main">
+                <div class="pv-hero"><i></i><b></b></div>
+                <div class="pv-lyric"><span></span></div>
+                <div class="pv-bars"><i></i><b></b></div>
+              </div>
+            </div>
+            <div class="style-card-meta">
+              <div class="style-card-top"><strong>绿芯算力</strong><span class="style-en-tag">NVIDIA · AI</span></div>
+              <p>纯黑底与标志性算力绿，硬朗切角徽标、悬停绿色进度描边，背景电路脉冲流动。</p>
+            </div>
+          </button>
+
+          <button type="button" class="style-card spotlight-card tilt-card is-new-card" data-style-pick="spacex" aria-pressed="false">
+            <div class="style-preview preview-spacex" aria-hidden="true">
+              <div class="pv-beam"></div>
+              <div class="pv-side"><span></span><span></span><span></span></div>
+              <div class="pv-main">
+                <div class="pv-hero"><i></i><b></b></div>
+                <div class="pv-lyric"><span></span></div>
+                <div class="pv-bars"><i></i><b></b></div>
+              </div>
+            </div>
+            <div class="style-card-meta">
+              <div class="style-card-top"><strong>星舰黑幕</strong><span class="style-en-tag">SpaceX · Tesla</span></div>
+              <p>电影级黑幕与地球弧光，大写宽字距排版，描边按钮自下而上填充，星空随光标视差。</p>
+            </div>
+          </button>
+
+          <button type="button" class="style-card spotlight-card tilt-card is-new-card" data-style-pick="fluent" aria-pressed="false">
+            <div class="style-preview preview-fluent" aria-hidden="true">
+              <div class="pv-beam"></div>
+              <div class="pv-side"><span></span><span></span><span></span></div>
+              <div class="pv-main">
+                <div class="pv-hero"><i></i><b></b></div>
+                <div class="pv-lyric"><span></span></div>
+                <div class="pv-bars"><i></i><b></b></div>
+              </div>
+            </div>
+            <div class="style-card-meta">
+              <div class="style-card-top"><strong>云母微软</strong><span class="style-en-tag">Microsoft · Fluent</span></div>
+              <p>Windows 11 云母材质与 Bloom 光晕壁纸，亚克力层次、Reveal 边缘高光。</p>
+            </div>
+          </button>
+
+          <button type="button" class="style-card spotlight-card tilt-card is-new-card" data-style-pick="nothing" aria-pressed="false">
+            <div class="style-preview preview-nothing" aria-hidden="true">
+              <div class="pv-beam"></div>
+              <div class="pv-side"><span></span><span></span><span></span></div>
+              <div class="pv-main">
+                <div class="pv-hero"><i></i><b></b></div>
+                <div class="pv-lyric"><span></span></div>
+                <div class="pv-bars"><i></i><b></b></div>
+              </div>
+            </div>
+            <div class="style-card-meta">
+              <div class="style-card-top"><strong>透明点阵</strong><span class="style-en-tag">Nothing · Phone</span></div>
+              <p>黑白点阵字体与工业红点，胶囊按钮，背景点阵随光标亮起如 Glyph 灯效。</p>
+            </div>
+          </button>
+
+          <button type="button" class="style-card spotlight-card tilt-card is-new-card" data-style-pick="rolex" aria-pressed="false">
+            <div class="style-preview preview-rolex" aria-hidden="true">
+              <div class="pv-beam"></div>
+              <div class="pv-side"><span></span><span></span><span></span></div>
+              <div class="pv-main">
+                <div class="pv-hero"><i></i><b></b></div>
+                <div class="pv-lyric"><span></span></div>
+                <div class="pv-bars"><i></i><b></b></div>
+              </div>
+            </div>
+            <div class="style-card-meta">
+              <div class="style-card-top"><strong>皇冠绿金</strong><span class="style-en-tag">Rolex · Luxury</span></div>
+              <p>皇冠绿与香槟金、Didot 衬线标题，双线金框卡片与缓慢流过的金属光泽。</p>
+            </div>
+          </button>
+
+          <button type="button" class="style-card spotlight-card tilt-card is-new-card" data-style-pick="notion" aria-pressed="false">
+            <div class="style-preview preview-notion" aria-hidden="true">
+              <div class="pv-beam"></div>
+              <div class="pv-side"><span></span><span></span><span></span></div>
+              <div class="pv-main">
+                <div class="pv-hero"><i></i><b></b></div>
+                <div class="pv-lyric"><span></span></div>
+                <div class="pv-bars"><i></i><b></b></div>
+              </div>
+            </div>
+            <div class="style-card-meta">
+              <div class="style-card-top"><strong>墨笔札记</strong><span class="style-en-tag">Notion · Docs</span></div>
+              <p>Notion 式极简文档：居中窄版正文、衬线大标题与页面图标，悬停显示拖拽手柄。</p>
+            </div>
+          </button>
+
+          <button type="button" class="style-card spotlight-card tilt-card is-new-card" data-style-pick="openai" aria-pressed="false">
+            <div class="style-preview preview-openai" aria-hidden="true">
+              <div class="pv-beam"></div>
+              <div class="pv-side"><span></span><span></span><span></span></div>
+              <div class="pv-main">
+                <div class="pv-hero"><i></i><b></b></div>
+                <div class="pv-lyric"><span></span></div>
+                <div class="pv-bars"><i></i><b></b></div>
+              </div>
+            </div>
+            <div class="style-card-meta">
+              <div class="style-card-top"><strong>鼠尾草</strong><span class="style-en-tag">OpenAI · ChatGPT</span></div>
+              <p>米白底与黑色胶囊按钮，背景缓慢旋转的彩色光环，克制而高级。</p>
+            </div>
+          </button>
+
+          <button type="button" class="style-card spotlight-card tilt-card is-new-card" data-style-pick="airbnb" aria-pressed="false">
+            <div class="style-preview preview-airbnb" aria-hidden="true">
+              <div class="pv-beam"></div>
+              <div class="pv-side"><span></span><span></span><span></span></div>
+              <div class="pv-main">
+                <div class="pv-hero"><i></i><b></b></div>
+                <div class="pv-lyric"><span></span></div>
+                <div class="pv-bars"><i></i><b></b></div>
+              </div>
+            </div>
+            <div class="style-card-meta">
+              <div class="style-card-top"><strong>珊瑚暖居</strong><span class="style-en-tag">Airbnb · Home</span></div>
+              <p>珊瑚红渐变按钮随光标流动，胶囊搜索式统计条，大圆角卡片与柔和投影。</p>
+            </div>
+          </button>
+
+          <button type="button" class="style-card spotlight-card tilt-card is-new-card" data-style-pick="playstation" aria-pressed="false">
+            <div class="style-preview preview-playstation" aria-hidden="true">
+              <div class="pv-beam"></div>
+              <div class="pv-side"><span></span><span></span><span></span></div>
+              <div class="pv-main">
+                <div class="pv-hero"><i></i><b></b></div>
+                <div class="pv-lyric"><span></span></div>
+                <div class="pv-bars"><i></i><b></b></div>
+              </div>
+            </div>
+            <div class="style-card-meta">
+              <div class="style-card-top"><strong>蓝光殿堂</strong><span class="style-en-tag">PlayStation · PS5</span></div>
+              <p>PS5 主机界面：深蓝光晕、细体大标题，悬停白蓝双圈聚焦放大，几何粒子漂浮。</p>
             </div>
           </button>
         </div>

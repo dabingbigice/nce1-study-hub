@@ -100,7 +100,8 @@
     "import-dialog", "modal-audio-count", "modal-lrc-count", "modal-current-lesson-label",
     "rescan-folder-btn", "drop-zone", "folder-picker-input", "files-picker-input",
     "single-lesson-audio-input", "import-log", "coverage-grid", "clear-all-audio-btn",
-    "callout-import-btn"
+    "callout-import-btn",
+    "hero-lesson-badge", "hero-module-badge", "hero-audio-source-badge"
   ]);
   const $ = (id) => document.getElementById(id) || (REMOVED_IDS.has(id) ? NOOP_EL : null);
 
@@ -252,6 +253,7 @@
     // 本课剧场 Lesson Cinema
     cinemaEntry: $("cinema-entry"),
     cinemaEntryCover: $("cinema-entry-cover"),
+    cinemaEntryCoverB: $("cinema-entry-cover-b"),
     cinemaEntryMeta: $("cinema-entry-meta"),
     cinemaDialog: $("cinema-dialog"),
     cinemaStage: $("cinema-stage"),
@@ -390,6 +392,15 @@
     { id: "github", name: "星云深空" },
     { id: "figma", name: "多巴胺几何" },
     /* PRO 主题集（css/themes-pro.css · js/themes-pro.js） */
+    { id: "nvidia", name: "绿芯算力" },
+    { id: "spacex", name: "星舰黑幕" },
+    { id: "fluent", name: "云母微软" },
+    { id: "nothing", name: "透明点阵" },
+    { id: "rolex", name: "皇冠绿金" },
+    { id: "notion", name: "墨笔札记" },
+    { id: "openai", name: "鼠尾草" },
+    { id: "airbnb", name: "珊瑚暖居" },
+    { id: "playstation", name: "蓝光殿堂" },
     { id: "cyberpunk", name: "赛博朋克" },
     { id: "synthwave", name: "复古日落" },
     { id: "swiss", name: "瑞士商务" },
@@ -716,6 +727,9 @@
     updateAutoChainUI();
 
     state.currentUnitId = unitId;
+    state.activeLineIndex = 0;
+    state.lyricSeekGuardUntil = 0;
+    state.lyricSeekTargetIndex = -1;
     state.progress.lastUnitId = unitId;
     Storage.saveProgress(state.progress);
 
@@ -834,6 +848,8 @@
     if (autoFocusHeading) {
       dom.lessonTitleEn.focus();
     }
+    // 每次打开课文后定位到 LIVE STUDIO STAGE 台词区，方便直接观看台词
+    scheduleScrollToLyricStage();
     announce(`已切换到第 ${unit.odd} 课 ${unit.titleEn}`);
   }
 
@@ -949,6 +965,33 @@
         void el.offsetWidth;
         el.classList.add("is-fresh");
       }
+    }
+  }
+
+  // 每次打开/切换课文后，把主内容区定位到 LIVE STUDIO STAGE（台词区）顶部
+  function scrollToLyricStage() {
+    const stage = document.getElementById("lyric-stage");
+    const scroller = document.getElementById("main-content");
+    if (!stage || !scroller) return;
+    const top = stage.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - 10;
+    scroller.scrollTop = Math.max(0, top);
+  }
+
+  function scheduleScrollToLyricStage() {
+    // 冷启动时样式/字体可能稍晚生效：定位后若台词区未对齐，短间隔重试直到对齐或超时
+    let tries = 0;
+    const align = () => {
+      scrollToLyricStage();
+      const stage = document.getElementById("lyric-stage");
+      const scroller = document.getElementById("main-content");
+      if (!stage || !scroller) return;
+      const rel = stage.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+      tries++;
+      if (Math.abs(rel - 10) > 2 && tries < 12) setTimeout(align, 70);
+    };
+    requestAnimationFrame(align);
+    if (document.readyState !== "complete") {
+      window.addEventListener("load", () => requestAnimationFrame(align), { once: true });
     }
   }
 
@@ -3144,30 +3187,70 @@
     return entry.promise;
   }
 
+  const CINEMA_COVER_INTERVAL = 4200;
+  const cinemaCover = { timerId: 0 };
+
+  function stopCinemaCover() {
+    clearTimeout(cinemaCover.timerId);
+    cinemaCover.timerId = 0;
+    [dom.cinemaEntryCover, dom.cinemaEntryCoverB].forEach((img) => {
+      if (!img) return;
+      img.classList.remove("is-visible");
+      img.removeAttribute("src");
+    });
+  }
+
+  async function startCinemaCover(scenes, token, unitId) {
+    const layers = [dom.cinemaEntryCover, dom.cinemaEntryCoverB].filter(Boolean);
+    if (!layers.length || !scenes.length) return;
+    let front = layers[0];
+    const ok = await prepareCinemaFrame(front, scenes[0].url);
+    if (!ok || token !== cinemaEntryToken || state.currentUnitId !== unitId) return;
+    void front.offsetWidth;
+    front.classList.add("is-visible");
+    if (scenes.length < 2) return;
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    let index = 0;
+    const step = async () => {
+      if (token !== cinemaEntryToken || state.currentUnitId !== unitId) return;
+      if (!document.hidden && !cinema.open) {
+        index = (index + 1) % scenes.length;
+        const incoming = front === layers[0] ? layers[1] : layers[0];
+        const outgoing = front;
+        incoming.classList.remove("is-visible");
+        const loaded = await prepareCinemaFrame(incoming, scenes[index].url);
+        if (loaded && token === cinemaEntryToken && state.currentUnitId === unitId) {
+          void incoming.offsetWidth;
+          incoming.classList.add("is-visible");
+          front = incoming;
+          setTimeout(() => {
+            if (token === cinemaEntryToken && front !== outgoing) outgoing.classList.remove("is-visible");
+          }, 1350);
+        }
+      }
+      if (token === cinemaEntryToken) cinemaCover.timerId = setTimeout(step, CINEMA_COVER_INTERVAL);
+    };
+    cinemaCover.timerId = setTimeout(step, CINEMA_COVER_INTERVAL);
+  }
+
   async function refreshCinemaEntry(unit) {
     if (!dom.cinemaEntry) return;
     const token = ++cinemaEntryToken;
+    stopCinemaCover();
     dom.cinemaEntry.classList.remove("has-cover", "is-empty");
     dom.cinemaEntry.classList.add("is-loading");
     dom.cinemaEntryMeta.textContent = "正在检索本课分镜…";
     dom.cinemaEntry.setAttribute("aria-label", "本课剧场加载中");
-    dom.cinemaEntryCover.classList.remove("is-loaded");
-    dom.cinemaEntryCover.removeAttribute("src");
-    dom.cinemaEntryCover.alt = "";
 
     try {
       const scenes = await discoverCinemaScenes(unit);
       if (token !== cinemaEntryToken || state.currentUnitId !== unit.id) return;
       if (scenes.length) {
-        const cover = dom.cinemaEntryCover;
-        cover.onload = () => { if (token === cinemaEntryToken) cover.classList.add("is-loaded"); };
-        cover.onerror = () => { cover.classList.remove("is-loaded"); };
-        cover.alt = `${lessonLabel(unit)} 第一张课文插画`;
-        cover.src = scenes[0].url;
-        if (cover.complete && cover.naturalWidth) cover.classList.add("is-loaded");
         dom.cinemaEntry.classList.add("has-cover");
         dom.cinemaEntryMeta.textContent = `${scenes.length} 张电影分镜 · 全屏沉浸放映`;
         dom.cinemaEntry.setAttribute("aria-label", `播放本课剧场：${lessonLabel(unit)} ${unit.titleEn}，共 ${scenes.length} 张分镜`);
+        startCinemaCover(scenes, token, unit.id);
       } else {
         dom.cinemaEntry.classList.add("is-empty");
         dom.cinemaEntryMeta.textContent = "本课画面制作中 · 生成后将自动出现封面";
@@ -3187,8 +3270,10 @@
     const lines = getActiveScriptLines().filter((l) =>
       l && l.time !== null && !/^Lesson\s+\d+$/i.test(String(l.en || "").trim())
     );
-    return scenes.map((scene, i) => {
-      const line = lines[i] || null;
+    // 分镜按 scene 编号对齐台词（合并面板会缺号，不能按数组下标对齐）
+    return scenes.map((scene) => {
+      const idx = (Number(scene.s) || 0) - 1;
+      const line = idx >= 0 ? (lines[idx] || null) : null;
       return {
         url: scene.url,
         time: line ? Number(line.time) : null,

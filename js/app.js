@@ -968,30 +968,64 @@
     }
   }
 
-  // 每次打开/切换课文后，把主内容区定位到 LIVE STUDIO STAGE（台词区）顶部
-  function scrollToLyricStage() {
+  // 每次打开/切换课文后，把主内容区定位到「LIVE STUDIO STAGE 台词区底部贴齐视口底部」，
+  // 让标题、剧场封面、播放器和完整台词区尽量同屏呈现（顶部状态按钮不参与定位）
+  function lyricStageScrollTarget() {
     const stage = document.getElementById("lyric-stage");
     const scroller = document.getElementById("main-content");
-    if (!stage || !scroller) return;
-    const top = stage.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - 10;
-    scroller.scrollTop = Math.max(0, top);
+    if (!stage || !scroller) return null;
+    const scRect = scroller.getBoundingClientRect();
+    const stageRect = stage.getBoundingClientRect();
+    const maxScroll = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+    let target = scroller.scrollTop + (stageRect.bottom - scRect.bottom);
+    // 若只差几像素就会裁掉课文标题，优先保证标题完整露出（台词区底部仍贴近视口底部）
+    const title = document.getElementById("lesson-title-en");
+    if (title) {
+      const titleOffset = title.getBoundingClientRect().top - scRect.top + scroller.scrollTop;
+      const keepTitle = titleOffset - 4;
+      if (target > keepTitle && target - keepTitle <= 16) target = keepTitle;
+    }
+    return Math.max(0, Math.min(maxScroll, target));
+  }
+
+  function scrollToLyricStage() {
+    const scroller = document.getElementById("main-content");
+    const target = lyricStageScrollTarget();
+    if (!scroller || target === null) return;
+    scroller.scrollTop = target;
   }
 
   function scheduleScrollToLyricStage() {
-    // 冷启动时样式/字体可能稍晚生效：定位后若台词区未对齐，短间隔重试直到对齐或超时
-    let tries = 0;
-    const align = () => {
-      scrollToLyricStage();
-      const stage = document.getElementById("lyric-stage");
-      const scroller = document.getElementById("main-content");
-      if (!stage || !scroller) return;
-      const rel = stage.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
-      tries++;
-      if (Math.abs(rel - 10) > 2 && tries < 12) setTimeout(align, 70);
+    // 冷启动时样式/字体/封面可能稍晚生效导致布局高度变化：
+    // 在短时间内多次对齐（并等待 load 与 fonts.ready），用户一旦手动滚动/触摸/点击就立即停止
+    const scroller = document.getElementById("main-content");
+    if (!scroller) return;
+    let cancelled = false;
+    let timer = 0;
+    const cancel = () => {
+      cancelled = true;
+      clearTimeout(timer);
     };
-    requestAnimationFrame(align);
+    ["wheel", "touchstart", "pointerdown"].forEach((ev) => {
+      scroller.addEventListener(ev, cancel, { passive: true, once: true });
+    });
+    const offsets = [0, 60, 140, 280, 480, 760, 1100];
+    const run = (index) => {
+      if (cancelled) return;
+      scrollToLyricStage();
+      if (index + 1 < offsets.length) {
+        timer = setTimeout(() => run(index + 1), offsets[index + 1] - offsets[index]);
+      }
+    };
+    requestAnimationFrame(() => run(0));
+    const realign = () => {
+      if (!cancelled) scrollToLyricStage();
+    };
     if (document.readyState !== "complete") {
-      window.addEventListener("load", () => requestAnimationFrame(align), { once: true });
+      window.addEventListener("load", realign, { once: true });
+    }
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(realign).catch(() => {});
     }
   }
 

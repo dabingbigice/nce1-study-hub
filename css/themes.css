@@ -487,7 +487,7 @@ html, body {
 }
 
 .study-container {
-  gap: 14px;
+  gap: 12px;
 }
 
 .lesson-hero {
@@ -505,10 +505,10 @@ html, body {
   pointer-events: none;
 }
 
-/* Oversized architectural watermark lesson number — cleanly below status pill */
+/* Oversized architectural watermark lesson number — sits beside the title so it stays visible when the lyric stage is anchored to the viewport bottom */
 .hero-watermark {
   position: absolute;
-  top: 44px;
+  top: 76px;
   right: 26px;
   font-family: var(--font-display);
   font-size: clamp(4.4rem, 7.6vw, 6.8rem);

@@ -109,6 +109,8 @@
     liveAnnouncer: $("live-announcer"),
     sidebar: $("lesson-sidebar"),
     sidebarToggleBtn: $("sidebar-toggle-btn"),
+    sidebarCollapseBtn: $("sidebar-collapse-btn"),
+    sidebarCollapseLabel: $("sidebar-collapse-label"),
     sidebarBackdrop: $("sidebar-backdrop"),
     lessonSearch: $("lesson-search"),
     lessonTree: $("lesson-tree"),
@@ -249,6 +251,11 @@
 
     openShortcutsBtn: $("open-shortcuts-btn"),
     shortcutsDialog: $("shortcuts-dialog"),
+
+    // 全页背景幻灯片（复用课文分镜）
+    lessonSceneBackdrop: $("lesson-scene-backdrop"),
+    lessonSceneFrameA: $("lesson-scene-frame-a"),
+    lessonSceneFrameB: $("lesson-scene-frame-b"),
 
     // 本课剧场 Lesson Cinema
     cinemaEntry: $("cinema-entry"),
@@ -2581,6 +2588,36 @@
     dom.sidebarToggleBtn.setAttribute("aria-expanded", "false");
   }
 
+  /* 桌面端侧边栏折叠：收起后课文主区铺满整页 */
+  function setSidebarCollapsed(collapsed, remember = true) {
+    document.documentElement.classList.toggle("sidebar-collapsed", collapsed);
+    if (dom.sidebarCollapseBtn) {
+      dom.sidebarCollapseBtn.setAttribute("aria-pressed", String(collapsed));
+      dom.sidebarCollapseBtn.setAttribute("aria-label", collapsed ? "展开课程目录" : "收起课程目录");
+      dom.sidebarCollapseBtn.title = collapsed ? "展开课程目录，显示侧栏" : "收起课程目录，只看课文内容";
+    }
+    if (dom.sidebarCollapseLabel) {
+      dom.sidebarCollapseLabel.textContent = collapsed ? "展开目录" : "收起目录";
+    }
+    if (remember) {
+      try { localStorage.setItem("nce-sidebar-collapsed", collapsed ? "1" : "0"); } catch (e) { /* ignore */ }
+    }
+    // 布局变化后重新对齐台词区定位
+    requestAnimationFrame(() => {
+      if (typeof scheduleScrollToLyricStage === "function") scheduleScrollToLyricStage();
+    });
+  }
+
+  function toggleSidebarCollapsed() {
+    setSidebarCollapsed(!document.documentElement.classList.contains("sidebar-collapsed"));
+  }
+
+  function restoreSidebarCollapsed() {
+    let saved = "0";
+    try { saved = localStorage.getItem("nce-sidebar-collapsed") || "0"; } catch (e) { /* ignore */ }
+    setSidebarCollapsed(saved === "1", false);
+  }
+
   /* ------------------------------------------------------------------------
      进度光轨百分比同步 & 光标追光 / 3D 微倾物理交互
      ------------------------------------------------------------------------ */
@@ -2682,6 +2719,7 @@
       else openMobileSidebar();
     });
     dom.sidebarBackdrop.addEventListener("click", closeMobileSidebar);
+    if (dom.sidebarCollapseBtn) dom.sidebarCollapseBtn.addEventListener("click", toggleSidebarCollapsed);
 
     // 搜索与筛选
     dom.lessonSearch.addEventListener("input", (e) => {
@@ -3221,6 +3259,70 @@
     return entry.promise;
   }
 
+  /* ------------------------------------------------------------------------
+     全页背景幻灯片：复用课文分镜，柔和交叉淡入铺满整个页面（像电影一样切换）
+     ------------------------------------------------------------------------ */
+  const LESSON_SCENE_INTERVAL = 5600;
+  const lessonScene = { token: 0, timerId: 0, front: null };
+
+  function stopLessonSceneBackdrop() {
+    lessonScene.token++;
+    clearTimeout(lessonScene.timerId);
+    lessonScene.timerId = 0;
+    [dom.lessonSceneFrameA, dom.lessonSceneFrameB].forEach((img) => {
+      if (!img) return;
+      img.classList.remove("is-visible");
+      img.removeAttribute("src");
+    });
+    if (dom.lessonSceneBackdrop) dom.lessonSceneBackdrop.classList.remove("is-active");
+    document.documentElement.classList.remove("has-lesson-scene");
+    lessonScene.front = null;
+  }
+
+  async function startLessonSceneBackdrop(scenes, unitId) {
+    const layers = [dom.lessonSceneFrameA, dom.lessonSceneFrameB].filter(Boolean);
+    if (!dom.lessonSceneBackdrop || !layers.length || !scenes.length) return;
+    const token = ++lessonScene.token;
+    clearTimeout(lessonScene.timerId);
+    lessonScene.timerId = 0;
+
+    let front = layers[0];
+    const ok = await prepareCinemaFrame(front, scenes[0].url);
+    if (!ok || token !== lessonScene.token || state.currentUnitId !== unitId) return;
+    void front.offsetWidth;
+    front.classList.add("is-visible");
+    lessonScene.front = front;
+    dom.lessonSceneBackdrop.classList.add("is-active");
+    document.documentElement.classList.add("has-lesson-scene");
+
+    if (scenes.length < 2) return;
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    let index = 0;
+    const step = async () => {
+      if (token !== lessonScene.token || state.currentUnitId !== unitId) return;
+      // 打开剧场时暂停背景切换，避免两层动画叠加
+      if (!document.hidden && !cinema.open) {
+        index = (index + 1) % scenes.length;
+        const incoming = front === layers[0] ? layers[1] : layers[0];
+        const outgoing = front;
+        incoming.classList.remove("is-visible");
+        const loaded = await prepareCinemaFrame(incoming, scenes[index].url);
+        if (loaded && token === lessonScene.token && state.currentUnitId === unitId) {
+          void incoming.offsetWidth;
+          incoming.classList.add("is-visible");
+          front = incoming;
+          lessonScene.front = front;
+          setTimeout(() => {
+            if (token === lessonScene.token && front !== outgoing) outgoing.classList.remove("is-visible");
+          }, 1700);
+        }
+      }
+      if (token === lessonScene.token) lessonScene.timerId = setTimeout(step, LESSON_SCENE_INTERVAL);
+    };
+    lessonScene.timerId = setTimeout(step, LESSON_SCENE_INTERVAL);
+  }
+
   const CINEMA_COVER_INTERVAL = 4200;
   const cinemaCover = { timerId: 0 };
 
@@ -3272,6 +3374,7 @@
     if (!dom.cinemaEntry) return;
     const token = ++cinemaEntryToken;
     stopCinemaCover();
+    stopLessonSceneBackdrop();
     dom.cinemaEntry.classList.remove("has-cover", "is-empty");
     dom.cinemaEntry.classList.add("is-loading");
     dom.cinemaEntryMeta.textContent = "正在检索本课分镜…";
@@ -3285,6 +3388,7 @@
         dom.cinemaEntryMeta.textContent = `${scenes.length} 张电影分镜 · 全屏沉浸放映`;
         dom.cinemaEntry.setAttribute("aria-label", `播放本课剧场：${lessonLabel(unit)} ${unit.titleEn}，共 ${scenes.length} 张分镜`);
         startCinemaCover(scenes, token, unit.id);
+        startLessonSceneBackdrop(scenes, unit.id);
       } else {
         dom.cinemaEntry.classList.add("is-empty");
         dom.cinemaEntryMeta.textContent = "本课画面制作中 · 生成后将自动出现封面";
@@ -3680,6 +3784,7 @@
     applyVisualStyle(getSavedVisualStyle(), false, true);
     syncThemeRadios();
     closeMobileSidebar();
+    restoreSidebarCollapsed();
     setupDialogFallbacks();
     setupTabs();
     setupInteractiveLighting();

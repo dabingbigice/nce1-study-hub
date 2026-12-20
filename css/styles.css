@@ -1567,6 +1567,300 @@ progress {
 }
 
 /* ==========================================================================
+   Translation Practice Panel (中英笔译 · 全文翻译)
+   上方中文全文连续展示，下方一个连续英文输入框，逐句检查
+   ========================================================================== */
+#panel-translation .panel-title { font-size: 1.25rem; }
+
+.translation-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.translation-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* 进度：紧凑计数，标题右侧 */
+.translation-progress {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.translation-progress.is-done {
+  border-color: color-mix(in oklab, var(--success) 45%, transparent);
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+#panel-translation .score-banner {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 14px;
+  margin-bottom: 14px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.86rem;
+}
+#panel-translation .score-banner[hidden] { display: none; }
+#panel-translation .score-banner.is-empty {
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+
+/* —— 中文全文：连续段落 —— */
+.translation-source {
+  --tr-ink: #0d0f12;
+  margin-bottom: 18px;
+  font-size: 1.22rem;
+  font-weight: 700;
+  line-height: 2;
+  color: var(--tr-ink);
+  letter-spacing: 0.01em;
+  max-width: 980px;
+}
+.translation-seg {
+  /* 句与句之间自然衔接，不换行 */
+  display: inline;
+}
+.translation-seg-num {
+  margin-left: 3px;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: color-mix(in oklab, var(--accent) 82%, transparent);
+  vertical-align: super;
+  line-height: 0;
+}
+
+/* —— 英文全文输入：全透明大输入框，只有一条底线 —— */
+.translation-textarea {
+  display: block;
+  width: 100%;
+  min-height: 120px;
+  padding: 6px 2px;
+  border: 0;
+  border-bottom: 1.5px solid color-mix(in oklab, var(--text-primary) 16%, transparent);
+  border-radius: 0;
+  background: transparent;
+  color: var(--tr-ink, #0d0f12);
+  caret-color: var(--accent);
+  font-family: var(--font-serif);
+  font-size: 1.08rem;
+  font-weight: 700;
+  line-height: 1.7;
+  resize: vertical;
+  cursor: text;
+  max-width: 980px;
+  transition: border-color 0.16s ease;
+}
+.translation-textarea::placeholder { color: color-mix(in oklab, var(--text-primary) 32%, transparent); font-weight: 500; }
+.translation-textarea:hover { border-bottom-color: color-mix(in oklab, var(--accent) 50%, transparent); }
+.translation-textarea:focus {
+  outline: none;
+  border-bottom-color: var(--accent);
+}
+
+/* —— 逐句批改结果 —— */
+.translation-list {
+  list-style: none;
+  margin: 18px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 980px;
+}
+
+.translation-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  padding: 8px 4px;
+  border-radius: var(--radius-sm);
+  background: transparent;
+}
+
+.translation-num {
+  min-width: 22px;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: color-mix(in oklab, var(--text-primary) 42%, transparent);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.translation-row.is-correct .translation-num { color: var(--success); }
+.translation-row.is-wrong .translation-num { color: var(--danger); }
+
+.translation-body {
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.fb-tag {
+  flex: none;
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  color: #fff;
+}
+.translation-row.is-correct .fb-tag { background: var(--success); }
+.translation-row.is-wrong .fb-tag { background: var(--danger); }
+.fb-answer {
+  color: var(--tr-ink, #0d0f12);
+  font-family: var(--font-serif);
+  font-size: 0.98rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+@media (max-width: 640px) {
+  .translation-source { font-size: 1.1rem; }
+  .translation-textarea { font-size: 1rem; }
+}
+
+/* —— 翻译错误复盘（持久化，最多 5 版） —— */
+.translation-history {
+  margin-top: 26px;
+  padding-top: 18px;
+  border-top: 1px dashed color-mix(in oklab, var(--border-color) 70%, transparent);
+  max-width: 980px;
+}
+.translation-history[hidden] { display: none; }
+
+.translation-history-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.translation-history-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--tr-ink, #0d0f12);
+}
+
+.translation-history-count {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.translation-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.translation-history-item {
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in oklab, var(--bg-page) 55%, transparent);
+  border: 1px solid color-mix(in oklab, var(--border-color) 70%, transparent);
+}
+
+.translation-history-item-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.translation-history-time {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.translation-history-meta {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.translation-history-errors {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.translation-history-error {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: color-mix(in oklab, var(--bg-surface) 60%, transparent);
+}
+
+.translation-history-error .the-cn {
+  font-weight: 700;
+  color: var(--tr-ink, #0d0f12);
+}
+
+.translation-history-error .the-badge {
+  flex: none;
+  display: inline-block;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #fff;
+}
+.the-badge.is-grammar { background: var(--danger); }
+.the-badge.is-wording { background: var(--amber); }
+
+.translation-history-error .the-user {
+  color: var(--danger);
+  font-family: var(--font-serif);
+  font-weight: 600;
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in oklab, var(--danger) 45%, transparent);
+}
+
+.translation-history-error .the-arrow {
+  color: var(--text-muted);
+}
+
+.translation-history-error .the-ref {
+  color: var(--success);
+  font-family: var(--font-serif);
+  font-weight: 700;
+}
+
+/* ==========================================================================
    Grammar & Vocabulary Panel
    ========================================================================== */
 .grammar-section {

@@ -391,6 +391,7 @@
               <button type="button" role="tab" id="tab-dictation" aria-selected="false" tabindex="-1">听写填空</button>
               <button type="button" role="tab" id="tab-grammar-notes" aria-selected="false" tabindex="-1">语法笔记</button>
               <button type="button" role="tab" id="tab-original-text" aria-selected="false" tabindex="-1">课文原文</button>
+              <button type="button" role="tab" id="tab-translation" aria-selected="false" tabindex="-1">中英笔译</button>
             </div>
           </div>
 
@@ -485,6 +486,35 @@
                 </div>
 
                 <ol id="original-text-list" class="original-text-list"></ol>
+              </div>
+            </div>
+
+            <!-- Panel 5: Chinese-English Translation Practice -->
+            <div role="tabpanel" id="panel-translation" aria-labelledby="tab-translation" hidden="until-found">
+              <div class="panel-surface card">
+                <div class="panel-toolbar">
+                  <div class="translation-head">
+                    <h2 class="panel-title">中英笔译</h2>
+                    <span class="translation-progress" id="translation-progress" aria-live="polite"></span>
+                  </div>
+                  <div class="translation-actions">
+                    <button type="button" id="translation-check-btn" class="btn btn-primary btn-sm">批改答案</button>
+                    <button type="button" id="translation-reveal-btn" class="btn btn-soft btn-sm">显示答案</button>
+                    <button type="button" id="translation-reset-btn" class="btn btn-ghost-sm">清空重做</button>
+                  </div>
+                </div>
+                <div id="translation-score-banner" class="score-banner" hidden></div>
+                <div class="translation-source" id="translation-source" lang="zh-CN"></div>
+                <textarea id="translation-input" class="translation-textarea" lang="en" spellcheck="false" autocomplete="off" aria-label="全文英文翻译"></textarea>
+                <ol id="translation-list" class="translation-list"></ol>
+
+                <section class="translation-history" id="translation-history" hidden aria-label="历次翻译错误记录">
+                  <div class="translation-history-head">
+                    <h3 class="translation-history-title">翻译错误复盘</h3>
+                    <span class="translation-history-count" id="translation-history-count"></span>
+                  </div>
+                  <div class="translation-history-list" id="translation-history-list"></div>
+                </section>
               </div>
             </div>
 

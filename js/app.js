@@ -73,6 +73,7 @@
     // 中英笔译数据（全文模式：一句中文一段，整篇英文连续输入）
     translationItems: [],
     translationHistoryOpen: false,
+    translationHistoryPage: 0,
 
     // 自动保存笔记定时器
     notesSaveTimer: null
@@ -213,6 +214,7 @@
     translationHistory: $("translation-history"),
     translationHistoryCount: $("translation-history-count"),
     translationHistoryList: $("translation-history-list"),
+    translationHistoryPager: $("translation-history-pager"),
     lessonGrammarNote: $("lesson-grammar-note"),
     originalTextList: $("original-text-list"),
     originalTitle: $("original-title"),
@@ -1929,45 +1931,116 @@
   function renderTranslationHistory() {
     if (!dom.translationHistory) return;
     const list = loadTranslationErrors();
-    if (dom.translationHistoryCount) {
-      dom.translationHistoryCount.textContent = `${list.length} / 5 版`;
-    }
-    const frag = document.createDocumentFragment();
+
+    // —— 按句子聚合：统计每句错误次数，保留最近一次的错误详情 ——
+    const statMap = new Map();
     list.forEach((ver) => {
-      const card = document.createElement("div");
-      card.className = "translation-history-item";
+      (ver.errors || []).forEach((e) => {
+        const key = String(e.cn || "").trim();
+        if (!key) return;
+        const rec = statMap.get(key) || { cn: key, count: 0, user: e.user, answer: e.answer, type: e.type };
+        rec.count += 1;
+        // 保留最近一次（list 本身按时间倒序，先遇到的即最新）的用户译文与类型
+        if (!rec.seen) {
+          rec.user = e.user;
+          rec.answer = e.answer;
+          rec.type = e.type;
+          rec.seen = true;
+        }
+        statMap.set(key, rec);
+      });
+    });
+
+    // —— 按错误次数倒序 ——
+    const stats = Array.from(statMap.values()).sort((a, b) => b.count - a.count);
+
+    if (dom.translationHistoryCount) {
+      dom.translationHistoryCount.textContent = `共 ${stats.length} 句易错`;
+    }
+
+    // —— 分页：每页 5 句 ——
+    const PER_PAGE = 5;
+    const totalPages = Math.max(1, Math.ceil(stats.length / PER_PAGE));
+    if (state.translationHistoryPage >= totalPages) state.translationHistoryPage = totalPages - 1;
+    const start = state.translationHistoryPage * PER_PAGE;
+    const pageStats = stats.slice(start, start + PER_PAGE);
+
+    const frag = document.createDocumentFragment();
+    pageStats.forEach((s) => {
+      const li = document.createElement("div");
+      li.className = "translation-history-item";
 
       const head = document.createElement("div");
       head.className = "translation-history-item-head";
-      const when = new Date(ver.ts);
-      const timeStr = `${when.getMonth() + 1}/${when.getDate()} ${String(when.getHours()).padStart(2, "0")}:${String(when.getMinutes()).padStart(2, "0")}`;
       head.innerHTML =
-        `<span class="translation-history-time">${timeStr}</span>` +
-        `<span class="translation-history-meta">错 ${ver.wrong} 句 / 共 ${ver.total} 句</span>`;
+        `<span class="translation-history-cn">${escapeHtml(s.cn)}</span>` +
+        `<span class="translation-history-wrong">错 ${s.count} 次</span>`;
 
-      const body = document.createElement("ul");
+      const body = document.createElement("div");
       body.className = "translation-history-errors";
-      ver.errors.forEach((e) => {
-        const li = document.createElement("li");
-        li.className = "translation-history-error";
-        const isGrammar = e.type === "grammar";
-        li.innerHTML =
-          `<span class="the-cn">${escapeHtml(e.cn)}</span>` +
-          `<span class="the-badge ${isGrammar ? "is-grammar" : "is-wording"}">${isGrammar ? "语法" : "用词"}</span>` +
-          `<span class="the-user" lang="en">${escapeHtml(e.user)}</span>` +
-          `<span class="the-arrow">→</span>` +
-          `<span class="the-ref" lang="en">${escapeHtml(e.answer)}</span>`;
-        body.appendChild(li);
-      });
+      const isGrammar = s.type === "grammar";
+      body.innerHTML =
+        `<span class="the-badge ${isGrammar ? "is-grammar" : "is-wording"}">${isGrammar ? "语法" : "用词"}</span>` +
+        `<span class="the-user" lang="en">${escapeHtml(s.user)}</span>` +
+        `<span class="the-arrow">→</span>` +
+        `<span class="the-ref" lang="en">${escapeHtml(s.answer)}</span>`;
 
-      card.appendChild(head);
-      card.appendChild(body);
-      frag.appendChild(card);
+      li.appendChild(head);
+      li.appendChild(body);
+      frag.appendChild(li);
     });
     dom.translationHistoryList.innerHTML = "";
     dom.translationHistoryList.appendChild(frag);
+
+    renderTranslationHistoryPager(totalPages);
     // 默认收起，不随渲染自动展开
     syncTranslationHistoryToggle();
+  }
+
+  function renderTranslationHistoryPager(totalPages) {
+    if (!dom.translationHistoryPager) return;
+    if (totalPages <= 1) {
+      dom.translationHistoryPager.innerHTML = "";
+      dom.translationHistoryPager.hidden = true;
+      return;
+    }
+    dom.translationHistoryPager.hidden = false;
+    const cur = state.translationHistoryPage;
+    const frag = document.createDocumentFragment();
+
+    const prev = document.createElement("button");
+    prev.type = "button";
+    prev.className = "history-page-btn";
+    prev.textContent = "上一页";
+    prev.disabled = cur <= 0;
+    prev.addEventListener("click", () => {
+      if (state.translationHistoryPage > 0) {
+        state.translationHistoryPage -= 1;
+        renderTranslationHistory();
+      }
+    });
+    frag.appendChild(prev);
+
+    const info = document.createElement("span");
+    info.className = "history-page-info";
+    info.textContent = `${cur + 1} / ${totalPages}`;
+    frag.appendChild(info);
+
+    const next = document.createElement("button");
+    next.type = "button";
+    next.className = "history-page-btn";
+    next.textContent = "下一页";
+    next.disabled = cur >= totalPages - 1;
+    next.addEventListener("click", () => {
+      if (state.translationHistoryPage < totalPages - 1) {
+        state.translationHistoryPage += 1;
+        renderTranslationHistory();
+      }
+    });
+    frag.appendChild(next);
+
+    dom.translationHistoryPager.innerHTML = "";
+    dom.translationHistoryPager.appendChild(frag);
   }
 
   function syncTranslationHistoryToggle() {
@@ -1993,6 +2066,7 @@
     );
     state.translationItems = [];
     state.translationHistoryOpen = false;
+    state.translationHistoryPage = 0;
     dom.translationSource.innerHTML = "";
     dom.translationList.innerHTML = "";
     if (dom.translationScoreBanner) dom.translationScoreBanner.hidden = true;

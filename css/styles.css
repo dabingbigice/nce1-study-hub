@@ -1798,16 +1798,25 @@ progress {
   margin-bottom: 8px;
 }
 
-.translation-history-time {
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
+/* 句子中文（醒目黑色） */
+.translation-history-cn {
+  font-size: 1rem;
   font-weight: 700;
-  color: var(--accent);
+  line-height: 1.5;
+  color: var(--tr-ink, #0d0f12);
 }
 
-.translation-history-meta {
-  font-size: 0.78rem;
-  color: var(--text-muted);
+/* 错误次数徽章 */
+.translation-history-wrong {
+  flex: none;
+  display: inline-block;
+  padding: 1px 9px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: #fff;
+  background: var(--danger);
 }
 
 .translation-history-errors {
@@ -1815,28 +1824,14 @@ progress {
   margin: 0;
   padding: 0;
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.translation-history-error {
-  display: flex;
   align-items: baseline;
   flex-wrap: wrap;
   gap: 6px 10px;
   font-size: 0.92rem;
   line-height: 1.55;
-  padding: 8px 10px;
-  border-radius: 6px;
-  background: color-mix(in oklab, var(--bg-surface) 60%, transparent);
 }
 
-.translation-history-error .the-cn {
-  font-weight: 700;
-  color: var(--tr-ink, #0d0f12);
-}
-
-.translation-history-error .the-badge {
+.translation-history-errors .the-badge {
   flex: none;
   display: inline-block;
   padding: 0 7px;
@@ -1849,7 +1844,7 @@ progress {
 .the-badge.is-grammar { background: var(--danger); }
 .the-badge.is-wording { background: var(--amber); }
 
-.translation-history-error .the-user {
+.translation-history-errors .the-user {
   color: var(--danger);
   font-family: var(--font-serif);
   font-weight: 600;
@@ -1857,14 +1852,53 @@ progress {
   text-decoration-color: color-mix(in oklab, var(--danger) 45%, transparent);
 }
 
-.translation-history-error .the-arrow {
+.translation-history-errors .the-arrow {
   color: var(--text-muted);
 }
 
-.translation-history-error .the-ref {
+.translation-history-errors .the-ref {
   color: var(--success);
   font-family: var(--font-serif);
   font-weight: 700;
+}
+
+/* —— 分页控件 —— */
+.translation-history-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 14px;
+}
+.translation-history-pager[hidden] { display: none; }
+
+.history-page-btn {
+  min-block-size: 30px;
+  padding: 3px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+.history-page-btn:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.history-page-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.history-page-info {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 /* ==========================================================================

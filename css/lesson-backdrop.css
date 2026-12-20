@@ -3,6 +3,11 @@
    原画模式：图片不加滤镜、不加遮罩、面板不模糊，尽量原样显示。
    ========================================================================== */
 
+/* 背景图不透明度：所有主题统一使用此值（唯一来源，改一处即可全局生效） */
+:root {
+  --lesson-scene-opacity: 0.75;
+}
+
 .lesson-scene-backdrop {
   position: fixed;
   inset: 0;
@@ -33,8 +38,8 @@
   backface-visibility: hidden;
 }
 .lesson-scene-frame.is-visible {
-  /* 从 1 降到 0.75：让页面底色透出，弱化环境光对文字的干扰 */
-  opacity: 0.75;
+  /* 让页面底色透出，弱化环境光对文字的干扰；数值由 --lesson-scene-opacity 统一控制 */
+  opacity: var(--lesson-scene-opacity, 0.75);
   transform: none;
 }
 

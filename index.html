@@ -161,6 +161,14 @@
           <i class="qdot qdot-playstation" aria-hidden="true"></i><span>蓝光殿堂</span>
         </button>
       </div>
+      <div class="bg-opacity-control" role="group" aria-label="调节课文背景图片深浅" title="拖动调节课文背景图片的深浅：越往左越淡、文字越清晰">
+        <svg class="bg-opacity-icon" aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/>
+        </svg>
+        <input type="range" id="bg-opacity-slider" class="bg-opacity-slider" min="0.2" max="1" step="0.05" value="0.75" aria-label="背景图片不透明度">
+        <span class="bg-opacity-value" id="bg-opacity-value">75%</span>
+      </div>
       <button type="button" id="open-style-btn" class="style-trigger-btn theme-switch-cta" aria-label="切换主题，打开完整主题工坊" title="点击切换主题，查看全部风格（快捷键 T 快速轮换）">
         <span class="style-trigger-swatch" id="style-trigger-swatch" aria-hidden="true"></span>
         <span class="style-trigger-label" id="style-trigger-label">切换主题</span>

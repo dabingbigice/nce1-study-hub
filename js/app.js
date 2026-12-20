@@ -115,6 +115,8 @@
     sidebar: $("lesson-sidebar"),
     sidebarToggleBtn: $("sidebar-toggle-btn"),
     sidebarCollapseBtn: $("sidebar-collapse-btn"),
+    bgOpacitySlider: $("bg-opacity-slider"),
+    bgOpacityValue: $("bg-opacity-value"),
     sidebarCollapseLabel: $("sidebar-collapse-label"),
     sidebarBackdrop: $("sidebar-backdrop"),
     lessonSearch: $("lesson-search"),
@@ -3681,6 +3683,41 @@
   }
 
   /* ------------------------------------------------------------------------
+     背景深浅调节：用户滑块驱动 --lesson-scene-opacity，所有主题共用同一值
+     ------------------------------------------------------------------------ */
+  const BG_OPACITY_KEY = "nce-bg-opacity";
+  const BG_OPACITY_DEFAULT = 0.75;
+
+  function loadBgOpacity() {
+    try {
+      const raw = localStorage.getItem(BG_OPACITY_KEY);
+      if (raw === null || raw === "") return BG_OPACITY_DEFAULT;
+      const v = Number(raw);
+      return Number.isFinite(v) ? Math.min(1, Math.max(0.2, v)) : BG_OPACITY_DEFAULT;
+    } catch (e) {
+      return BG_OPACITY_DEFAULT;
+    }
+  }
+
+  function applyBgOpacity(v, persist = false) {
+    const value = Math.min(1, Math.max(0.2, Number(v) || BG_OPACITY_DEFAULT));
+    document.documentElement.style.setProperty("--lesson-scene-opacity", String(value));
+    if (dom.bgOpacitySlider) dom.bgOpacitySlider.value = String(value);
+    if (dom.bgOpacityValue) dom.bgOpacityValue.textContent = Math.round(value * 100) + "%";
+    if (persist) {
+      try { localStorage.setItem(BG_OPACITY_KEY, String(value)); } catch (e) {}
+    }
+  }
+
+  function setupBgOpacityControl() {
+    applyBgOpacity(loadBgOpacity(), false);
+    if (!dom.bgOpacitySlider) return;
+    dom.bgOpacitySlider.addEventListener("input", (e) => {
+      applyBgOpacity(e.target.value, true);
+    });
+  }
+
+  /* ------------------------------------------------------------------------
      全页背景幻灯片：复用课文分镜，柔和交叉淡入铺满整个页面（像电影一样切换）
      ------------------------------------------------------------------------ */
   const LESSON_SCENE_INTERVAL = 60000;
@@ -4235,6 +4272,7 @@
   async function init() {
     applyBookChrome();
     applyVisualStyle(getSavedVisualStyle(), false, true);
+    setupBgOpacityControl();
     syncThemeRadios();
     closeMobileSidebar();
     restoreSidebarCollapsed();

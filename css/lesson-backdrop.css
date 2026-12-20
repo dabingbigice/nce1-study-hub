@@ -24,7 +24,7 @@
   object-fit: cover;
   object-position: center;
   opacity: 0;
-  /* 原画：不缩放、不加任何滤镜，画面保持原样 */
+  /* 原画：不缩放、不加滤镜；轻微降低不透明度以弱化背景、保证文字可读 */
   filter: none;
   transform: none;
   will-change: opacity;
@@ -33,7 +33,8 @@
   backface-visibility: hidden;
 }
 .lesson-scene-frame.is-visible {
-  opacity: 1;
+  /* 从 1 降到 0.75：让页面底色透出，弱化环境光对文字的干扰 */
+  opacity: 0.75;
   transform: none;
 }
 

@@ -3796,3 +3796,47 @@ code {
 .original-para-cn {
   font-weight: 600;
 }
+
+/* ==========================================================================
+   语法笔记 + 听写填空：背景透明、字体黑色醒目
+   去掉白底卡片融入原画背景，正文文字一律近黑（深色主题自动转浅色）
+   ========================================================================== */
+/* —— 卡片背景透明 —— */
+.dictation-row,
+.grammar-note-block,
+.note-formula-item,
+.note-point-item,
+.note-example-item,
+.note-pitfall-card,
+.note-table-wrap {
+  background: transparent;
+}
+.note-hero-block,
+.note-pitfall-block,
+.note-summary {
+  background: transparent;
+}
+
+/* —— 正文文字黑色醒目 —— */
+.dictation-text,
+.grammar-note-block h3,
+.grammar-note-block p,
+.note-block-hint,
+.note-hero-block .note-headline,
+.note-hero-block .note-oneliner,
+.note-formula-expr,
+.note-formula-sub,
+.note-point-body h4,
+.note-point-body p,
+.note-example-en,
+.note-example-cn,
+.note-pattern-list li span:first-child,
+.note-pattern-list li span:last-child {
+  color: light-dark(#0b0d10, #ece9e2);
+}
+
+/* 听写填空：填空输入框透明底 + 黑色字 */
+.cloze-input {
+  background: transparent;
+  color: light-dark(#0b0d10, #ece9e2);
+}

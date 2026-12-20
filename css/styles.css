@@ -3772,3 +3772,27 @@ code {
 @media (prefers-reduced-motion: reduce) {
   .orig-popover { animation: none; }
 }
+
+/* ==========================================================================
+   中文译文统一黑色醒目（原画背景下提高对比度）
+   「纯中文」显示模式与各处中文译文一律用近黑，深色主题自动转浅色
+   ========================================================================== */
+.line-cn,
+.dictation-cn,
+.pattern-cn,
+.vocab-cn,
+.note-example-cn,
+.grammar-example-cn,
+.hero-title-cn,
+.original-para-cn,
+.review-lesson-cn,
+.orig-popover-cn,
+.nav-cn {
+  color: light-dark(#0b0d10, #ece9e2);
+}
+
+/* 纯中文模式里中文是主体文字，加粗更醒目 */
+.line-cn,
+.original-para-cn {
+  font-weight: 600;
+}

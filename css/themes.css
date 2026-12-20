@@ -642,7 +642,7 @@ html, body {
 
 .grammar-example-cn {
   font-size: 0.86rem;
-  color: var(--text-secondary);
+  color: light-dark(#0b0d10, #ece9e2);
 }
 
 /* --------------------------------------------------------------------------

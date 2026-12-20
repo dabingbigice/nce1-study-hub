@@ -252,6 +252,9 @@
     openShortcutsBtn: $("open-shortcuts-btn"),
     shortcutsDialog: $("shortcuts-dialog"),
 
+    // 沉浸模式开关
+    immersiveSwitch: $("immersive-switch"),
+
     // 全页背景幻灯片（复用课文分镜）
     lessonSceneBackdrop: $("lesson-scene-backdrop"),
     lessonSceneFrameA: $("lesson-scene-frame-a"),
@@ -2618,6 +2621,34 @@
     setSidebarCollapsed(saved === "1", false);
   }
 
+  /* 沉浸模式：默认开启，隐藏顶栏与侧栏，课文铺满整页 */
+  function setImmersive(on, remember = true) {
+    document.documentElement.classList.toggle("immersive-mode", on);
+    if (dom.immersiveSwitch) {
+      dom.immersiveSwitch.setAttribute("aria-pressed", String(on));
+      dom.immersiveSwitch.setAttribute("aria-label", on ? "退出沉浸模式，显示顶栏和课程目录" : "进入沉浸模式，隐藏顶栏和课程目录");
+      dom.immersiveSwitch.title = on ? "退出沉浸模式，显示顶栏和课程目录" : "进入沉浸模式，屏蔽干扰，专注课文";
+    }
+    if (remember) {
+      try { localStorage.setItem("nce-immersive-mode", on ? "1" : "0"); } catch (e) { /* ignore */ }
+    }
+    // 布局变化后重新对齐台词区定位
+    requestAnimationFrame(() => {
+      if (typeof scheduleScrollToLyricStage === "function") scheduleScrollToLyricStage();
+    });
+  }
+
+  function toggleImmersive() {
+    setImmersive(!document.documentElement.classList.contains("immersive-mode"));
+  }
+
+  function restoreImmersive() {
+    // 默认开启：未保存过偏好时进入沉浸模式
+    let saved = "1";
+    try { saved = localStorage.getItem("nce-immersive-mode") ?? "1"; } catch (e) { /* ignore */ }
+    setImmersive(saved === "1", false);
+  }
+
   /* ------------------------------------------------------------------------
      进度光轨百分比同步 & 光标追光 / 3D 微倾物理交互
      ------------------------------------------------------------------------ */
@@ -2720,6 +2751,7 @@
     });
     dom.sidebarBackdrop.addEventListener("click", closeMobileSidebar);
     if (dom.sidebarCollapseBtn) dom.sidebarCollapseBtn.addEventListener("click", toggleSidebarCollapsed);
+    if (dom.immersiveSwitch) dom.immersiveSwitch.addEventListener("click", toggleImmersive);
 
     // 搜索与筛选
     dom.lessonSearch.addEventListener("input", (e) => {
@@ -3785,6 +3817,7 @@
     syncThemeRadios();
     closeMobileSidebar();
     restoreSidebarCollapsed();
+    restoreImmersive();
     setupDialogFallbacks();
     setupTabs();
     setupInteractiveLighting();

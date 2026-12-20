@@ -1585,6 +1585,13 @@ progress {
   flex-wrap: wrap;
 }
 
+/* 错误复盘开关：激活时与主题强调色一致 */
+#translation-history-toggle.is-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+}
+
 /* 进度：紧凑计数，标题右侧 */
 .translation-progress {
   display: inline-flex;

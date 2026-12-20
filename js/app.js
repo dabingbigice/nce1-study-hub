@@ -72,6 +72,7 @@
 
     // 中英笔译数据（全文模式：一句中文一段，整篇英文连续输入）
     translationItems: [],
+    translationHistoryOpen: false,
 
     // 自动保存笔记定时器
     notesSaveTimer: null
@@ -205,6 +206,7 @@
     translationInput: $("translation-input"),
     translationCheckBtn: $("translation-check-btn"),
     translationRevealBtn: $("translation-reveal-btn"),
+    translationHistoryToggle: $("translation-history-toggle"),
     translationResetBtn: $("translation-reset-btn"),
     translationScoreBanner: $("translation-score-banner"),
     translationProgress: $("translation-progress"),
@@ -1927,8 +1929,6 @@
   function renderTranslationHistory() {
     if (!dom.translationHistory) return;
     const list = loadTranslationErrors();
-    dom.translationHistory.hidden = list.length === 0;
-    if (!list.length) return;
     if (dom.translationHistoryCount) {
       dom.translationHistoryCount.textContent = `${list.length} / 5 版`;
     }
@@ -1966,6 +1966,24 @@
     });
     dom.translationHistoryList.innerHTML = "";
     dom.translationHistoryList.appendChild(frag);
+    // 默认收起，不随渲染自动展开
+    syncTranslationHistoryToggle();
+  }
+
+  function syncTranslationHistoryToggle() {
+    const open = state.translationHistoryOpen === true;
+    const has = loadTranslationErrors().length > 0;
+    if (dom.translationHistory) dom.translationHistory.hidden = !(open && has);
+    if (dom.translationHistoryToggle) {
+      dom.translationHistoryToggle.setAttribute("aria-pressed", String(open));
+      dom.translationHistoryToggle.setAttribute("aria-expanded", String(open && has));
+      dom.translationHistoryToggle.classList.toggle("is-active", open);
+    }
+  }
+
+  function toggleTranslationHistory() {
+    state.translationHistoryOpen = !state.translationHistoryOpen;
+    syncTranslationHistoryToggle();
   }
 
   function renderTranslation() {
@@ -1974,6 +1992,7 @@
       l && l.cn && String(l.cn).trim() && !/^Lesson\s+\d+$/i.test(String(l.en || "").trim())
     );
     state.translationItems = [];
+    state.translationHistoryOpen = false;
     dom.translationSource.innerHTML = "";
     dom.translationList.innerHTML = "";
     if (dom.translationScoreBanner) dom.translationScoreBanner.hidden = true;
@@ -3200,6 +3219,7 @@
     if (dom.translationCheckBtn) dom.translationCheckBtn.addEventListener("click", checkTranslationAnswers);
     if (dom.translationRevealBtn) dom.translationRevealBtn.addEventListener("click", revealTranslationAnswers);
     if (dom.translationResetBtn) dom.translationResetBtn.addEventListener("click", resetTranslation);
+    if (dom.translationHistoryToggle) dom.translationHistoryToggle.addEventListener("click", toggleTranslationHistory);
     if (dom.translationInput) {
       dom.translationInput.addEventListener("input", () => {
         updateTranslationProgress();

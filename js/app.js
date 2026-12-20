@@ -3618,10 +3618,10 @@
     return (b && b.key ? b.key : "NCE1").toLowerCase();
   }
 
-  function cinemaSceneUrl(unit, sceneNo) {
+  function cinemaSceneUrl(unit, sceneNo, prefix) {
     const lesson = String(unit.odd).padStart(3, "0");
     const scene = String(sceneNo).padStart(2, "0");
-    return "illustrations/" + cinemaDir() + "/lesson" + lesson + "-s" + scene + ".jpg";
+    return "illustrations/" + cinemaDir() + "/lesson" + lesson + "-" + (prefix || "s") + scene + ".jpg";
   }
 
   function probeCinemaUrl(url) {
@@ -3648,13 +3648,21 @@
     const entry = { at: Date.now(), done: false, result: [], promise: null };
     entry.promise = (async () => {
       try {
-        if (!(await probeCinemaUrl(cinemaSceneUrl(unit, 1)))) return [];
+        // 探测前缀：优先逐句图 -s01（编号从 1 起），回退合并图 -g00（编号从 0 起）
+        let prefix = "s";
+        let firstIdx = 1;
+        if (!(await probeCinemaUrl(cinemaSceneUrl(unit, 1, "s")))) {
+          if (!(await probeCinemaUrl(cinemaSceneUrl(unit, 0, "g")))) return [];
+          prefix = "g";
+          firstIdx = 0;
+        }
 
-        const list = [{ s: 1, url: cinemaSceneUrl(unit, 1) }];
+        const list = [{ s: 1, url: cinemaSceneUrl(unit, firstIdx, prefix) }];
         const checks = [];
-        for (let s = 2; s <= maxScenes; s++) {
-          const url = cinemaSceneUrl(unit, s);
-          checks.push(probeCinemaUrl(url).then((ok) => (ok ? { s, url } : null)));
+        const endIdx = firstIdx + maxScenes - 1;
+        for (let n = firstIdx + 1; n <= endIdx; n++) {
+          const url = cinemaSceneUrl(unit, n, prefix);
+          checks.push(probeCinemaUrl(url).then((ok) => (ok ? { s: n - firstIdx + 1, url } : null)));
         }
         const rest = (await Promise.all(checks)).filter(Boolean);
         rest.sort((a, b) => a.s - b.s);

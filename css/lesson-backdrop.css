@@ -1,6 +1,6 @@
 /* ==========================================================================
    Lesson scene backdrop — 把本课电影分镜铺成整页背景，柔和交叉淡入轮播
-   仅在 html.has-lesson-scene 时生效；不拦截任何指针事件。
+   原画模式：图片不加滤镜、不加遮罩、面板不模糊，尽量原样显示。
    ========================================================================== */
 
 .lesson-scene-backdrop {
@@ -24,42 +24,54 @@
   object-fit: cover;
   object-position: center;
   opacity: 0;
-  transform: scale(1.06);
-  transform-origin: center;
-  will-change: opacity, transform;
-  /* 轻微提饱和 + 提对比 + 锐化，让背景画面更清晰通透 */
-  filter: saturate(1.12) contrast(1.06) brightness(1.04);
-  /* 1.6s 交叉淡入配合 js 的切换节奏；18s 缓慢推近营造电影运镜感 */
-  transition: opacity 1.6s cubic-bezier(0.37, 0, 0.63, 1), transform 18s linear;
+  /* 原画：不缩放、不加任何滤镜，画面保持原样 */
+  filter: none;
+  transform: none;
+  will-change: opacity;
+  transition: opacity 1.2s cubic-bezier(0.37, 0, 0.63, 1);
   -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
 }
 .lesson-scene-frame.is-visible {
   opacity: 1;
-  transform: scale(1);
+  transform: none;
 }
 
-/* 柔光压暗遮罩：降低混合比例，让画面更清晰，同时保证前景文字可读 */
+/* 原画模式：去掉压暗遮罩，让画面保持原色原亮度 */
 .lesson-scene-scrim {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--bg-page) 34%, transparent) 0%,
-    color-mix(in srgb, var(--bg-page) 18%, transparent) 42%,
-    color-mix(in srgb, var(--bg-page) 42%, transparent) 100%
-  );
+  display: none;
 }
 
-/* 面板较高不透明度 + 轻背景模糊：图片清晰透出，文字依然清楚 */
+/* 面板只用极淡的纯色半透明底保证文字可读，不做背景模糊，图片原样透出 */
 html.has-lesson-scene .app-header,
 html.has-lesson-scene .sidebar,
 html.has-lesson-scene .card,
-html.has-lesson-scene .cinema-entry,
 html.has-lesson-scene .panel-surface {
-  background: color-mix(in srgb, var(--bg-surface) 84%, transparent);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+  background: color-mix(in srgb, var(--bg-surface) 46%, transparent);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* 剧场入口不再单独轮播封面图，直接透出整页背景，让画面与背景保持连贯 */
+html.has-lesson-scene .cinema-entry {
+  background: transparent;
+  box-shadow: 0 14px 34px rgb(0 0 0 / 0.14);
+}
+html.has-lesson-scene .cinema-entry-media {
+  background: transparent;
+}
+html.has-lesson-scene .cinema-entry-cover {
+  display: none;
+}
+/* 仅保留一层轻遮罩保证白色文字在明亮画面上可读 */
+html.has-lesson-scene .cinema-entry-shade {
+  background: linear-gradient(
+    90deg,
+    rgb(4 7 12 / 0.68) 0%,
+    rgb(4 7 12 / 0.4) 45%,
+    rgb(4 7 12 / 0.08) 78%,
+    rgb(4 7 12 / 0.2) 100%
+  );
 }
 
 html.has-lesson-scene .study-main {
@@ -71,8 +83,5 @@ html.has-lesson-scene .study-main {
   .lesson-scene-backdrop,
   .lesson-scene-frame {
     transition: none;
-  }
-  .lesson-scene-frame {
-    transform: none;
   }
 }

@@ -31,8 +31,22 @@
   outline-offset: 2px;
 }
 .immersive-toggle svg { flex: none; }
-/* 折叠态把面板图标左右镜像，示意"展开" */
-html.sidebar-collapsed .immersive-toggle svg { transform: scaleX(-1); }
+/* 折叠态把折叠按钮的面板图标左右镜像，示意"展开"（全屏按钮不受影响） */
+html.sidebar-collapsed #sidebar-collapse-btn svg { transform: scaleX(-1); }
+
+/* 全屏按钮：图标 / 文案按全屏状态切换 */
+#cinema-fab .fs-exit,
+#cinema-fab .lbl-fs-exit {
+  display: none;
+}
+html.is-fullscreen #cinema-fab .fs-enter,
+html.is-fullscreen #cinema-fab .lbl-fs-enter {
+  display: none;
+}
+html.is-fullscreen #cinema-fab .fs-exit,
+html.is-fullscreen #cinema-fab .lbl-fs-exit {
+  display: inline;
+}
 
 @media (min-width: 961px) {
   .workspace {

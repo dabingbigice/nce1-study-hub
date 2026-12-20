@@ -3683,7 +3683,7 @@
   /* ------------------------------------------------------------------------
      全页背景幻灯片：复用课文分镜，柔和交叉淡入铺满整个页面（像电影一样切换）
      ------------------------------------------------------------------------ */
-  const LESSON_SCENE_INTERVAL = 5600;
+  const LESSON_SCENE_INTERVAL = 60000;
   const lessonScene = { token: 0, timerId: 0, front: null };
 
   function stopLessonSceneBackdrop() {

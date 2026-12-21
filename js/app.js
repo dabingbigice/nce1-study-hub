@@ -4046,6 +4046,17 @@
     return cinemaSceneUrlFor(unit, sceneNo, prefix, "");
   }
 
+  /* 合并分镜（-gNN）起始台词表：window.NCE_CINEMA_SCENE_START 由 js/cinema-map.js 提供，
+     下标 = g 编号，值 = 该图覆盖的第一句台词序号。缺表时返回 null（回退旧的顺位逻辑）。 */
+  function cinemaSceneStartMap(lessonNo) {
+    const all = typeof window !== "undefined" ? window.NCE_CINEMA_SCENE_START : null;
+    if (!all) return null;
+    const bookMap = all[cinemaDir()];
+    if (!bookMap) return null;
+    const arr = bookMap[String(lessonNo)];
+    return Array.isArray(arr) ? arr : null;
+  }
+
   function probeCinemaUrl(url) {
     return fetch(url, { method: "HEAD", cache: "no-store" })
       .then((res) => res.ok)
@@ -4070,30 +4081,50 @@
     const entry = { at: Date.now(), done: false, result: [], promise: null };
     entry.promise = (async () => {
       try {
-        // 资源源 × 前缀 组合探测：本地优先、CDN 次之；每个源先试逐句图 -s01，再试合并图 -g00。
-        // 注意：不能只拿 s01 判定资源源——部分课（如 NCE2 第 7 课起）只有合并图 g00，
-        // 旧逻辑 s01 取不到就直接 return []，漏掉实际存在的 g00，导致整课背景与剧场空白。
+        // 资源源 × 前缀 组合探测：本地优先、CDN 次之。
+        // 合并图册（NCE2/NCE3，有 cinema-map 映射表）优先 -g00：每张 g 图覆盖一段连续台词，
+        //   起始句号取自映射表（不能按"第几张图"顺位，否则每遇多句合并图就会提前切图并累积漂移）；
+        // 逐句图册（NCE1）优先 -s01：文件名序号本身就是起始句号。
         const origin = CINEMA_ASSET_ORIGINS[cinemaDir()] || null;
         const bases = origin ? ["", origin] : [""];
+        const startMap = cinemaSceneStartMap(unit.odd);
         let base = null;
         let prefix = "s";
         let firstIdx = 1;
         for (const b of bases) {
-          if (await probeCinemaUrl(cinemaSceneUrlFor(unit, 1, "s", b))) {
-            base = b; prefix = "s"; firstIdx = 1; break;
-          }
-          if (await probeCinemaUrl(cinemaSceneUrlFor(unit, 0, "g", b))) {
-            base = b; prefix = "g"; firstIdx = 0; break;
+          if (startMap) {
+            if (await probeCinemaUrl(cinemaSceneUrlFor(unit, 0, "g", b))) {
+              base = b; prefix = "g"; firstIdx = 0; break;
+            }
+            if (await probeCinemaUrl(cinemaSceneUrlFor(unit, 1, "s", b))) {
+              base = b; prefix = "s"; firstIdx = 1; break;
+            }
+          } else {
+            if (await probeCinemaUrl(cinemaSceneUrlFor(unit, 1, "s", b))) {
+              base = b; prefix = "s"; firstIdx = 1; break;
+            }
+            if (await probeCinemaUrl(cinemaSceneUrlFor(unit, 0, "g", b))) {
+              base = b; prefix = "g"; firstIdx = 0; break;
+            }
           }
         }
         if (base === null) return [];
 
-        const list = [{ s: 1, url: cinemaSceneUrlFor(unit, firstIdx, prefix, base) }];
+        // 单张分镜的起始台词序号：逐句图 = 文件名序号；合并图 = 映射表里的覆盖起点。
+        const sceneStartOf = (n) => {
+          if (prefix === "g" && startMap) {
+            const v = Number(startMap[n]);
+            if (Number.isFinite(v) && v >= 1) return v;
+          }
+          return n - firstIdx + 1;
+        };
+
+        const list = [{ s: sceneStartOf(firstIdx), url: cinemaSceneUrlFor(unit, firstIdx, prefix, base) }];
         const checks = [];
         const endIdx = firstIdx + maxScenes - 1;
         for (let n = firstIdx + 1; n <= endIdx; n++) {
           const url = cinemaSceneUrlFor(unit, n, prefix, base);
-          checks.push(probeCinemaUrl(url).then((ok) => (ok ? { s: n - firstIdx + 1, url } : null)));
+          checks.push(probeCinemaUrl(url).then((ok) => (ok ? { s: sceneStartOf(n), url } : null)));
         }
         const rest = (await Promise.all(checks)).filter(Boolean);
         rest.sort((a, b) => a.s - b.s);
@@ -4427,7 +4458,19 @@
     const img = new Image();
     img.decoding = "async";
     img.src = url;
+    // 提前解码，切图边界可直接挂载，无需再等 load/decode
+    if (typeof img.decode === "function") img.decode().catch(() => {});
     cinema.preload.set(url, img);
+  }
+
+  // 取出已预加载完成的图片元素作为新图层；未就绪时返回 null，走常规异步加载兜底
+  function takePreloadedCinemaScene(url) {
+    if (!url) return null;
+    const img = cinema.preload.get(url);
+    if (!img) return null;
+    if (!(img.complete && img.naturalWidth > 0)) return null;
+    cinema.preload.delete(url);
+    return img;
   }
 
   function prepareCinemaFrame(frame, url) {
@@ -4469,12 +4512,21 @@
     // 每个分镜使用独立图层：新图在旧图上方缓慢淡入，旧图保持完整可见直到新图完全盖住，
     // 句间很短时也不会复用未退场的帧或出现黑场/跳变。
     const isInitial = cinema.layers.length === 0;
-    const layer = document.createElement("img");
-    layer.className = "cinema-frame" + (isInitial ? " is-enter" : "");
-    layer.alt = "";
-    layer.decoding = "async";
-    const ok = await prepareCinemaFrame(layer, scene.url);
-    if (!ok || !cinema.open || token !== cinema.switchToken) return;
+    // 优先复用已预加载并解码好的图片元素：在越过台词边界的这一帧同步插入并开始淡入，
+    // 避免 await load/decode 把切图时刻往后拖。
+    let layer = takePreloadedCinemaScene(scene.url);
+    if (layer) {
+      layer.className = "cinema-frame" + (isInitial ? " is-enter" : "");
+      layer.alt = "";
+    } else {
+      layer = document.createElement("img");
+      layer.className = "cinema-frame" + (isInitial ? " is-enter" : "");
+      layer.alt = "";
+      layer.decoding = "async";
+      const ok = await prepareCinemaFrame(layer, scene.url);
+      if (!ok || !cinema.open || token !== cinema.switchToken) return;
+    }
+    if (!cinema.open || token !== cinema.switchToken) return;
 
     dom.cinemaFrames.appendChild(layer);
     void layer.offsetWidth;

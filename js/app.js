@@ -4299,27 +4299,6 @@
   }
 
   /* ------------------------------------------------------------------------
-     背景图裁掉底部烧录台词：cover + 顶部对齐后按视口比例放大，使原画底部 30% 移出视口
-     宽屏（比例 > 16:9）cover 已按宽度铺满并自然裁掉画面底部，只需补足剩余倍数
-     ------------------------------------------------------------------------ */
-  const LESSON_SCENE_IMAGE_ASPECT = 16 / 9;
-  const LESSON_SCENE_SUBTITLE_CROP = 0.30; // 最长 3 行台词 + 下边距约占图高 28%，留余量取 30%
-
-  function updateLessonSceneCrop() {
-    const vw = Math.max(1, Number(window.innerWidth) || 1);
-    const vh = Math.max(1, Number(window.innerHeight) || 1);
-    const visibleHeightRatio = Math.min(1, LESSON_SCENE_IMAGE_ASPECT / (vw / vh));
-    const zoom = Math.max(1, visibleHeightRatio / (1 - LESSON_SCENE_SUBTITLE_CROP));
-    document.documentElement.style.setProperty("--lesson-scene-zoom", zoom.toFixed(4));
-  }
-
-  function setupLessonSceneCrop() {
-    updateLessonSceneCrop();
-    window.addEventListener("resize", updateLessonSceneCrop, { passive: true });
-    window.addEventListener("orientationchange", updateLessonSceneCrop, { passive: true });
-  }
-
-  /* ------------------------------------------------------------------------
      全页背景幻灯片：复用课文分镜，柔和交叉淡入铺满整个页面（像电影一样切换）
      ------------------------------------------------------------------------ */
   const lessonScene = { token: 0, timerId: 0, front: null, step: null };
@@ -5107,7 +5086,6 @@
     setupBgOpacityControl();
     setupBgIntervalControl();
     setupBgAutoplayControl();
-    setupLessonSceneCrop();
     syncThemeRadios();
     closeMobileSidebar();
     restoreSidebarCollapsed();

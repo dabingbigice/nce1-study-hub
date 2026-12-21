@@ -4171,6 +4171,10 @@
 
   // 点开剧场时请求浏览器全屏（等效 F11，隐藏地址栏/标签栏/任务栏）
   function enterCinemaFullscreen() {
+    // iOS Safari 不支持对普通元素使用 Fullscreen API：强行调用 webkitRequestFullscreen
+    // 会产生异常的 fullscreenchange，导致侧栏反复折叠 + 滚动对齐反复重启 = 页面抖动。
+    // 剧场 dialog 本身已用 position:fixed + 100dvh 铺满，无需原生全屏。
+    if (isIOS()) return;
     // Chrome 禁止 <dialog> 本身进入全屏，改为让弹窗内的全屏舞台元素请求全屏
     const el = dom.cinemaStage || dom.cinemaDialog;
     if (!el || cinemaFullscreenElement() === el) return;
@@ -4185,6 +4189,7 @@
   }
 
   function exitCinemaFullscreen() {
+    if (isIOS()) return;
     if (!cinemaFullscreenElement()) return;
     unlockOrientation();
     try {
@@ -4408,17 +4413,29 @@
       });
     }
 
-    // 方向变化：横屏自动收起；竖屏若未 dismiss 且非全屏则重新提示
-    const onOrientationChange = () => {
+    // 方向变化：横屏自动收起；竖屏若未 dismiss 且非全屏则重新提示。
+    // iOS 旋转时 orientationchange 与 resize 会密集重复触发，用防抖 + 幂等状态缓存，
+    // 避免引导层动画反复重播造成抖动。
+    let orientTimer = 0;
+    let lastGuideVisible = null;
+    const applyOrientationState = () => {
       const portrait = isPortrait();
-      if (!portrait) {
-        hideRotateGuide();
+      const fullscreen = Boolean(cinemaFullscreenElement()) || cinema.open ||
+        document.documentElement.classList.contains("is-fullscreen");
+      const visible = portrait && !dismissed && !fullscreen;
+      if (visible === lastGuideVisible) {
+        // 引导层状态没变时，仍更新剧场提示（它有自己的 10s 计时）
         updateCinemaRotateTip();
-      } else if (!dismissed && !cinemaFullscreenElement()) {
-        showRotateGuide();
-      } else {
-        updateCinemaRotateTip();
+        return;
       }
+      lastGuideVisible = visible;
+      if (visible) showRotateGuide();
+      else hideRotateGuide();
+      updateCinemaRotateTip();
+    };
+    const onOrientationChange = () => {
+      clearTimeout(orientTimer);
+      orientTimer = setTimeout(applyOrientationState, 120);
     };
     window.addEventListener("orientationchange", onOrientationChange);
     window.addEventListener("resize", onOrientationChange);
@@ -4447,8 +4464,16 @@
   // 页面级全屏按钮：对整个网页请求 F11 全屏，ESC 退出
   function setupFullscreenFab() {
     if (!dom.cinemaFab) return;
-    const sync = () => {
-      const on = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    // iOS 走 CSS 全屏降级（不调用 Fullscreen API）：只折叠侧栏让内容铺满，
+    // 避免原生全屏在 Safari 上反复触发 fullscreenchange 造成页面抖动
+    let cssFullscreen = false;
+    let lastFullscreenOn = null; // 上一次实际生效的全屏状态，用于幂等去重
+    const sync = (force = false) => {
+      const nativeOn = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      const on = isIOS() ? cssFullscreen : nativeOn;
+      // 状态未变化则不做任何副作用：防止重复 fullscreenchange 反复触发布局/滚动抖动
+      if (!force && on === lastFullscreenOn) return;
+      lastFullscreenOn = on;
       // 用户用 ESC / 系统手势退出全屏时，也要解除方向锁定
       if (!on) unlockOrientation();
       document.documentElement.classList.toggle("is-fullscreen", on);
@@ -4459,6 +4484,11 @@
       setSidebarCollapsed(on, false);
     };
     dom.cinemaFab.addEventListener("click", () => {
+      if (isIOS()) {
+        cssFullscreen = !cssFullscreen;
+        sync(true);
+        return;
+      }
       try {
         if (document.fullscreenElement || document.webkitFullscreenElement) {
           unlockOrientation();
@@ -4475,9 +4505,10 @@
         }
       } catch (e) {}
     });
-    document.addEventListener("fullscreenchange", sync);
-    document.addEventListener("webkitfullscreenchange", sync);
-    sync();
+    // 包一层避免把事件对象误传给 sync 的 force 参数（否则幂等判断失效）
+    document.addEventListener("fullscreenchange", () => sync());
+    document.addEventListener("webkitfullscreenchange", () => sync());
+    sync(true);
   }
 
   function setupCinema() {
@@ -4517,6 +4548,8 @@
     });
     const onFullscreenChange = () => {
       if (!cinema.open) return;
+      // iOS 走 CSS 全屏、从不进入原生全屏，忽略此类事件以免误关放映
+      if (isIOS()) return;
       if (!cinemaFullscreenElement()) {
         // 用户用 Esc / 系统手势退出浏览器全屏：视为退出放映
         closeCinema({ keepPlaying: false });

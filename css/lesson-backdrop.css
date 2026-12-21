@@ -6,6 +6,8 @@
 /* 背景图不透明度：所有主题统一使用此值（唯一来源，改一处即可全局生效） */
 :root {
   --lesson-scene-opacity: 1;
+  /* 背景图裁掉底部烧录台词区所需的放大倍数，由 app.js 按视口宽高比实时计算 */
+  --lesson-scene-zoom: 1.4286;
 }
 
 .lesson-scene-backdrop {
@@ -27,11 +29,13 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center;
+  /* 顶部对齐 + 顶部为原点放大：把原画底部 ~30% 的烧录台词区移出视口（只裁切显示，不改原图） */
+  object-position: center top;
   opacity: 0;
-  /* 原画：不缩放、不加滤镜；轻微降低不透明度以弱化背景、保证文字可读 */
+  /* 原画：不加滤镜；轻微降低不透明度以弱化背景、保证文字可读 */
   filter: none;
-  transform: none;
+  transform: scale(var(--lesson-scene-zoom, 1.4286));
+  transform-origin: center top;
   will-change: opacity;
   transition: opacity 1.2s cubic-bezier(0.37, 0, 0.63, 1);
   -webkit-backface-visibility: hidden;
@@ -40,7 +44,7 @@
 .lesson-scene-frame.is-visible {
   /* 让页面底色透出，弱化环境光对文字的干扰；数值由 --lesson-scene-opacity 统一控制 */
   opacity: var(--lesson-scene-opacity, 1);
-  transform: none;
+  transform: scale(var(--lesson-scene-zoom, 1.4286));
 }
 
 /* 原画模式：去掉压暗遮罩，让画面保持原色原亮度 */

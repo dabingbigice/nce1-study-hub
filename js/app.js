@@ -131,6 +131,7 @@
     bgIntervalValue: $("bg-interval-value"),
     bgIntervalDialogSlider: $("bg-interval-dialog-slider"),
     bgIntervalDialogValue: $("bg-interval-dialog-value"),
+    bgAutoplayToggle: $("bg-autoplay-toggle"),
     sidebarCollapseLabel: $("sidebar-collapse-label"),
     sidebarBackdrop: $("sidebar-backdrop"),
     lessonSearch: $("lesson-search"),
@@ -4202,13 +4203,13 @@
   }
 
   /* ------------------------------------------------------------------------
-     背景图自动切换间隔：滑块 20–60 秒，默认 20 秒；设置弹窗滑块实时生效
+     背景图自动切换间隔：滑块 20–60 秒，默认 60 秒；设置弹窗滑块实时生效
      ------------------------------------------------------------------------ */
   const BG_INTERVAL_KEY = "nce-bg-interval";
   const BG_INTERVAL_MIN = 20;
   const BG_INTERVAL_MAX = 60;
   const BG_INTERVAL_STEP = 5;
-  const BG_INTERVAL_DEFAULT = 20;
+  const BG_INTERVAL_DEFAULT = 60;
   let lessonSceneIntervalMs = BG_INTERVAL_DEFAULT * 1000;
 
   function normalizeBgInterval(v) {
@@ -4250,6 +4251,72 @@
     };
     bind(dom.bgIntervalSlider);
     bind(dom.bgIntervalDialogSlider);
+  }
+
+  /* ------------------------------------------------------------------------
+     背景图自动播放开关（默认开启，localStorage 持久化）
+     关闭：立即停止轮播定时器，保留当前背景画面不再切换；重新开启后按间隔续播
+     ------------------------------------------------------------------------ */
+  const BG_AUTOPLAY_KEY = "nce-bg-autoplay";
+  let bgAutoplayEnabled = true;
+
+  function loadBgAutoplay() {
+    try {
+      const raw = localStorage.getItem(BG_AUTOPLAY_KEY);
+      if (raw === "0") return false;
+      if (raw === "1") return true;
+    } catch (e) {}
+    return true;
+  }
+
+  // 仅有等待中的轮播任务且背景处于激活态时才续排定时器（切课时由 startLessonSceneBackdrop 重新起轮）
+  function startLessonSceneTimer() {
+    if (!lessonScene.step || lessonScene.timerId || !bgAutoplayEnabled) return;
+    if (!document.documentElement.classList.contains("has-lesson-scene")) return;
+    lessonScene.timerId = setTimeout(lessonScene.step, lessonSceneIntervalMs);
+  }
+
+  function applyBgAutoplay(on, persist = false) {
+    bgAutoplayEnabled = on !== false;
+    if (dom.bgAutoplayToggle) dom.bgAutoplayToggle.checked = bgAutoplayEnabled;
+    if (persist) {
+      try { localStorage.setItem(BG_AUTOPLAY_KEY, bgAutoplayEnabled ? "1" : "0"); } catch (e) {}
+    }
+    if (!bgAutoplayEnabled) {
+      clearTimeout(lessonScene.timerId);
+      lessonScene.timerId = 0;
+    } else {
+      startLessonSceneTimer();
+    }
+  }
+
+  function setupBgAutoplayControl() {
+    applyBgAutoplay(loadBgAutoplay(), false);
+    if (!dom.bgAutoplayToggle) return;
+    dom.bgAutoplayToggle.addEventListener("change", (e) => {
+      applyBgAutoplay(e.target.checked, true);
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     背景图裁掉底部烧录台词：cover + 顶部对齐后按视口比例放大，使原画底部 30% 移出视口
+     宽屏（比例 > 16:9）cover 已按宽度铺满并自然裁掉画面底部，只需补足剩余倍数
+     ------------------------------------------------------------------------ */
+  const LESSON_SCENE_IMAGE_ASPECT = 16 / 9;
+  const LESSON_SCENE_SUBTITLE_CROP = 0.30; // 最长 3 行台词 + 下边距约占图高 28%，留余量取 30%
+
+  function updateLessonSceneCrop() {
+    const vw = Math.max(1, Number(window.innerWidth) || 1);
+    const vh = Math.max(1, Number(window.innerHeight) || 1);
+    const visibleHeightRatio = Math.min(1, LESSON_SCENE_IMAGE_ASPECT / (vw / vh));
+    const zoom = Math.max(1, visibleHeightRatio / (1 - LESSON_SCENE_SUBTITLE_CROP));
+    document.documentElement.style.setProperty("--lesson-scene-zoom", zoom.toFixed(4));
+  }
+
+  function setupLessonSceneCrop() {
+    updateLessonSceneCrop();
+    window.addEventListener("resize", updateLessonSceneCrop, { passive: true });
+    window.addEventListener("orientationchange", updateLessonSceneCrop, { passive: true });
   }
 
   /* ------------------------------------------------------------------------
@@ -4314,6 +4381,7 @@
     const step = async () => {
       lessonScene.timerId = 0;
       if (token !== lessonScene.token || state.currentUnitId !== unitId) return;
+      if (!bgAutoplayEnabled) return;
       // 打开剧场时暂停背景切换，避免两层动画叠加
       if (!document.hidden && !cinema.open) {
         // 随机切换到另一张（避开当前这张）
@@ -4322,7 +4390,7 @@
         const outgoing = front;
         incoming.classList.remove("is-visible");
         const loaded = await prepareCinemaFrame(incoming, scenes[index].url);
-        if (loaded && token === lessonScene.token && state.currentUnitId === unitId) {
+        if (loaded && token === lessonScene.token && state.currentUnitId === unitId && bgAutoplayEnabled) {
           void incoming.offsetWidth;
           incoming.classList.add("is-visible");
           front = incoming;
@@ -4332,10 +4400,10 @@
           }, 1700);
         }
       }
-      if (token === lessonScene.token) lessonScene.timerId = setTimeout(lessonScene.step, lessonSceneIntervalMs);
+      if (token === lessonScene.token && bgAutoplayEnabled) lessonScene.timerId = setTimeout(lessonScene.step, lessonSceneIntervalMs);
     };
     lessonScene.step = step;
-    lessonScene.timerId = setTimeout(lessonScene.step, lessonSceneIntervalMs);
+    if (bgAutoplayEnabled) lessonScene.timerId = setTimeout(lessonScene.step, lessonSceneIntervalMs);
   }
 
   const CINEMA_COVER_INTERVAL = 4200;
@@ -5038,6 +5106,8 @@
     applyVisualStyle(getSavedVisualStyle(), false, true);
     setupBgOpacityControl();
     setupBgIntervalControl();
+    setupBgAutoplayControl();
+    setupLessonSceneCrop();
     syncThemeRadios();
     closeMobileSidebar();
     restoreSidebarCollapsed();

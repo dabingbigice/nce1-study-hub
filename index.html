@@ -607,6 +607,16 @@
         </fieldset>
 
         <div class="setting-group">
+          <div class="setting-switch-row">
+            <div class="setting-switch-text">
+              <label class="setting-label" for="bg-autoplay-toggle">背景图自动播放</label>
+              <p class="setting-hint" id="bg-autoplay-hint">开启后按设定间隔随机轮播本课背景分镜；关闭后立即停止切换并保持当前画面（默认开启）</p>
+            </div>
+            <input type="checkbox" id="bg-autoplay-toggle" class="setting-switch" checked aria-describedby="bg-autoplay-hint">
+          </div>
+        </div>
+
+        <div class="setting-group">
           <label class="setting-label" for="bg-opacity-slider">背景图显示深浅</label>
           <div class="setting-range-row">
             <svg class="bg-opacity-icon" aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8">
@@ -626,10 +636,10 @@
               <circle cx="12" cy="12" r="9"/>
               <path d="M12 7.2V12l3.2 2"/>
             </svg>
-            <input type="range" id="bg-interval-dialog-slider" class="bg-opacity-slider" min="20" max="60" step="5" value="20" aria-label="背景图自动切换间隔（秒）">
-            <span class="bg-opacity-value" id="bg-interval-dialog-value">20 秒</span>
+            <input type="range" id="bg-interval-dialog-slider" class="bg-opacity-slider" min="20" max="60" step="5" value="60" aria-label="背景图自动切换间隔（秒）">
+            <span class="bg-opacity-value" id="bg-interval-dialog-value">60 秒</span>
           </div>
-          <p class="setting-hint">课文背景图每隔多少秒随机切换到下一张（20–60 秒，默认 20 秒）</p>
+          <p class="setting-hint">课文背景图每隔多少秒随机切换到下一张（20–60 秒，默认 60 秒）</p>
         </div>
 
         <div class="setting-group">

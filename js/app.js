@@ -795,6 +795,7 @@
 
     state.currentUnitId = unitId;
     state.activeLineIndex = 0;
+    lyricStageRevealed = false; // 进入课文初始状态：LIVE STUDIO STAGE 台词空白，播放后显示
     state.lyricSeekGuardUntil = 0;
     state.lyricSeekTargetIndex = -1;
     state.progress.lastUnitId = unitId;
@@ -1003,6 +1004,10 @@
   /* ------------------------------------------------------------------------
      精听字幕列表渲染
      ------------------------------------------------------------------------ */
+  // LIVE STUDIO STAGE 台词：进入课文时默认空白，首次开始播放后才显示；
+  // 暂停/停止均保留当前台词，只有刚进入课文（或切换课文）的初始状态为空白。
+  let lyricStageRevealed = false;
+
   function renderLyricStage() {
     if (!dom.lyricLines) return;
     const lines = getActiveScriptLines();
@@ -1021,11 +1026,27 @@
     highlightLyricLine(Math.max(0, state.activeLineIndex), { animate: false });
   }
 
+  function revealLyricStage() {
+    if (lyricStageRevealed) return;
+    lyricStageRevealed = true;
+    const el = dom.lyricLines ? dom.lyricLines.querySelector(".lyric-line") : null;
+    if (el) el.classList.remove("is-idle");
+    highlightLyricLine(Math.max(0, state.activeLineIndex), { animate: true });
+  }
+
   function highlightLyricLine(index, { animate = true } = {}) {
     if (!dom.lyricLines) return;
     const lines = getActiveScriptLines();
     const el = dom.lyricLines.querySelector(".lyric-line");
     if (!el || !lines.length) return;
+    // 尚未开始播放：保持空白占位（样式 .is-idle 隐藏台词框，不显示任何文字）
+    if (!lyricStageRevealed) {
+      el.textContent = "";
+      el.classList.remove("is-fresh");
+      el.classList.add("is-idle");
+      return;
+    }
+    el.classList.remove("is-idle");
     let i = Math.max(0, Math.min(index, lines.length - 1));
     // 跳过 LRC 里的 "Lesson N" 编号行，台词框直接显示课文内容
     while (i < lines.length && /^Lesson\s+\d+$/i.test((lines[i].en || "").trim())) i++;
@@ -1156,6 +1177,7 @@
 
   function highlightActiveLine(index, options) {
     state.activeLineIndex = index;
+    if (index >= 0) lyricStageRevealed = true;
     highlightLyricLine(index, options);
     const items = dom.sentenceList.querySelectorAll(".sentence-item");
     items.forEach((el, idx) => {
@@ -1258,6 +1280,7 @@
     stopWordAudio();
     dom.audio.playbackRate = Number(state.settings.speed) || 1;
     state.isPlaying = true;
+    revealLyricStage();
     // quiet：同一音频内重听当前句时不闪加载条（避免点击台词区时视觉上抖一下）
     if (!quiet) setAudioLoading(true, "音频加载中…");
 
@@ -1489,6 +1512,7 @@
     const token = ++state.ttsSessionToken;
     state.isPlaying = true;
     state.ttsPlayingSingleLine = singleOnly;
+    revealLyricStage();
     updatePlayButtonUI();
 
     function speakIndex(idx) {
@@ -3627,6 +3651,7 @@
       if (state.sourceMode === "official" && state.currentAudioUrl) {
         dom.audio.currentTime = val;
         dom.timeCurrent.textContent = formatTime(val);
+        revealLyricStage();
       } else {
         const idx = Math.max(0, Math.min(getActiveScriptLines().length - 1, Math.round(val) - 1));
         playFromLine(idx, false);

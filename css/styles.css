@@ -2654,6 +2654,12 @@ code {
   opacity: 0.82;
 }
 
+/* LIVE STUDIO STAGE 初始空白态：保留占位高度，不显示台词框，播放后才显现 */
+.lyric-line.is-idle {
+  opacity: 0;
+  pointer-events: none;
+}
+
 .lyric-empty {
   padding: 16px;
   text-align: center;

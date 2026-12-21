@@ -314,24 +314,24 @@ window.NCE2_LESSONS_PART1 = [
     grammar: "被动语态（一般现在/过去）",
     grammarDetail: "be + 过去分词表“被……”，执行者不重要时可省 by 短语。",
     patterns: [
-      { en: "What happened to the clavichord?", cn: "" },
-      { en: "We have an old musical instrument.", cn: "" }
+      { en: "What happened to the clavichord?", cn: "这架古钢琴怎么了？" },
+      { en: "We have an old musical instrument.", cn: "我们有一件古老的乐器。" }
     ],
     vocab: [],
     practiceLines: [
-      { en: "What happened to the clavichord?", cn: "" },
-      { en: "We have an old musical instrument.", cn: "" },
-      { en: "It is called a clavichord.", cn: "" },
-      { en: "It was made in Germany in 1681.", cn: "" },
-      { en: "Our clavichord is kept in the living room.", cn: "" },
-      { en: "It has belonged to our family for a long time.", cn: "" },
-      { en: "The instrument was bought by my grandfather many years ago.", cn: "" },
-      { en: "Recently it was damaged by a visitor.", cn: "" },
-      { en: "She tried to play jazz on it!", cn: "" },
-      { en: "She struck the keys too hard and two of the strings were broken.", cn: "" },
-      { en: "My father was shocked.", cn: "" },
-      { en: "Now we are not allowed to touch it.", cn: "" },
-      { en: "It is being repaired by a friend of my father's.", cn: "" }
+      { en: "What happened to the clavichord?", cn: "这架古钢琴怎么了？" },
+      { en: "We have an old musical instrument.", cn: "我们有一件古老的乐器。" },
+      { en: "It is called a clavichord.", cn: "它叫古钢琴。" },
+      { en: "It was made in Germany in 1681.", cn: "它于1681年制造于德国。" },
+      { en: "Our clavichord is kept in the living room.", cn: "我们的古钢琴放置在客厅里。" },
+      { en: "It has belonged to our family for a long time.", cn: "它属于我们家已经很长时间了。" },
+      { en: "The instrument was bought by my grandfather many years ago.", cn: "这件乐器是许多年前我祖父买的。" },
+      { en: "Recently it was damaged by a visitor.", cn: "最近它被一位来访者弄坏了。" },
+      { en: "She tried to play jazz on it!", cn: "她试图在上面弹奏爵士乐！" },
+      { en: "She struck the keys too hard and two of the strings were broken.", cn: "她把琴键敲得太重，两根琴弦断了。" },
+      { en: "My father was shocked.", cn: "我父亲大为震惊。" },
+      { en: "Now we are not allowed to touch it.", cn: "现在我们不准碰它了。" },
+      { en: "It is being repaired by a friend of my father's.", cn: "它正由我父亲的一位朋友修理。" }
     ]
   },
   {

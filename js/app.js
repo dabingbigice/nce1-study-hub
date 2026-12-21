@@ -623,6 +623,8 @@
     if (dom.statMasteredCount) dom.statMasteredCount.textContent = String(masteredCount);
     if (dom.statAudioCount) dom.statAudioCount.textContent = String(audioCount);
     dom.overallProgressText.textContent = `${pct}% (${masteredCount}/${BOOK.totalUnits})`;
+    // 进度条上限必须跟随当前册别课数（72 / 96 / 60），否则第二、三册进度比例会失真
+    dom.overallProgressBar.max = LESSONS.length;
     dom.overallProgressBar.value = masteredCount;
     dom.overallProgressBar.textContent = `${pct}%`;
 
@@ -758,7 +760,11 @@
   /* ------------------------------------------------------------------------
      加载并渲染当前课程单元
      ------------------------------------------------------------------------ */
+  let loadUnitSeq = 0;
+
   async function loadUnit(unitId, autoFocusHeading = false) {
+    // 快速连续切课时只允许最后一次加载继续写入状态，避免旧课的音频/字幕异步返回后覆盖新课文
+    const loadSeq = ++loadUnitSeq;
     closeCinema({ keepPlaying: true });
     stopAllPlayback();
     resetABLoop();
@@ -794,6 +800,7 @@
     // 1. 尝试从 IndexedDB 或 manifest 加载音频
     try {
       const idbAudio = await Storage.idbGet(Storage.STORE_AUDIO, unitId);
+      if (loadSeq !== loadUnitSeq) return;
       if (idbAudio && idbAudio.blob) {
         state.currentAudioBlobUrl = URL.createObjectURL(idbAudio.blob);
         state.currentAudioUrl = state.currentAudioBlobUrl;
@@ -803,6 +810,7 @@
         state.currentAudioOrigin = "manifest";
       }
     } catch (e) {
+      if (loadSeq !== loadUnitSeq) return;
       if (state.manifestAudio[unitId]) {
         state.currentAudioUrl = state.manifestAudio[unitId].url;
         state.currentAudioOrigin = "manifest";
@@ -812,13 +820,16 @@
     // 2. 尝试从 IndexedDB 或 manifest 加载 LRC
     try {
       const idbLrc = await Storage.idbGet(Storage.STORE_LRC, unitId);
+      if (loadSeq !== loadUnitSeq) return;
       if (idbLrc && idbLrc.text) {
         state.currentLrcRaw = idbLrc.text;
         state.currentLrcLines = stripBoilerplateLines(Storage.parseLRC(idbLrc.text));
       } else if (state.manifestLrc[unitId]) {
         const resp = await fetch(state.manifestLrc[unitId].url);
+        if (loadSeq !== loadUnitSeq) return;
         if (resp.ok) {
           const text = await resp.text();
+          if (loadSeq !== loadUnitSeq) return;
           state.currentLrcRaw = text;
           state.currentLrcLines = stripBoilerplateLines(Storage.parseLRC(text));
         }
@@ -1290,7 +1301,7 @@
     const target = next || LESSONS[0];
     if (!next) announce("已到最后一课，自动回到第一课继续连播");
     loadUnit(target.id).then(() => {
-      if (!state.autoChain) return;
+      if (!state.autoChain || state.currentUnitId !== target.id) return;
       if (state.sourceMode === "official" && state.currentAudioUrl) playOfficialFromStart();
       else playTtsSequence(0, false);
     });
@@ -1780,13 +1791,25 @@
 
         const itemIndex = state.dictationItems.length;
         state.dictationItems.push({ input, answer: word, corrSpan });
+        const selfItem = state.dictationItems[itemIndex];
 
         input.addEventListener("input", () => {
-          // 用户一旦手动改动，就退出“显示答案”状态，避免按钮文案与画面不符
+          // 用户一旦手动改动，就退出“显示答案”状态；同时把其他空还原为显示前的值，
+          // 避免按钮已回到“显示答案”但其余空仍保留正确答案、直接批改就能拿高分
           if (dictationRevealed) {
             dictationRevealed = false;
             setDictationRevealLabel(false);
-            for (const it of state.dictationItems) it.beforeReveal = null;
+            for (const it of state.dictationItems) {
+              const snap = it.beforeReveal;
+              if (it !== selfItem && snap) {
+                it.input.value = snap.value;
+                it.input.classList.toggle("is-correct", snap.correct);
+                it.input.classList.toggle("is-wrong", snap.wrong);
+                it.corrSpan.textContent = snap.corrText;
+                it.corrSpan.hidden = snap.corrHidden;
+              }
+              it.beforeReveal = null;
+            }
           }
           input.classList.remove("is-correct", "is-wrong");
           corrSpan.hidden = true;
@@ -1900,17 +1923,25 @@
      - 上方连续展示中文全文，下方一个连续英文输入框，整篇对照着翻译
      - 批改时按句切分比对、逐句给结果，可反复修改重新提交
      ------------------------------------------------------------------------ */
+  function translationBookKey() {
+    return (Book && Book.getBook ? Book.getBook().key : "NCE1").toLowerCase();
+  }
+
   function translationStorageKey() {
-    return "nce-translation-" + state.currentUnitId;
+    return translationBookKey() + "-translation-" + state.currentUnitId;
   }
 
   function translationErrorsKey() {
-    return "nce-translation-errors-" + state.currentUnitId;
+    return translationBookKey() + "-translation-errors-" + state.currentUnitId;
   }
 
   function loadTranslationDrafts() {
     try {
-      const raw = localStorage.getItem(translationStorageKey());
+      let raw = localStorage.getItem(translationStorageKey());
+      // 兼容旧版未按册隔离的草稿键（仅第一册迁移，避免第二、三册串读第一册内容）
+      if (raw === null && translationBookKey() === "nce1") {
+        raw = localStorage.getItem("nce-translation-" + state.currentUnitId);
+      }
       return typeof raw === "string" ? raw : "";
     } catch (e) { return ""; }
   }
@@ -1921,10 +1952,13 @@
     } catch (e) { /* ignore */ }
   }
 
-  // —— 翻译错误持久化：按课存，最多保留 5 版 ——
+  // —— 翻译错误持久化：按册 + 按课存，最多保留 5 版 ——
   function loadTranslationErrors() {
     try {
-      const raw = localStorage.getItem(translationErrorsKey());
+      let raw = localStorage.getItem(translationErrorsKey());
+      if (raw === null && translationBookKey() === "nce1") {
+        raw = localStorage.getItem("nce-translation-errors-" + state.currentUnitId);
+      }
       const arr = raw ? JSON.parse(raw) : null;
       return Array.isArray(arr) ? arr : [];
     } catch (e) { return []; }
@@ -2258,8 +2292,16 @@
   }
 
   function revealTranslationAnswers() {
-    const full = state.translationItems.map((it) => it.answer).join(". ");
-    dom.translationInput.value = full + (full && !/[.!?]$/.test(full) ? "." : "");
+    // 每句自带句末标点（. ! ?）时不再额外追加，避免出现 “Excuse me!.” 这类重复标点
+    const full = state.translationItems
+      .map((it) => {
+        const ans = String(it.answer || "").trim();
+        if (!ans) return "";
+        return /[.!?]$/.test(ans) ? ans : ans + ".";
+      })
+      .filter(Boolean)
+      .join(" ");
+    dom.translationInput.value = full;
     autoSizeTranslation();
     updateTranslationProgress();
     saveTranslationDrafts();
@@ -3595,8 +3637,13 @@
       if (!file) return;
       try {
         const data = JSON.parse(await file.text());
-        if (data.progress) {
-          state.progress = data.progress;
+        if (data.progress && typeof data.progress === "object") {
+          const units = data.progress.units && typeof data.progress.units === "object" ? data.progress.units : {};
+          const lastUnitId = Number(data.progress.lastUnitId);
+          state.progress = {
+            lastUnitId: Number.isFinite(lastUnitId) && lastUnitId >= 1 ? Math.floor(lastUnitId) : 1,
+            units
+          };
           Storage.saveProgress(state.progress);
         }
         if (data.notes) {
@@ -3615,10 +3662,14 @@
       e.target.value = "";
     });
 
-    // 全局键盘快捷键（输入框或弹窗打开时自动避让）
+    // 全局键盘快捷键（输入框、聚焦中的按钮/链接或弹窗打开时自动避让，
+    // 否则在 Tab/按钮上按 Space、方向键会被全局快捷键劫持，导致误触发播放或双重动作）
     document.addEventListener("keydown", (e) => {
-      const tag = document.activeElement?.tagName;
+      const active = document.activeElement;
+      const tag = active?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (active && active.isContentEditable) return;
+      if (active && active.closest && active.closest('button, a[href], summary, [role="button"], [role="tab"], [contenteditable="true"]')) return;
       if (document.querySelector("dialog[open]")) return;
 
       if (e.code === "Space") {
@@ -3640,9 +3691,9 @@
       } else if (e.key.toLowerCase() === "t") {
         cycleVisualStyle();
       } else if (e.key === "[") {
-        dom.prevLessonBtn.click();
+        if (state.currentUnitId > 1) loadUnit(state.currentUnitId - 1, true);
       } else if (e.key === "]") {
-        dom.nextLessonBtn.click();
+        if (state.currentUnitId < LESSONS.length) loadUnit(state.currentUnitId + 1, true);
       }
     });
   }
@@ -4378,9 +4429,19 @@
     if (!dom.rotateGuide) return;
     let dismissed = false;
     try { dismissed = sessionStorage.getItem(ROTATE_GUIDE_DISMISSED_KEY) === "1"; } catch (e) {}
+    let lastGuideVisible = null;
+    // 记住“本次会话不再提示”：同时更新内存标记，否则随后的 resize 会按旧的 dismissed=false 再次弹出引导
+    const markDismissed = () => {
+      dismissed = true;
+      lastGuideVisible = false;
+      try { sessionStorage.setItem(ROTATE_GUIDE_DISMISSED_KEY, "1"); } catch (e) {}
+    };
 
     // 仅在触屏 + 竖屏 + 本次会话未选择"竖屏继续"时显示
-    if (isTouchDevice() && isPortrait() && !dismissed) showRotateGuide();
+    if (isTouchDevice() && isPortrait() && !dismissed) {
+      showRotateGuide();
+      lastGuideVisible = true;
+    }
 
     // 主按钮：Android 请求全屏并锁横屏；iOS 无此能力，按钮为"我知道了"仅关闭引导
     if (dom.rotateGuideLandscapeBtn) {
@@ -4388,9 +4449,10 @@
         hideRotateGuide();
         // iOS / 不支持方向锁：按钮为"我知道了"，记住本次会话不再提示，不请求全屏
         if (isIOS() || !canLockOrientation()) {
-          try { sessionStorage.setItem(ROTATE_GUIDE_DISMISSED_KEY, "1"); } catch (e) {}
+          markDismissed();
           return;
         }
+        lastGuideVisible = false;
         const el = document.documentElement;
         try {
           const p = el.requestFullscreen
@@ -4409,7 +4471,7 @@
     if (dom.rotateGuideStayBtn) {
       dom.rotateGuideStayBtn.addEventListener("click", () => {
         hideRotateGuide();
-        try { sessionStorage.setItem(ROTATE_GUIDE_DISMISSED_KEY, "1"); } catch (e) {}
+        markDismissed();
       });
     }
 
@@ -4417,7 +4479,6 @@
     // iOS 旋转时 orientationchange 与 resize 会密集重复触发，用防抖 + 幂等状态缓存，
     // 避免引导层动画反复重播造成抖动。
     let orientTimer = 0;
-    let lastGuideVisible = null;
     const applyOrientationState = () => {
       const portrait = isPortrait();
       const fullscreen = Boolean(cinemaFullscreenElement()) || cinema.open ||

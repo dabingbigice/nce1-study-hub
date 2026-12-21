@@ -173,6 +173,14 @@ html, body {
   color: var(--text-primary);
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
+  /* iOS 旋转横屏时 Safari 会重算 text autosizing，禁掉避免字号/排版反复重排 */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  /* 任何情况下都不允许整页出现横向滚动区：iOS 旋转后若有横向溢出，
+     页面会在弹性回弹中左右抖动，刷新后更明显。clip 不创建滚动容器，不影响 sticky 顶栏 */
+  overflow-x: hidden;
+  overflow-x: clip;
+  overscroll-behavior-x: none;
 }
 
 /* Accessible visually hidden utility */
@@ -442,6 +450,8 @@ button, .btn {
   display: grid;
   grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
   height: calc(100vh - var(--header-h));
+  /* iOS / 手机地址栏伸缩时 vh 是最大视口高度，dvh 跟随当前可视高度避免高度来回跳 */
+  height: calc(100dvh - var(--header-h));
   overflow: hidden;
 }
 

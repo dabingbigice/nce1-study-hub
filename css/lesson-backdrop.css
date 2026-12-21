@@ -157,7 +157,8 @@
   color: var(--text-primary);
 }
 
-@media (max-width: 720px) {
+/* 手机竖屏与手机横屏（≤960）都收进设置面板，顶栏不参与显示，避免横屏顶栏被滑块撑出视口 */
+@media (max-width: 960px) {
   .bg-opacity-control { display: none; }
 }
 

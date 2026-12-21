@@ -177,11 +177,12 @@
 #cinema-dialog {
   position: fixed;
   inset: 0;
-  width: 100vw;
-  height: 100vh;
+  /* 用 100% 贴合视口（含 iOS 横屏安全区），避免 100vw 在旋转瞬时比可视宽度多出几像素 */
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
   height: 100dvh;
-  max-width: none;
-  max-height: none;
+  max-height: 100%;
   margin: 0;
   padding: 0;
   border: 0;
@@ -189,8 +190,12 @@
   background: #000;
   color: #fff;
   overflow: hidden;
-  box-shadow: none;
   overscroll-behavior: contain;
+  box-shadow: none;
+  /* 全屏黑底不需要面板模糊；主题里 dialog 通用 backdrop-filter 会在 iOS 旋转时
+     叠加背景轮播反复重算，造成画面抖动/闪烁 */
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 #cinema-dialog[open] {

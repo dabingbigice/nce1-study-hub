@@ -12,14 +12,26 @@
   var cv = document.createElement("canvas");
   cv.className = "pro-fx"; cv.setAttribute("aria-hidden", "true");
   if (stage) stage.appendChild(cv);
-  var ctx = cv.getContext("2d"), W = 0, H = 0, dpr = 1, raf = 0, state = {};
+  var ctx = cv.getContext("2d"), W = 0, H = 0, VW = 0, VH = 0, dpr = 1, raf = 0, state = {};
   function resize() {
     dpr = Math.min(window.devicePixelRatio || 1, 2);
-    W = cv.width = innerWidth * dpr; H = cv.height = innerHeight * dpr;
-    cv.style.width = innerWidth + "px"; cv.style.height = innerHeight + "px";
+    // 用舞台自身尺寸（fixed inset:0，即当前可视视口）而非 innerWidth/innerHeight：
+    // iOS 旋转/地址栏伸缩时 inner* 会先跳动，画布跟着改尺寸会让整页背景反复重绘闪烁
+    VW = stage ? stage.clientWidth : innerWidth;
+    VH = stage ? stage.clientHeight : innerHeight;
+    if (VW <= 0 || VH <= 0) return;
+    cv.style.width = VW + "px"; cv.style.height = VH + "px";
+    W = cv.width = Math.round(VW * dpr); H = cv.height = Math.round(VH * dpr);
     state = {};
   }
-  window.addEventListener("resize", resize);
+  // 旋转时 Safari 会连续触发一串 resize，防抖到视口稳定后再重建画布
+  var resizeTimer = 0;
+  function queueResize() {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(resize, 150);
+  }
+  window.addEventListener("resize", queueResize);
+  window.addEventListener("orientationchange", queueResize);
 
   var fx = {
     nvidia: function (t) {
@@ -112,7 +124,7 @@
     quantum: function (t) {
       var s = state;
       if (!s.p) {
-        s.p = []; var n = Math.min(110, Math.floor(innerWidth * innerHeight / 14000));
+        s.p = []; var n = Math.min(110, Math.floor(VW * VH / 14000));
         for (var i = 0; i < n; i++) s.p.push({ x: Math.random() * W, y: Math.random() * H, vx: (Math.random() - .5) * .5 * dpr, vy: (Math.random() - .5) * .5 * dpr });
       }
       ctx.clearRect(0, 0, W, H);
@@ -134,7 +146,7 @@
       var s = state;
       if (!s.b) s.b = [["#8b5cf6", .3, .3], ["#22d3ee", .7, .35], ["#f472b6", .5, .8], ["#6366f1", .2, .75]].map(function (c, i) { return { c: c[0], x: c[1], y: c[2], ph: i * 1.7 }; });
       ctx.clearRect(0, 0, W, H); ctx.globalCompositeOperation = "lighter";
-      var mxn = mouse.x > 0 ? mouse.x / innerWidth : .5, myn = mouse.y > 0 ? mouse.y / innerHeight : .5;
+      var mxn = mouse.x > 0 ? mouse.x / (VW || innerWidth) : .5, myn = mouse.y > 0 ? mouse.y / (VH || innerHeight) : .5;
       s.b.forEach(function (b, i) {
         var x = (b.x + Math.sin(t / 3400 + b.ph) * .14 + (mxn - .5) * .08 * (i + 1)) * W;
         var y = (b.y + Math.cos(t / 4100 + b.ph) * .12 + (myn - .5) * .08 * (i + 1)) * H;
@@ -164,20 +176,31 @@
 
   function loop(t) {
     var f = fx[root.dataset.style];
-    if (f && !document.hidden) f(t);
-    else if (!f && state.__cleared !== 1) { ctx.clearRect(0, 0, W, H); state = { __cleared: 1 }; }
+    // 非 Pro 主题 / 页面隐藏 / 减少动态时停掉 rAF，避免 iOS 上白跑 60fps 空循环
+    if (!f || document.hidden || reduce.matches) { raf = 0; return; }
+    f(t);
     raf = requestAnimationFrame(loop);
+  }
+  function startLoop() {
+    if (!raf && !reduce.matches && fx[root.dataset.style] && !document.hidden) raf = requestAnimationFrame(loop);
+  }
+  function stopLoop() {
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
   }
   var lastStyle = "";
   function onStyle() {
     var s = root.dataset.style;
     if (s === lastStyle) return; lastStyle = s;
     state = {}; ctx.clearRect(0, 0, W, H);
-    cv.style.display = fx[s] && !reduce.matches ? "" : "none";
+    var on = Boolean(fx[s]) && !reduce.matches;
+    cv.style.display = on ? "" : "none";
+    if (on) startLoop(); else stopLoop();
   }
   resize(); onStyle();
   new MutationObserver(onStyle).observe(root, { attributes: true, attributeFilter: ["data-style"] });
-  if (!reduce.matches) raf = requestAnimationFrame(loop);
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) stopLoop(); else startLoop();
+  });
 
   /* ---------------- 卡片：光标追光 + 3D 倾斜（仅 Pro 主题） ---------------- */
   function isPro() { return PRO.some(function (p) { return p.id === root.dataset.style; }); }

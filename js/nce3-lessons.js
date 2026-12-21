@@ -121,13 +121,13 @@ window.NCE3_LESSONS = [
     grammar: "现在完成时 & 宾语从句",
     grammarDetail: "have done 描述遗留影响；名词性从句作宾语注意陈述语序。",
     patterns: [
-      { en: "An unknown goddess", cn: "一个不知名的女神" },
+      { en: "An unknown goddess", cn: "无名女神" },
       { en: "How did the archaeologists know that the statue was a goddess?", cn: "考古学家怎么知道这座雕像是女神？" }
     ],
     vocab: [],
     practiceLines: [
       { en: "Lesson 3", cn: "第3课" },
-      { en: "An unknown goddess", cn: "一个不知名的女神" },
+      { en: "An unknown goddess", cn: "无名女神" },
       { en: "How did the archaeologists know that the statue was a goddess?", cn: "考古学家怎么知道这座雕像是女神？" },
       { en: "Some time ago, an interesting discovery was made by archaeologists on the Aegean island of Kea.", cn: "不久前，考古学家在爱琴海的凯阿岛上有一项有趣的发现。" },
       { en: "An American team explored a temple which stands in an ancient city on the promontory of Ayia Irini.", cn: "一个美国小组考察了在阿伊亚伊里尼海角的一座古城中的一座神庙。" },
@@ -186,13 +186,13 @@ window.NCE3_LESSONS = [
     grammar: "现在完成时 & 数词表达",
     grammarDetail: "have done 引出统计事实；hundreds/thousands of 表约数不加具体数字。",
     patterns: [
-      { en: "The facts", cn: "事实真相" },
+      { en: "The facts", cn: "确切数字" },
       { en: "What was the consequence of the editor's insistence on facts and statistics?", cn: "编辑坚持事实和统计数据的后果是什么？" }
     ],
     vocab: [],
     practiceLines: [
       { en: "Lesson 5", cn: "第5课" },
-      { en: "The facts", cn: "事实真相" },
+      { en: "The facts", cn: "确切数字" },
       { en: "What was the consequence of the editor's insistence on facts and statistics?", cn: "编辑坚持事实和统计数据的后果是什么？" },
       { en: "Editors of newspapers and magazines often go to extremes to provide their readers with unimportant facts and statistics.", cn: "报纸杂志的编辑们常常不厌其烦地向读者提供一些无关紧要的事实和统计数字。" },
       { en: "Last year a journalist had been instructed by a well-known magazine to write an article on the president's palace in a new African republic.", cn: "去年，一家有名的杂志派一名记者去撰写一篇有关一个非洲新共和国总统府的稿件。" },
@@ -248,18 +248,18 @@ window.NCE3_LESSONS = [
   },
   {
     id: 7, odd: 7, even: 7, module: 1,
-    titleEn: "Mutilated Ladies", titleCn: "残钞辨异",
-    evenTitleEn: "Mutilated Ladies", evenTitleCn: "残钞辨异",
+    titleEn: "Mutilated Ladies", titleCn: "残钞鉴别组",
+    evenTitleEn: "Mutilated Ladies", evenTitleCn: "残钞鉴别组",
     grammar: "过去完成时 & 定语从句",
     grammarDetail: "had done 交代更早背景；which/who 从句补充关键信息。",
     patterns: [
-      { en: "Mutilated Ladies", cn: "残损的钞票" },
+      { en: "Mutilated Ladies", cn: "残钞鉴别组" },
       { en: "Why did Jane cook John's wallet?", cn: "简为什么要烹调约翰的钱包？" }
     ],
     vocab: [],
     practiceLines: [
       { en: "Lesson 7", cn: "第7课" },
-      { en: "Mutilated Ladies", cn: "残损的钞票" },
+      { en: "Mutilated Ladies", cn: "残钞鉴别组" },
       { en: "Why did Jane cook John's wallet?", cn: "简为什么要烹调约翰的钱包？" },
       { en: "Has it ever happened to you?", cn: "你有过这种经历吗？" },
       { en: "Have you ever put your trousers in the washing machine and then remembered there was a large bank note in your back pocket?", cn: "你是否曾经把裤子放进洗衣机里，然后才想起你的后裤袋里有一张大额钞票？" },
@@ -282,18 +282,18 @@ window.NCE3_LESSONS = [
   },
   {
     id: 8, odd: 8, even: 8, module: 1,
-    titleEn: "A Famous Monastery", titleCn: "一座著名修道院",
-    evenTitleEn: "A Famous Monastery", evenTitleCn: "一座著名修道院",
+    titleEn: "A Famous Monastery", titleCn: "著名的修道院",
+    evenTitleEn: "A Famous Monastery", evenTitleCn: "著名的修道院",
     grammar: "一般现在时 & 被动语态",
     grammarDetail: "客观事实用一般现在时；is/are done 表被动。",
     patterns: [
-      { en: "A famous monastery", cn: "一座著名的修道院" },
+      { en: "A famous monastery", cn: "著名的修道院" },
       { en: "What are the St.Bernard dogs used for?", cn: "圣伯纳狗是用来做什么的？" }
     ],
     vocab: [],
     practiceLines: [
       { en: "Lesson 8", cn: "第8课" },
-      { en: "A famous monastery", cn: "一座著名的修道院" },
+      { en: "A famous monastery", cn: "著名的修道院" },
       { en: "What are the St.Bernard dogs used for?", cn: "圣伯纳狗是用来做什么的？" },
       { en: "The Great St.Bernard Pass connects Switzerland to Italy.", cn: "大圣伯纳山口连接着瑞士和意大利。" },
       { en: "At 2,473 metres, it is the highest mountain pass in Europe.", cn: "它海拔2473米，是欧洲最高的山口。" },
@@ -328,13 +328,13 @@ window.NCE3_LESSONS = [
     grammar: "现在完成时 & 情态推测",
     grammarDetail: "have done 表现象持续；could/must have been 表对过去的推测。",
     patterns: [
-      { en: "Flying cats", cn: "会飞的猫" },
+      { en: "Flying cats", cn: "飞猫" },
       { en: "How do cats try to protect themselves when falling from great heights?", cn: "猫从高处跌落时如何保护自己？" }
     ],
     vocab: [],
     practiceLines: [
       { en: "Lesson 9", cn: "第9课" },
-      { en: "Flying cats", cn: "会飞的猫" },
+      { en: "Flying cats", cn: "飞猫" },
       { en: "How do cats try to protect themselves when falling from great heights?", cn: "猫从高处跌落时如何保护自己？" },
       { en: "Cats never fail to fascinate human beings.", cn: "猫总是能吸引人类。" },
       { en: "They can be friendly and affectionate towards humans, but they lead mysterious lives of their own as well.", cn: "它们可以对人类友好和亲热，但它们也有自己的神秘生活。" },
@@ -2153,18 +2153,18 @@ window.NCE3_LESSONS = [
   },
   {
     id: 52, odd: 52, even: 52, module: 6,
-    titleEn: "Mud is Mud", titleCn: "名副其实",
-    evenTitleEn: "Mud is Mud", evenTitleCn: "名副其实",
+    titleEn: "Mud is Mud", titleCn: "实事求是",
+    evenTitleEn: "Mud is Mud", evenTitleCn: "实事求是",
     grammar: "一般过去时 & 分词结构",
     grammarDetail: "过去式叙述误会；现在分词作伴随状语。",
     patterns: [
       { en: "Lesson 52", cn: "第52课" },
-      { en: "Mud is mud", cn: "泥就是泥" }
+      { en: "Mud is mud", cn: "实事求是" }
     ],
     vocab: [],
     practiceLines: [
       { en: "Lesson 52", cn: "第52课" },
-      { en: "Mud is mud", cn: "泥就是泥" },
+      { en: "Mud is mud", cn: "实事求是" },
       { en: "Why did Harry decide to give up his little game?", cn: "哈里为什么决定放弃他那个小把戏呢？" },
       { en: "My cousin, Harry, keeps a large curiously-shaped bottle on permanent display in his study.", cn: "我的表兄哈里在他书房里长期陈列着一个硕大而形状奇特的瓶子。" },
       { en: "Despite the fact that the bottle is tinted a delicate shade of green,", cn: "尽管瓶子是淡绿色的，" },
@@ -2352,18 +2352,18 @@ window.NCE3_LESSONS = [
   },
   {
     id: 56, odd: 56, even: 56, module: 6,
-    titleEn: "Our Neighbour, the River", titleCn: "我们的邻居——河",
-    evenTitleEn: "Our Neighbour, the River", evenTitleCn: "我们的邻居——河",
+    titleEn: "Our Neighbour, the River", titleCn: "河流，我们的邻居",
+    evenTitleEn: "Our Neighbour, the River", evenTitleCn: "河流，我们的邻居",
     grammar: "一般现在时 & 被动语态",
     grammarDetail: "河流描述用一般现在时；is/are done 表被动。",
     patterns: [
       { en: "Lesson 56", cn: "第56课" },
-      { en: "Our neighbour, the river", cn: "我们的邻居，河流" }
+      { en: "Our neighbour, the river", cn: "河流，我们的邻居" }
     ],
     vocab: [],
     practiceLines: [
       { en: "Lesson 56", cn: "第56课" },
-      { en: "Our neighbour, the river", cn: "我们的邻居，河流" },
+      { en: "Our neighbour, the river", cn: "河流，我们的邻居" },
       { en: "Why had the neighbours left their farm?", cn: "邻居们为什么离开了他们的农场？" },
       { en: "The river which forms the eastern boundary of our farm has always played an important part in our lives.", cn: "构成了我们农场东部边界的河流，在我们的生活中一直扮演着重要的角色。" },
       { en: "Without it we could not make a living.", cn: "没有它，我们就无法谋生。" },
@@ -2552,18 +2552,18 @@ window.NCE3_LESSONS = [
   },
   {
     id: 60, odd: 60, even: 60, module: 6,
-    titleEn: "Too Early and Too Late", titleCn: "太早与太晚",
-    evenTitleEn: "Too Early and Too Late", evenTitleCn: "太早与太晚",
+    titleEn: "Too Early and Too Late", titleCn: "太早和太晚",
+    evenTitleEn: "Too Early and Too Late", evenTitleCn: "太早和太晚",
     grammar: "一般过去时 & 比较级 & 状语从句",
     grammarDetail: "过去式叙述早晚；比较级与 before/after 从句。",
     patterns: [
       { en: "Lesson 60", cn: "第60课" },
-      { en: "Too early and too late", cn: "为时过早和为时过晚" }
+      { en: "Too early and too late", cn: "太早和太晚" }
     ],
     vocab: [],
     practiceLines: [
       { en: "Lesson 60", cn: "第60课" },
-      { en: "Too early and too late", cn: "为时过早和为时过晚" },
+      { en: "Too early and too late", cn: "太早和太晚" },
       { en: "Why did the young girl miss the train?", cn: "小女孩为什么错过了火车？" },
       { en: "Punctuality is a necessary habit in all public affairs in civilized society.", cn: "在文明社会中，准时是处理一切公共事务的必要习惯。" },
       { en: "Without it, nothing could ever be brought to a conclusion; everything would be in a state of chaos.", cn: "没有它，任何事情都无法成功；一切都将处于混乱之中。" },

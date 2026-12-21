@@ -34,7 +34,7 @@ window.NCE1_LESSONS_PART1 = [
     ],
     practiceLines: [
       { en: "Lesson 1", cn: "第1课" },
-      { en: "Excuse me!", cn: "打扰一下！" },
+      { en: "Excuse me!", cn: "对不起！" },
       { en: "Listen to the tape then answer this question.", cn: "听录音，然后回答这个问题。" },
       { en: "Whose handbag is it?", cn: "这是谁的手提包？" },
       { en: "Excuse me!", cn: "请问！" },
@@ -101,7 +101,7 @@ window.NCE1_LESSONS_PART1 = [
     ],
     practiceLines: [
       { en: "Lesson 5", cn: "第5课" },
-      { en: "Nice to meet you.", cn: "很高兴认识你。" },
+      { en: "Nice to meet you.", cn: "很高兴见到你。" },
       { en: "Listen to the tape then answer this question.", cn: "听录音，然后回答问题。" },
       { en: "Is Chang-woo Chinese?", cn: "昌宇是中国人吗？" },
       { en: "Good morning.", cn: "早上好。" },
@@ -141,7 +141,7 @@ window.NCE1_LESSONS_PART1 = [
     ],
     practiceLines: [
       { en: "Lesson 7", cn: "第7课" },
-      { en: "Are you a teacher?", cn: "你是老师吗？" },
+      { en: "Are you a teacher?", cn: "你是教师吗？" },
       { en: "Listen to the tape then answer this question.", cn: "听录音，然后回答这个问题。" },
       { en: "What is Rober's job?", cn: "罗伯特的工作是什么？" },
       { en: "I am a new student.", cn: "我是新学生。" },
@@ -259,7 +259,7 @@ window.NCE1_LESSONS_PART1 = [
     ],
     practiceLines: [
       { en: "Lesson 13", cn: "第13课" },
-      { en: "A new dress", cn: "新连衣裙" },
+      { en: "A new dress", cn: "一件新连衣裙" },
       { en: "Listen to the tape then answer this question.", cn: "听录音，然后回答问题。" },
       { en: "What colour is Anna's hat?", cn: "安娜的帽子是什么颜色的？" },
       { en: "What colour's your new dress?", cn: "你的新连衣裙是什么颜色的？" },
@@ -296,7 +296,7 @@ window.NCE1_LESSONS_PART1 = [
     ],
     practiceLines: [
       { en: "Lesson 15", cn: "第15课" },
-      { en: "Your passports please.", cn: "请出示您的护照。" },
+      { en: "Your passports please.", cn: "请出示你们的护照。" },
       { en: "Listen to the tape then answer this question.", cn: "听录音，然后回答这个问题。" },
       { en: "Is there a problem with the Customs officer?", cn: "海关官员有什么问题吗？" },
       { en: "Are you Swedish?", cn: "你们是瑞典人吗？" },

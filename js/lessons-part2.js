@@ -1329,7 +1329,7 @@ window.NCE1_LESSONS_PART2 = [
     ],
     practiceLines: [
       { en: "Lesson 133", cn: "第133课" },
-      { en: "Sensational news!", cn: "轰动新闻！" },
+      { en: "Sensational news!", cn: "爆炸性新闻！" },
       { en: "Listen to the tape then answer this question.", cn: "听录音，然后回答这个问题。" },
       { en: "What reasons did Karen Marsh give for wanting to retire?", cn: "凯伦·马什给出哪些理由想要退休？" },
       { en: "Have you just made a new film, Miss Marsh?", cn: "马什小姐，您刚拍了一部新电影吗？" },
@@ -1371,7 +1371,7 @@ window.NCE1_LESSONS_PART2 = [
     ],
     practiceLines: [
       { en: "Lesson 135", cn: "第135课" },
-      { en: "The latest report", cn: "最新报道" },
+      { en: "The latest report", cn: "最新消息" },
       { en: "Listen to the tape then answer this question.", cn: "听录音，然后回答问题。" },
       { en: "Is Karen Marsh going to retire, do you think?", cn: "你认为卡伦·马什会退休吗？" },
       { en: "Are you really going to retire, Miss Marsh?", cn: "马什小姐，您真的要退休了吗？" },
@@ -1416,7 +1416,7 @@ window.NCE1_LESSONS_PART2 = [
     ],
     practiceLines: [
       { en: "Lesson 137", cn: "第137课" },
-      { en: "A pleasant dream", cn: "美梦" },
+      { en: "A pleasant dream", cn: "美好的梦" },
       { en: "Listen to the tape then answer this question.", cn: "听录音，然后回答这个问题。" },
       { en: "What would Julie like to do, if she had the money?", cn: "如果有钱，朱莉想做什么？" },
       { en: "Are you doing the football pools, Brain?", cn: "布莱恩，你在填写足球彩票吗？" },
@@ -1498,7 +1498,7 @@ window.NCE1_LESSONS_PART2 = [
     ],
     practiceLines: [
       { en: "Lesson 141", cn: "第141课" },
-      { en: "Sally's first train ride", cn: "萨莉第一次坐火车" },
+      { en: "Sally's first train ride", cn: "萨莉第一次乘火车旅行" },
       { en: "Listen to the tape then answer this question.", cn: "听录音，然后回答问题。" },
       { en: "Why was the mother embarrassed?", cn: "妈妈为什么感到难为情？" },
       { en: "Last week, my four-year-old daughter, Sally, was invited to a children's party.", cn: "上周，我四岁的女儿萨莉应邀参加了一个儿童聚会。" },

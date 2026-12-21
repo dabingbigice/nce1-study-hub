@@ -14,6 +14,8 @@ audio3/
 illustrations/nce1/
 illustrations/nce2/
 illustrations/nce3/
+# nosub 去字幕背景图同样放资源仓库 nce-assets（illustrations/nosub/nce1/）
+illustrations/nosub/
 
 # 本地生成脚本与内部文件
 .workbuddy/

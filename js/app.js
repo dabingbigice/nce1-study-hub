@@ -4066,10 +4066,24 @@
     nce2: "https://dabingbigice.github.io/nce2-assets/"
   };
 
+  /* 去字幕背景图专用源：每课的背景幻灯片/入口封面使用 nosub 版本（无字幕压字，
+     更适合作全页背景）。目前只有 NCE1 提供了 nosub 图集，放在 nce-assets 仓库的
+     illustrations/nosub/nce1/ 下；本地开发时也优先用站点相对路径的 nosub 目录。 */
+  const NOSUB_ASSET_ORIGINS = {
+    nce1: "https://dabingbigice.github.io/nce-assets/"
+  };
+
   function cinemaSceneUrlFor(unit, sceneNo, prefix, base) {
     const lesson = String(unit.odd).padStart(3, "0");
     const scene = String(sceneNo).padStart(2, "0");
     return (base || "") + "illustrations/" + cinemaDir() + "/lesson" + lesson + "-" + (prefix || "s") + scene + ".jpg";
+  }
+
+  // 把一张分镜 url 转换为同名的去字幕背景图 url（仅改目录：.../nce1/ → .../nosub/nce1/）
+  function nosubUrlFromSceneUrl(url) {
+    if (!url) return url;
+    const dir = cinemaDir();
+    return url.replace("illustrations/" + dir + "/", "illustrations/nosub/" + dir + "/");
   }
 
   function cinemaSceneUrl(unit, sceneNo, prefix) {
@@ -4169,6 +4183,38 @@
       }
     })();
     cinemaSceneCache.set(key, entry);
+    return entry.promise;
+  }
+
+  // 背景图专用分镜：与剧场分镜同序号，但指向 nosub 去字幕图集。
+  // 逐张探测 nosub 是否存在，存在就用它，否则回退原图（带字幕），保证有背景可显示。
+  const backdropSceneCache = new Map();
+  function discoverBackdropScenes(unit, cinemaScenes) {
+    const dir = cinemaDir();
+    const key = dir + ":nosub:" + unit.odd;
+    const cached = backdropSceneCache.get(key);
+    if (cached && Date.now() - cached.at < CINEMA_CACHE_TTL) return cached.promise;
+    if (!NOSUB_ASSET_ORIGINS[dir] || !cinemaScenes || !cinemaScenes.length) {
+      return Promise.resolve(cinemaScenes || []);
+    }
+    const origin = NOSUB_ASSET_ORIGINS[dir];
+    const entry = { at: Date.now(), promise: null };
+    entry.promise = (async () => {
+      const out = await Promise.all(cinemaScenes.map(async (sc) => {
+        // 本地相对路径优先，CDN 次之；两个候选都探测，命中即用。
+        const localUrl = nosubUrlFromSceneUrl(sc.url);
+        let url = sc.url; // 默认回退原图
+        if (await probeCinemaUrl(localUrl)) {
+          url = localUrl;
+        } else {
+          const cdnUrl = origin + "illustrations/nosub/" + dir + "/" + localUrl.split("/").pop();
+          if (await probeCinemaUrl(cdnUrl)) url = cdnUrl;
+        }
+        return { s: sc.s, url };
+      }));
+      return out;
+    })();
+    backdropSceneCache.set(key, entry);
     return entry.promise;
   }
 
@@ -4480,8 +4526,11 @@
         dom.cinemaEntry.classList.add("has-cover");
         dom.cinemaEntryMeta.textContent = `${scenes.length} 张电影分镜 · 全屏沉浸放映`;
         dom.cinemaEntry.setAttribute("aria-label", `播放本课剧场：${lessonLabel(unit)} ${unit.titleEn}，共 ${scenes.length} 张分镜`);
-        startCinemaCover(scenes, token, unit.id);
-        startLessonSceneBackdrop(scenes, unit.id);
+        // 封面与全页背景使用去字幕版图集（nosub），剧场放映仍用带字幕原图。
+        const backdropScenes = await discoverBackdropScenes(unit, scenes);
+        if (token !== cinemaEntryToken || state.currentUnitId !== unit.id) return;
+        startCinemaCover(backdropScenes, token, unit.id);
+        startLessonSceneBackdrop(backdropScenes, unit.id);
       } else {
         dom.cinemaEntry.classList.add("is-empty");
         dom.cinemaEntryMeta.textContent = "本课画面制作中 · 生成后将自动出现封面";

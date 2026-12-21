@@ -24,6 +24,7 @@
   <link rel="stylesheet" href="css/cinema.css">
   <link rel="stylesheet" href="css/lesson-backdrop.css">
   <link rel="stylesheet" href="css/sidebar-collapse.css">
+  <link rel="stylesheet" href="css/words.css">
 </head>
 <body>
   <!-- Flagship Ambient Volumetric Lighting & Spatial Backdrop -->
@@ -389,6 +390,7 @@
             <div class="tablist" role="tablist" aria-label="学习模式切换">
               <button type="button" role="tab" id="tab-listen" aria-selected="true" tabindex="0">精听与字幕</button>
               <button type="button" role="tab" id="tab-dictation" aria-selected="false" tabindex="-1">听写填空</button>
+              <button type="button" role="tab" id="tab-words" aria-selected="false" tabindex="-1">课文新词</button>
               <button type="button" role="tab" id="tab-grammar-notes" aria-selected="false" tabindex="-1">语法笔记</button>
               <button type="button" role="tab" id="tab-original-text" aria-selected="false" tabindex="-1">课文原文</button>
               <button type="button" role="tab" id="tab-translation" aria-selected="false" tabindex="-1">中英笔译</button>
@@ -447,6 +449,28 @@
                 </div>
                 <div id="dictation-score-banner" class="score-banner" hidden></div>
                 <ol id="dictation-list" class="dictation-list"></ol>
+              </div>
+            </div>
+
+            <!-- Panel 2.5: Lesson New Words (spoken-first vocabulary) -->
+            <div role="tabpanel" id="panel-words" aria-labelledby="tab-words" hidden="until-found">
+              <div class="panel-surface card words-panel" id="words-panel">
+                <div class="panel-toolbar words-toolbar">
+                  <div class="words-head">
+                    <h2 class="panel-title">本课新词 · 口语优先</h2>
+                    <p class="panel-desc" id="words-desc">每课官方新词，带音标与英/美音单词朗读；常用词配口语例句，点击即可跟读。</p>
+                  </div>
+                  <div class="words-actions">
+                    <div class="words-accent" id="words-accent-group" role="group" aria-label="单词发音口音">
+                      <button type="button" class="seg-btn-sm" data-word-accent="en-GB" aria-pressed="true">英音 UK</button>
+                      <button type="button" class="seg-btn-sm" data-word-accent="en-US" aria-pressed="false">美音 US</button>
+                    </div>
+                    <button type="button" id="words-play-all-btn" class="btn btn-soft btn-sm" aria-pressed="false">连读全部</button>
+                    <button type="button" id="words-hide-cn-btn" class="btn btn-soft btn-sm" aria-pressed="false">遮住释义</button>
+                  </div>
+                </div>
+                <div class="words-stats" id="words-stats"></div>
+                <ol id="words-list" class="words-list"></ol>
               </div>
             </div>
 
@@ -1243,6 +1267,9 @@
   <script defer src="js/nce2-grammar-notes.js"></script>
   <script defer src="js/nce3-lessons.js"></script>
   <script defer src="js/nce3-grammar-notes.js"></script>
+  <script defer src="js/nce1-words.js"></script>
+  <script defer src="js/nce2-words.js"></script>
+  <script defer src="js/nce3-words.js"></script>
   <script defer src="js/audio-source.js"></script>
   <script defer src="js/storage.js"></script>
   <script defer src="js/app.js"></script>

@@ -9,6 +9,7 @@
   const MODULES = Book ? (Book.data("MODULES") || []) : (window.NCE1_MODULES || []);
   const STAGE_NOTES = Book ? (Book.data("STAGE_NOTES") || {}) : (window.NCE1_STAGE_NOTES || {});
   const GRAMMAR_NOTES = Book ? (Book.data("GRAMMAR_NOTES") || {}) : (window.NCE1_GRAMMAR_NOTES || {});
+  const WORDS = Book ? (Book.data("WORDS") || {}) : (window.NCE1_WORDS || {});
   const Storage = window.NCEStorage;
 
   /* ------------------------------------------------------------------------
@@ -74,6 +75,12 @@
     translationItems: [],
     translationHistoryOpen: false,
     translationHistoryPage: 0,
+
+    // 课文新词（口语优先）
+    wordsItems: [],
+    wordsHideCn: false,
+    wordsPlayingIndex: -1,
+    wordsPlayAll: false,
 
     // 自动保存笔记定时器
     notesSaveTimer: null
@@ -307,7 +314,16 @@
     rotateGuideHint: $("rotate-guide-hint"),
     rotateGuideSteps: $("rotate-guide-steps"),
     rotateGuideLandscapeBtn: $("rotate-guide-landscape"),
-    rotateGuideStayBtn: $("rotate-guide-stay")
+    rotateGuideStayBtn: $("rotate-guide-stay"),
+
+    // 课文新词（口语优先）
+    wordsPanel: $("words-panel"),
+    wordsDesc: $("words-desc"),
+    wordsStats: $("words-stats"),
+    wordsList: $("words-list"),
+    wordsPlayAllBtn: $("words-play-all-btn"),
+    wordsHideCnBtn: $("words-hide-cn-btn"),
+    wordAccentBtns: Array.from(document.querySelectorAll("#words-accent-group [data-word-accent]"))
   };
 
   /* ------------------------------------------------------------------------
@@ -892,6 +908,7 @@
     renderSentenceList();
     renderDictation();
     renderTranslation();
+    renderWords();
     renderGrammarAndVocab();
     renderGrammarNotes();
     renderOriginalText();
@@ -1236,6 +1253,7 @@
 
   // 统一播放官方音频：点击后立即进入加载态给视觉反馈，play() 成功/失败后再收起
   function playOfficial({ onError = null, silent = false, quiet = false } = {}) {
+    stopWordAudio();
     dom.audio.playbackRate = Number(state.settings.speed) || 1;
     state.isPlaying = true;
     // quiet：同一音频内重听当前句时不闪加载条（避免点击台词区时视觉上抖一下）
@@ -1354,6 +1372,7 @@
   }
 
   function stopAllPlayback() {
+    stopWordAudio();
     state.ttsSessionToken++;
     state.ttsPlayingSingleLine = false;
     clearShadowPause();
@@ -1445,6 +1464,7 @@
       announce("当前浏览器不支持语音合成，请导入本地 MP3 音频播放");
       return;
     }
+    stopWordAudio();
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     const voice = pickPreferredVoice(state.settings.accent || "en-GB");
@@ -2319,6 +2339,239 @@
     if (dom.translationScoreBanner) dom.translationScoreBanner.hidden = true;
     updateTranslationProgress();
     saveTranslationDrafts();
+  }
+
+  /* ------------------------------------------------------------------------
+     课文新词（口语优先）：音标 + 英/美音单词音频 + 口语例句
+     ------------------------------------------------------------------------ */
+  const WORD_SPEAK_ICON = '<svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>';
+  const WORD_EXAMPLE_ICON = '<svg aria-hidden="true" viewBox="0 0 24 24" width="11" height="11" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
+  let wordAudio = null;
+  let wordAudioToken = 0;
+
+  function wordAudioUrl(entry, accent) {
+    const dir = (BOOK && BOOK.key ? BOOK.key : "NCE1").toLowerCase();
+    const suffix = accent === "en-US" ? "a" : "e";
+    return `audio-words/${dir}/${entry.a}_${suffix}.mp3`;
+  }
+
+  function getWordAudio() {
+    if (!wordAudio) {
+      wordAudio = new Audio();
+      wordAudio.preload = "auto";
+      wordAudio.addEventListener("ended", () => {
+        if (!state.wordsPlayAll) {
+          clearWordSpeaking();
+          return;
+        }
+        playWord(state.wordsPlayingIndex + 1, { chain: true });
+      });
+      wordAudio.addEventListener("error", () => {
+        handleWordAudioError(wordAudioToken);
+      });
+    }
+    return wordAudio;
+  }
+
+  function handleWordAudioError(token) {
+    if (token !== wordAudioToken) return;
+    const entry = state.wordsItems[state.wordsPlayingIndex];
+    if (state.wordsPlayAll) {
+      state.wordsPlayAll = false;
+      updateWordsPlayAllUI();
+    }
+    clearWordSpeaking();
+    if (entry && entry.w) speakTextOnce(entry.w);
+  }
+
+  function clearWordSpeaking() {
+    state.wordsPlayingIndex = -1;
+    if (dom.wordsList) {
+      dom.wordsList.querySelectorAll(".word-card.is-speaking").forEach((el) => el.classList.remove("is-speaking"));
+    }
+  }
+
+  function setWordSpeaking(index) {
+    state.wordsPlayingIndex = index;
+    if (!dom.wordsList) return;
+    dom.wordsList.querySelectorAll(".word-card").forEach((el) => {
+      el.classList.toggle("is-speaking", Number(el.dataset.index) === index);
+    });
+  }
+
+  function updateWordsPlayAllUI() {
+    if (!dom.wordsPlayAllBtn) return;
+    dom.wordsPlayAllBtn.setAttribute("aria-pressed", String(state.wordsPlayAll));
+    dom.wordsPlayAllBtn.textContent = state.wordsPlayAll ? "停止连读" : "连读全部";
+  }
+
+  function stopWordAudio() {
+    wordAudioToken++;
+    if (state.wordsPlayAll) {
+      state.wordsPlayAll = false;
+      updateWordsPlayAllUI();
+    }
+    clearWordSpeaking();
+    if (wordAudio) {
+      try { wordAudio.pause(); } catch (e) {}
+      try { wordAudio.currentTime = 0; } catch (e) {}
+    }
+  }
+
+  // 点单词发音 / 连读时让课文播放器暂时停下，避免两路英文叠在一起
+  function pauseLessonForWord() {
+    if (!state.isPlaying) return;
+    clearShadowPause();
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    if (state.sourceMode === "official" && dom.audio && !dom.audio.paused) dom.audio.pause();
+    state.isPlaying = false;
+    setAudioLoading(false);
+    updatePlayButtonUI();
+  }
+
+  function playWord(index, { chain = false } = {}) {
+    const items = state.wordsItems;
+    if (!items.length) return;
+    if (index < 0 || index >= items.length) {
+      stopWordAudio();
+      return;
+    }
+    const entry = items[index];
+    const accent = state.settings.accent === "en-US" ? "en-US" : "en-GB";
+    const audio = getWordAudio();
+    const token = ++wordAudioToken;
+    if (!chain) pauseLessonForWord();
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    setWordSpeaking(index);
+    audio.src = wordAudioUrl(entry, accent);
+    audio.playbackRate = 1;
+    let p;
+    try { p = audio.play(); } catch (e) { p = null; }
+    if (p && typeof p.catch === "function") {
+      p.catch(() => {
+        if (token !== wordAudioToken) return;
+        handleWordAudioError(token);
+      });
+    }
+  }
+
+  function togglePlayAllWords() {
+    if (!state.wordsItems.length) return;
+    if (state.wordsPlayAll) {
+      stopWordAudio();
+      return;
+    }
+    state.wordsPlayAll = true;
+    updateWordsPlayAllUI();
+    playWord(0, { chain: true });
+  }
+
+  function speakWordExample(entry) {
+    if (!entry || !entry.ex) return;
+    stopWordAudio();
+    speakTextOnce(entry.ex);
+  }
+
+  function syncWordHideCnUI() {
+    if (dom.wordsPanel) dom.wordsPanel.classList.toggle("is-hiding-cn", state.wordsHideCn);
+    if (dom.wordsHideCnBtn) {
+      dom.wordsHideCnBtn.setAttribute("aria-pressed", String(state.wordsHideCn));
+      dom.wordsHideCnBtn.textContent = state.wordsHideCn ? "显示释义" : "遮住释义";
+    }
+  }
+
+  function toggleWordsHideCn() {
+    state.wordsHideCn = !state.wordsHideCn;
+    syncWordHideCnUI();
+    if (!state.wordsHideCn && dom.wordsList) {
+      dom.wordsList.querySelectorAll(".word-card.is-cn-shown").forEach((el) => el.classList.remove("is-cn-shown"));
+    }
+    announce(state.wordsHideCn ? "已遮住中文释义，点击单词卡片可单独揭示" : "已显示中文释义");
+  }
+
+  function renderWords() {
+    if (!dom.wordsList) return;
+    stopWordAudio();
+    const items = WORDS[state.currentUnitId] || [];
+    state.wordsItems = items;
+    dom.wordsList.innerHTML = "";
+    syncWordHideCnUI();
+    updateWordsPlayAllUI();
+    if (!items.length) {
+      if (dom.wordsDesc) dom.wordsDesc.textContent = "本课暂无新词数据。";
+      if (dom.wordsStats) dom.wordsStats.innerHTML = "";
+      dom.wordsList.innerHTML = '<li class="words-empty">本课暂无新词数据</li>';
+      return;
+    }
+    const exCount = items.filter((it) => it.ex).length;
+    const oralCount = items.filter((it) => it.exSrc === "oral").length;
+    if (dom.wordsDesc) {
+      dom.wordsDesc.textContent = `本课官方新词 ${items.length} 个，${exCount} 个带口语例句；点喇叭听单词发音，点例句跟着读。`;
+    }
+    if (dom.wordsStats) {
+      dom.wordsStats.innerHTML =
+        `<span class="words-stat">本课新词 <strong>${items.length}</strong> 个</span>` +
+        `<span class="words-stat">口语例句 <strong>${exCount}</strong> 句${oralCount ? `（常用词 ${oralCount}）` : ""}</span>` +
+        `<span class="words-stat">英音 / 美音可切换</span>` +
+        `<span class="words-stat">遮住释义后可点击卡片自测</span>`;
+    }
+    const frag = document.createDocumentFragment();
+    items.forEach((entry, idx) => {
+      const li = document.createElement("li");
+      li.className = "word-card";
+      li.dataset.index = String(idx);
+      const badge = entry.exSrc === "oral" ? "口语例句" : "课文原句";
+      const exHtml = entry.ex
+        ? `<div class="word-example">` +
+            `<div class="word-example-head">` +
+              `<span class="word-example-badge${entry.exSrc === "oral" ? " is-oral" : ""}">${badge}</span>` +
+              `<button type="button" class="word-example-play" aria-label="朗读例句：${escapeHtml(entry.ex)}" title="朗读例句">${WORD_EXAMPLE_ICON}</button>` +
+            `</div>` +
+            `<p class="word-example-en" lang="en">${escapeHtml(entry.ex)}</p>` +
+            (entry.exCn ? `<p class="word-example-cn">${escapeHtml(entry.exCn)}</p>` : "") +
+          `</div>`
+        : "";
+      li.innerHTML =
+        `<div class="word-top">` +
+          `<div class="word-lead">` +
+            `<span class="word-text" lang="en">${escapeHtml(entry.w)}</span>` +
+            `<span class="word-ipa" lang="en">${escapeHtml(entry.ipa || "")}</span>` +
+            (entry.pos ? `<span class="word-pos">${escapeHtml(entry.pos)}</span>` : "") +
+          `</div>` +
+          `<button type="button" class="word-play-btn" aria-label="朗读单词 ${escapeHtml(entry.w)}" title="听单词发音">${WORD_SPEAK_ICON}</button>` +
+        `</div>` +
+        `<div class="word-cn">${escapeHtml(entry.cn || "")}</div>` +
+        exHtml;
+      li.querySelector(".word-play-btn").addEventListener("click", (e) => {
+        e.stopPropagation();
+        playWord(idx, { chain: false });
+      });
+      const exBtn = li.querySelector(".word-example-play");
+      if (exBtn) {
+        exBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          speakWordExample(entry);
+        });
+      }
+      li.addEventListener("click", () => {
+        if (state.wordsHideCn) li.classList.toggle("is-cn-shown");
+      });
+      frag.appendChild(li);
+    });
+    dom.wordsList.appendChild(frag);
+  }
+
+  function syncAccentButtons() {
+    const cur = state.settings.accent === "en-US" ? "en-US" : "en-GB";
+    for (const b of dom.accentBtns) b.setAttribute("aria-pressed", String(b.dataset.accent === cur));
+    for (const b of dom.wordAccentBtns) b.setAttribute("aria-pressed", String(b.dataset.wordAccent === cur));
+  }
+
+  function setAccent(accent) {
+    state.settings.accent = accent === "en-US" ? "en-US" : "en-GB";
+    Storage.saveSettings(state.settings);
+    syncAccentButtons();
+    announce(`已切换为${state.settings.accent === "en-US" ? "美音" : "英音"}发音`);
   }
 
   /* ------------------------------------------------------------------------
@@ -3286,15 +3539,20 @@
     });
 
     for (const btn of dom.accentBtns) {
+      btn.addEventListener("click", () => setAccent(btn.dataset.accent));
+    }
+
+    // 课文新词：口音切换（与播放器口音共用同一设置）、连读全部、遮住释义
+    for (const btn of dom.wordAccentBtns) {
       btn.addEventListener("click", () => {
-        state.settings.accent = btn.dataset.accent;
-        Storage.saveSettings(state.settings);
-        for (const b of dom.accentBtns) {
-          b.setAttribute("aria-pressed", String(b === btn));
+        setAccent(btn.dataset.wordAccent);
+        if (state.wordsPlayingIndex >= 0) {
+          playWord(state.wordsPlayingIndex, { chain: state.wordsPlayAll });
         }
-        announce(`已切换为${btn.textContent}发音`);
       });
     }
+    if (dom.wordsPlayAllBtn) dom.wordsPlayAllBtn.addEventListener("click", togglePlayAllWords);
+    if (dom.wordsHideCnBtn) dom.wordsHideCnBtn.addEventListener("click", toggleWordsHideCn);
 
     // 播放器控制
     dom.playPauseBtn.addEventListener("click", togglePlayPause);
@@ -4712,9 +4970,7 @@
     // 恢复保存的播放/视图偏好
     syncSpeedControl();
     syncShadowControl();
-    for (const b of dom.accentBtns) {
-      b.setAttribute("aria-pressed", String(b.dataset.accent === (state.settings.accent || "en-GB")));
-    }
+    syncAccentButtons();
     for (const c of dom.viewModeChips) {
       c.setAttribute("aria-pressed", String(c.dataset.view === (state.settings.viewMode || "bilingual")));
     }

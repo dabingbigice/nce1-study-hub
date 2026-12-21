@@ -952,6 +952,7 @@ window.NCE1_LESSONS_PART2 = [
       { en: "Nothing at all.", cn: "什么都没有。" },
       { en: "Let's try the back door.", cn: "我们试试后门吧。" },
       { en: "Look! Everyone's in the garden.", cn: "看！大家都在花园里。" },
+      { en: "Hello, Helen. Hello, Jim.", cn: "你好，海伦。你好，吉姆。" },
       { en: "Everybody wants to have lunch in the garden.", cn: "大家都想在花园里吃午饭。" },
       { en: "It's nice and warm out here.", cn: "这里又好又暖和。" },
       { en: "Come and have something to drink.", cn: "来喝点什么吧。" },

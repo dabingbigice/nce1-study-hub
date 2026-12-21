@@ -1,7 +1,23 @@
 /* ==========================================================================
    B 站配套课程入口（第一册）
-   位于课文 Hero 顶部左侧，点击在新标签页打开对应课时的第一个分 P。
+   位于课文英文标题右侧，点击在新标签页打开对应课时的第一个分 P。
    ========================================================================== */
+
+.hero-title-row {
+  display: flex;
+  align-items: center;
+  gap: 12px 18px;
+  flex-wrap: wrap;
+}
+
+.hero-title-row h1 {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.hero-title-row .bili-course-btn {
+  flex: none;
+}
 
 .bili-course-btn {
   position: relative;

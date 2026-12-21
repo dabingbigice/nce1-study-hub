@@ -3881,13 +3881,13 @@
   }
 
   /* ------------------------------------------------------------------------
-     背景图自动切换间隔：滑块 20–60 秒，默认 60 秒；顶栏与设置弹窗两个滑块同步
+     背景图自动切换间隔：滑块 20–60 秒，默认 20 秒；设置弹窗滑块实时生效
      ------------------------------------------------------------------------ */
   const BG_INTERVAL_KEY = "nce-bg-interval";
   const BG_INTERVAL_MIN = 20;
   const BG_INTERVAL_MAX = 60;
   const BG_INTERVAL_STEP = 5;
-  const BG_INTERVAL_DEFAULT = 60;
+  const BG_INTERVAL_DEFAULT = 20;
   let lessonSceneIntervalMs = BG_INTERVAL_DEFAULT * 1000;
 
   function normalizeBgInterval(v) {

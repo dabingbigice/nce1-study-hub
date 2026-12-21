@@ -157,9 +157,39 @@
   color: var(--text-primary);
 }
 
+/* 顶栏背景切换间隔滑块：与深浅滑块同款，宽度更紧凑 */
+.bg-interval-control .bg-opacity-slider { width: 68px; }
+.bg-interval-control .bg-opacity-value { min-width: 30px; }
+
+/* 设置弹窗里的切换间隔滑块：整行可拖动，手机/平板同样可调 */
+.setting-range-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--bg-page);
+  color: var(--text-secondary);
+}
+.setting-range-row .bg-opacity-slider {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+}
+.setting-range-row .bg-opacity-value {
+  min-width: 46px;
+  font-size: 0.84rem;
+}
+
 /* 手机竖屏与手机横屏（≤960）都收进设置面板，顶栏不参与显示，避免横屏顶栏被滑块撑出视口 */
 @media (max-width: 960px) {
   .bg-opacity-control { display: none; }
+}
+
+/* 中等宽度桌面顶栏空间有限：顶栏只保留深浅滑块，切换间隔可在「设置」里调 */
+@media (max-width: 1279px) {
+  .bg-interval-control { display: none; }
 }
 
 /* 面板只用极淡的纯色半透明底保证文字可读，不做背景模糊，图片原样透出 */

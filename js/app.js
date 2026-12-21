@@ -119,6 +119,10 @@
     bgOpacityValue: $("bg-opacity-value"),
     bgOpacityTip: $("bg-opacity-tip"),
     bgOpacityTipClose: $("bg-opacity-tip-close"),
+    bgIntervalSlider: $("bg-interval-slider"),
+    bgIntervalValue: $("bg-interval-value"),
+    bgIntervalDialogSlider: $("bg-interval-dialog-slider"),
+    bgIntervalDialogValue: $("bg-interval-dialog-value"),
     sidebarCollapseLabel: $("sidebar-collapse-label"),
     sidebarBackdrop: $("sidebar-backdrop"),
     lessonSearch: $("lesson-search"),
@@ -3877,10 +3881,60 @@
   }
 
   /* ------------------------------------------------------------------------
+     背景图自动切换间隔：滑块 20–60 秒，默认 60 秒；顶栏与设置弹窗两个滑块同步
+     ------------------------------------------------------------------------ */
+  const BG_INTERVAL_KEY = "nce-bg-interval";
+  const BG_INTERVAL_MIN = 20;
+  const BG_INTERVAL_MAX = 60;
+  const BG_INTERVAL_STEP = 5;
+  const BG_INTERVAL_DEFAULT = 60;
+  let lessonSceneIntervalMs = BG_INTERVAL_DEFAULT * 1000;
+
+  function normalizeBgInterval(v) {
+    const n = Number(v);
+    if (!Number.isFinite(n)) return BG_INTERVAL_DEFAULT;
+    const clamped = Math.min(BG_INTERVAL_MAX, Math.max(BG_INTERVAL_MIN, n));
+    return Math.round((clamped - BG_INTERVAL_MIN) / BG_INTERVAL_STEP) * BG_INTERVAL_STEP + BG_INTERVAL_MIN;
+  }
+
+  function loadBgInterval() {
+    try {
+      const raw = localStorage.getItem(BG_INTERVAL_KEY);
+      if (raw === null || raw === "") return BG_INTERVAL_DEFAULT;
+      return normalizeBgInterval(raw);
+    } catch (e) {
+      return BG_INTERVAL_DEFAULT;
+    }
+  }
+
+  function applyBgInterval(v, persist = false) {
+    const sec = normalizeBgInterval(v);
+    lessonSceneIntervalMs = sec * 1000;
+    if (dom.bgIntervalSlider) dom.bgIntervalSlider.value = String(sec);
+    if (dom.bgIntervalValue) dom.bgIntervalValue.textContent = sec + "s";
+    if (dom.bgIntervalDialogSlider) dom.bgIntervalDialogSlider.value = String(sec);
+    if (dom.bgIntervalDialogValue) dom.bgIntervalDialogValue.textContent = sec + " 秒";
+    if (persist) {
+      try { localStorage.setItem(BG_INTERVAL_KEY, String(sec)); } catch (e) {}
+    }
+    // 当前有等待中的背景切换定时器时立即按新间隔重排
+    rescheduleLessonSceneInterval();
+  }
+
+  function setupBgIntervalControl() {
+    applyBgInterval(loadBgInterval(), false);
+    const bind = (el) => {
+      if (!el) return;
+      el.addEventListener("input", (e) => applyBgInterval(e.target.value, true));
+    };
+    bind(dom.bgIntervalSlider);
+    bind(dom.bgIntervalDialogSlider);
+  }
+
+  /* ------------------------------------------------------------------------
      全页背景幻灯片：复用课文分镜，柔和交叉淡入铺满整个页面（像电影一样切换）
      ------------------------------------------------------------------------ */
-  const LESSON_SCENE_INTERVAL = 60000;
-  const lessonScene = { token: 0, timerId: 0, front: null };
+  const lessonScene = { token: 0, timerId: 0, front: null, step: null };
 
   // 随机挑一张分镜；exclude >= 0 时避开当前这张，避免"随机"到同一图看起来没切换
   function pickRandomSceneIndex(length, exclude = -1) {
@@ -3895,6 +3949,7 @@
     lessonScene.token++;
     clearTimeout(lessonScene.timerId);
     lessonScene.timerId = 0;
+    lessonScene.step = null;
     [dom.lessonSceneFrameA, dom.lessonSceneFrameB].forEach((img) => {
       if (!img) return;
       img.classList.remove("is-visible");
@@ -3905,12 +3960,21 @@
     lessonScene.front = null;
   }
 
+  // 调整切换间隔时：若当前有等待中的轮播定时器就立即按新间隔重排；
+  // 若正处在本轮切图 await 中（timerId 已清零），等它结束时自然会用最新间隔
+  function rescheduleLessonSceneInterval() {
+    if (!lessonScene.timerId || !lessonScene.step) return;
+    clearTimeout(lessonScene.timerId);
+    lessonScene.timerId = setTimeout(lessonScene.step, lessonSceneIntervalMs);
+  }
+
   async function startLessonSceneBackdrop(scenes, unitId) {
     const layers = [dom.lessonSceneFrameA, dom.lessonSceneFrameB].filter(Boolean);
     if (!dom.lessonSceneBackdrop || !layers.length || !scenes.length) return;
     const token = ++lessonScene.token;
     clearTimeout(lessonScene.timerId);
     lessonScene.timerId = 0;
+    lessonScene.step = null;
 
     // 随机选一张作为初始背景，不再固定第 0 张
     let index = pickRandomSceneIndex(scenes.length);
@@ -3927,6 +3991,7 @@
     if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     const step = async () => {
+      lessonScene.timerId = 0;
       if (token !== lessonScene.token || state.currentUnitId !== unitId) return;
       // 打开剧场时暂停背景切换，避免两层动画叠加
       if (!document.hidden && !cinema.open) {
@@ -3946,9 +4011,10 @@
           }, 1700);
         }
       }
-      if (token === lessonScene.token) lessonScene.timerId = setTimeout(step, LESSON_SCENE_INTERVAL);
+      if (token === lessonScene.token) lessonScene.timerId = setTimeout(lessonScene.step, lessonSceneIntervalMs);
     };
-    lessonScene.timerId = setTimeout(step, LESSON_SCENE_INTERVAL);
+    lessonScene.step = step;
+    lessonScene.timerId = setTimeout(lessonScene.step, lessonSceneIntervalMs);
   }
 
   const CINEMA_COVER_INTERVAL = 4200;
@@ -4627,6 +4693,7 @@
     applyBookChrome();
     applyVisualStyle(getSavedVisualStyle(), false, true);
     setupBgOpacityControl();
+    setupBgIntervalControl();
     syncThemeRadios();
     closeMobileSidebar();
     restoreSidebarCollapsed();

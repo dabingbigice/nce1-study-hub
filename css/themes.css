@@ -202,7 +202,8 @@ html, body {
 
 /* One-click scrollable flagship style pill dock right in header */
 .header-left {
-  flex: 0 1 auto;
+  /* 顶栏：左侧品牌可收缩省略，右侧操作区（滑块+按钮）始终完整留在视口内 */
+  flex: 1 1 auto;
   min-width: 0;
 }
 
@@ -211,7 +212,7 @@ html, body {
 }
 
 .header-actions {
-  flex: 0 1 auto;
+  flex: 0 0 auto;
   min-width: 0;
 }
 

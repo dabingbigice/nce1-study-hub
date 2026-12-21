@@ -441,6 +441,7 @@
   /* ------------------------------------------------------------------------
      主题系统 (3态明暗覆盖 + 5套旗舰官网视觉风格)
      ------------------------------------------------------------------------ */
+  /* 顺序必须与风格工坊卡片（index.html #style-gallery）的展示顺序一致，T 键轮换才会按视觉顺序切换 */
   const UI_STYLES = [
     { id: "linear", name: "曜石星穹" },
     { id: "apple", name: "苹果琉璃" },
@@ -453,6 +454,14 @@
     { id: "github", name: "星云深空" },
     { id: "figma", name: "多巴胺几何" },
     /* PRO 主题集（css/themes-pro.css · js/themes-pro.js） */
+    { id: "quantum", name: "量子座舱" },
+    { id: "aurora", name: "流光岛屿" },
+    { id: "bento", name: "便当矩阵" },
+    { id: "cyberpunk", name: "赛博朋克" },
+    { id: "synthwave", name: "复古日落" },
+    { id: "swiss", name: "瑞士商务" },
+    { id: "ink", name: "墨金国风" },
+    { id: "deepsea", name: "深海荧光" },
     { id: "nvidia", name: "绿芯算力" },
     { id: "spacex", name: "星舰黑幕" },
     { id: "fluent", name: "云母微软" },
@@ -461,15 +470,7 @@
     { id: "notion", name: "墨笔札记" },
     { id: "openai", name: "鼠尾草" },
     { id: "airbnb", name: "珊瑚暖居" },
-    { id: "playstation", name: "蓝光殿堂" },
-    { id: "cyberpunk", name: "赛博朋克" },
-    { id: "synthwave", name: "复古日落" },
-    { id: "swiss", name: "瑞士商务" },
-    { id: "ink", name: "墨金国风" },
-    { id: "deepsea", name: "深海荧光" },
-    { id: "quantum", name: "量子座舱" },
-    { id: "aurora", name: "流光岛屿" },
-    { id: "bento", name: "便当矩阵" }
+    { id: "playstation", name: "蓝光殿堂" }
   ];
 
   const darkMedia = window.matchMedia("(prefers-color-scheme: dark)");
@@ -539,11 +540,18 @@
     }
   }
 
-  function cycleVisualStyle() {
+  function cycleVisualStyle(step = 1) {
     const cur = getSavedVisualStyle();
     const idx = UI_STYLES.findIndex((s) => s.id === cur);
-    const next = UI_STYLES[(idx + 1) % UI_STYLES.length];
+    const next = UI_STYLES[(idx + step + UI_STYLES.length) % UI_STYLES.length];
     applyVisualStyle(next.id, true, false);
+    // 风格工坊打开时，轮换后把当前生效的卡片滚入可见范围，便于准确确认/继续切换
+    if (dom.styleDialog && dom.styleDialog.open) {
+      const activeCard = dom.styleDialog.querySelector('.style-card[aria-pressed="true"]');
+      if (activeCard && typeof activeCard.scrollIntoView === "function") {
+        activeCard.scrollIntoView({ block: "nearest", inline: "nearest" });
+      }
+    }
   }
 
   darkMedia.addEventListener("change", updateSystemThemeHint);
@@ -3986,7 +3994,15 @@
       const tag = active?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
       if (active && active.isContentEditable) return;
-      if (document.querySelector("dialog[open]")) return;
+      const openDialog = document.querySelector("dialog[open]");
+      if (openDialog) {
+        // 风格工坊内允许 T 键即时轮换风格（与工坊提示一致）；其他弹窗仍避让全部快捷键
+        if (openDialog.id === "style-dialog" && e.key.toLowerCase() === "t" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          e.preventDefault();
+          cycleVisualStyle(e.shiftKey ? -1 : 1);
+        }
+        return;
+      }
       const interactive = Boolean(active && active.closest && active.closest('button, a[href], summary, [role="button"], [role="tab"], [contenteditable="true"]'));
       if (e.code === "Space" && interactive) return;
       const onTab = Boolean(active && active.closest && active.closest('[role="tab"]'));
@@ -4008,8 +4024,8 @@
         const nextView = state.settings.viewMode === "blind" ? "bilingual" : "blind";
         const chip = dom.viewModeChips.find((c) => c.dataset.view === nextView);
         if (chip) chip.click();
-      } else if (e.key.toLowerCase() === "t") {
-        cycleVisualStyle();
+      } else if (e.key.toLowerCase() === "t" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        cycleVisualStyle(e.shiftKey ? -1 : 1);
       } else if (e.key === "[") {
         if (state.currentUnitId > 1) loadUnit(state.currentUnitId - 1, true);
       } else if (e.key === "]") {

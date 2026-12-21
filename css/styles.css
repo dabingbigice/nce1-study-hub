@@ -1629,13 +1629,14 @@ progress {
 }
 
 /* —— 中文全文：连续段落 —— */
+/* 笔译区文字统一用主题主文字色 --text-primary，随明/暗主题自适应，
+   避免过去写死黑色在深色主题下看不清的问题。 */
 .translation-source {
-  --tr-ink: #0d0f12;
   margin-bottom: 18px;
   font-size: 1.22rem;
   font-weight: 700;
   line-height: 2;
-  color: var(--tr-ink);
+  color: var(--text-primary);
   letter-spacing: 0.01em;
   max-width: 980px;
 }
@@ -1663,7 +1664,7 @@ progress {
   border-bottom: 1.5px solid color-mix(in oklab, var(--text-primary) 16%, transparent);
   border-radius: 0;
   background: transparent;
-  color: var(--tr-ink, #0d0f12);
+  color: var(--text-primary);
   caret-color: var(--accent);
   font-family: var(--font-serif);
   font-size: 1.08rem;
@@ -1735,7 +1736,7 @@ progress {
 .translation-row.is-correct .fb-tag { background: var(--success); }
 .translation-row.is-wrong .fb-tag { background: var(--danger); }
 .fb-answer {
-  color: var(--tr-ink, #0d0f12);
+  color: var(--text-primary);
   font-family: var(--font-serif);
   font-size: 0.98rem;
   font-weight: 600;
@@ -1767,7 +1768,7 @@ progress {
   margin: 0;
   font-size: 1rem;
   font-weight: 700;
-  color: var(--tr-ink, #0d0f12);
+  color: var(--text-primary);
 }
 
 .translation-history-count {
@@ -1798,12 +1799,12 @@ progress {
   margin-bottom: 8px;
 }
 
-/* 句子中文（醒目黑色） */
+/* 句子中文（醒目，随主题自适应主文字色） */
 .translation-history-cn {
   font-size: 1rem;
   font-weight: 700;
   line-height: 1.5;
-  color: var(--tr-ink, #0d0f12);
+  color: var(--text-primary);
 }
 
 /* 错误次数徽章 */
@@ -3880,4 +3881,117 @@ code {
 .cloze-input {
   background: transparent;
   color: light-dark(#0b0d10, #ece9e2);
+}
+
+/* -------------------------------------------------------------------------
+   竖屏横屏引导层（触屏设备竖屏时提示旋转，横屏/桌面端不显示）
+   配色全部走主题变量，自动适配明暗主题
+   ------------------------------------------------------------------------- */
+.rotate-guide {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: color-mix(in srgb, var(--bg-page) 82%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  animation: rotate-guide-in 0.25s ease both;
+}
+.rotate-guide[hidden] { display: none !important; }
+@keyframes rotate-guide-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.rotate-guide-card {
+  width: min(380px, 100%);
+  padding: 30px 24px 26px;
+  border-radius: 20px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-dialog);
+  text-align: center;
+  color: var(--text-primary);
+  animation: rotate-guide-card-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes rotate-guide-card-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+.rotate-guide-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 76px;
+  height: 76px;
+  margin-bottom: 16px;
+  border-radius: 18px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.rotate-guide-title {
+  margin: 0 0 8px;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.rotate-guide-desc {
+  margin: 0;
+  font-size: 0.94rem;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+.rotate-guide-hint {
+  margin: 12px 0 0;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+.rotate-guide-hint[hidden] { display: none !important; }
+.rotate-guide-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 22px;
+}
+.rotate-guide-actions .btn {
+  flex: 1;
+  justify-content: center;
+  padding: 11px 14px;
+  font-size: 0.96rem;
+}
+
+/* 剧场内旋转提示：竖屏进入放映时在画面顶部轻提示 */
+.cinema-rotate-tip {
+  position: absolute;
+  top: 76px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 15px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.62);
+  color: #fff;
+  font-size: 0.84rem;
+  line-height: 1.4;
+  white-space: nowrap;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  animation: cinema-rotate-tip-in 0.3s ease both;
+}
+.cinema-rotate-tip[hidden] { display: none !important; }
+.cinema-rotate-tip svg { flex: none; }
+@keyframes cinema-rotate-tip-in {
+  from { opacity: 0; transform: translate(-50%, -8px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+@media (orientation: landscape) {
+  .rotate-guide { display: none !important; }
 }

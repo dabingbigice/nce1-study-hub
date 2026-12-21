@@ -1156,6 +1156,12 @@
       <div class="cinema-veil" id="cinema-veil" aria-hidden="true"></div>
       <div class="cinema-top-shade" aria-hidden="true"></div>
 
+      <!-- 竖屏进入放映时的旋转提示，横屏后自动消失 -->
+      <div class="cinema-rotate-tip" id="cinema-rotate-tip" hidden>
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="15" rx="2.2"/><path d="M11 18.5h2"/><path d="M4.5 9.5a8 8 0 0 1 14.6-2.2M19.5 3.2v4.4h-4.4"/></svg>
+        <span>横屏观看画面更完整</span>
+      </div>
+
       <header class="cinema-topbar">
         <div class="cinema-heading">
           <span class="cinema-kicker">LESSON CINEMA · 本课剧场</span>
@@ -1180,6 +1186,29 @@
       </div>
     </div>
   </dialog>
+
+  <!-- 竖屏引导层：触屏设备竖屏时提示旋转到横屏，横屏/桌面端不显示 -->
+  <div id="rotate-guide" class="rotate-guide" role="dialog" aria-label="横屏观看建议" hidden>
+    <div class="rotate-guide-card">
+      <div class="rotate-guide-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="7" y="2.5" width="10" height="15" rx="2.2"/>
+          <path d="M11 18.5h2"/>
+          <path d="M4.5 9.5a8 8 0 0 1 14.6-2.2" opacity="0.9"/>
+          <path d="M19.5 3.2v4.4h-4.4" opacity="0.9"/>
+          <path d="M19.5 14.5a8 8 0 0 1-14.6 2.2" opacity="0.55"/>
+          <path d="M4.5 20.8v-4.4h4.4" opacity="0.55"/>
+        </svg>
+      </div>
+      <h2 class="rotate-guide-title">横屏观看体验更佳</h2>
+      <p class="rotate-guide-desc">旋转手机到横屏，可完整查看课程页面与剧场画面</p>
+      <p class="rotate-guide-hint" id="rotate-guide-hint" hidden>请关闭屏幕「旋转锁定」，再将手机横过来</p>
+      <div class="rotate-guide-actions">
+        <button type="button" id="rotate-guide-landscape" class="btn btn-primary">横屏观看</button>
+        <button type="button" id="rotate-guide-stay" class="btn btn-soft">竖屏继续</button>
+      </div>
+    </div>
+  </div>
 
   <script defer src="js/book-config.js"></script>
   <script defer src="js/lessons-part1.js"></script>

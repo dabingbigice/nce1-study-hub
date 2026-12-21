@@ -292,7 +292,14 @@
     cinemaPlayBtn: $("cinema-play-btn"),
     cinemaTimelineFill: $("cinema-timeline-fill"),
     cinemaTime: $("cinema-time"),
-    cinemaCounter: $("cinema-counter")
+    cinemaCounter: $("cinema-counter"),
+    cinemaRotateTip: $("cinema-rotate-tip"),
+
+    // 竖屏横屏引导层
+    rotateGuide: $("rotate-guide"),
+    rotateGuideHint: $("rotate-guide-hint"),
+    rotateGuideLandscapeBtn: $("rotate-guide-landscape"),
+    rotateGuideStayBtn: $("rotate-guide-stay")
   };
 
   /* ------------------------------------------------------------------------
@@ -1694,10 +1701,15 @@
     dom.dictationList.innerHTML = "";
     dom.dictationScoreBanner.hidden = true;
     state.dictationItems = [];
+    dictationRevealed = false;
+    setDictationRevealLabel(false);
 
     const fragment = document.createDocumentFragment();
 
     lines.forEach((line, lineIdx) => {
+      // 跳过 "Lesson N" 课次标题行：它不是课文内容，混进听写里很累赘
+      // 注意保留原始 lineIdx，播放按钮依赖它对应 LRC 音频时间轴
+      if (/^Lesson\s+\d+$/i.test((line.en || "").trim())) return;
       const li = document.createElement("li");
       li.className = "dictation-row";
 
@@ -1766,6 +1778,12 @@
         state.dictationItems.push({ input, answer: word, corrSpan });
 
         input.addEventListener("input", () => {
+          // 用户一旦手动改动，就退出“显示答案”状态，避免按钮文案与画面不符
+          if (dictationRevealed) {
+            dictationRevealed = false;
+            setDictationRevealLabel(false);
+            for (const it of state.dictationItems) it.beforeReveal = null;
+          }
           input.classList.remove("is-correct", "is-wrong");
           corrSpan.hidden = true;
         });
@@ -1802,6 +1820,12 @@
 
   function checkDictationAnswers() {
     if (!state.dictationItems.length) return;
+    // 批改会重新判定对错，先退出“显示答案”状态，避免快照与批改结果冲突
+    if (dictationRevealed) {
+      dictationRevealed = false;
+      setDictationRevealLabel(false);
+      for (const it of state.dictationItems) it.beforeReveal = null;
+    }
     let correct = 0;
     for (const item of state.dictationItems) {
       const val = item.input.value.trim().toLowerCase();
@@ -1824,13 +1848,47 @@
     announce(dom.dictationScoreBanner.textContent);
   }
 
+  // 听写“显示答案”切换状态：显示前保存用户原输入与批改痕迹，再点一次完整还原。
+  let dictationRevealed = false;
+
+  function setDictationRevealLabel(revealed) {
+    if (!dom.dictationRevealBtn) return;
+    dom.dictationRevealBtn.textContent = revealed ? "隐藏答案" : "显示答案";
+    dom.dictationRevealBtn.setAttribute("aria-pressed", revealed ? "true" : "false");
+  }
+
   function revealDictationAnswers() {
-    for (const item of state.dictationItems) {
-      item.input.value = item.answer;
-      item.input.classList.remove("is-wrong");
-      item.input.classList.add("is-correct");
-      item.corrSpan.hidden = true;
+    const revealing = !dictationRevealed;
+    if (revealing) {
+      // 进入显示：逐项快照当前值/类名/纠错提示，再填入正确答案
+      for (const item of state.dictationItems) {
+        item.beforeReveal = {
+          value: item.input.value,
+          correct: item.input.classList.contains("is-correct"),
+          wrong: item.input.classList.contains("is-wrong"),
+          corrText: item.corrSpan.textContent,
+          corrHidden: item.corrSpan.hidden
+        };
+        item.input.value = item.answer;
+        item.input.classList.remove("is-wrong");
+        item.input.classList.add("is-correct");
+        item.corrSpan.hidden = true;
+      }
+    } else {
+      // 退出显示：还原到点“显示答案”之前的状态
+      for (const item of state.dictationItems) {
+        const snap = item.beforeReveal;
+        if (!snap) continue;
+        item.input.value = snap.value;
+        item.input.classList.toggle("is-correct", snap.correct);
+        item.input.classList.toggle("is-wrong", snap.wrong);
+        item.corrSpan.textContent = snap.corrText;
+        item.corrSpan.hidden = snap.corrHidden;
+        item.beforeReveal = null;
+      }
     }
+    dictationRevealed = revealing;
+    setDictationRevealLabel(revealing);
   }
 
   /* ------------------------------------------------------------------------
@@ -4077,7 +4135,7 @@
     try {
       if (typeof el.requestFullscreen === "function") {
         const p = el.requestFullscreen({ navigationUI: "hide" });
-        if (p && typeof p.catch === "function") p.catch(() => {});
+        if (p && typeof p.then === "function") p.then(lockLandscape).catch(() => {});
       } else if (typeof el.webkitRequestFullscreen === "function") {
         el.webkitRequestFullscreen();
       }
@@ -4086,6 +4144,7 @@
 
   function exitCinemaFullscreen() {
     if (!cinemaFullscreenElement()) return;
+    unlockOrientation();
     try {
       if (typeof document.exitFullscreen === "function") {
         const p = document.exitFullscreen();
@@ -4131,6 +4190,7 @@
     if (typeof dom.cinemaDialog.showModal === "function") dom.cinemaDialog.showModal();
     else dom.cinemaDialog.setAttribute("open", "");
     enterCinemaFullscreen();
+    updateCinemaRotateTip();
 
     const startIdx = cinemaSceneIndexAt(Number(dom.audio.currentTime) || 0);
     showCinemaScene(startIdx);
@@ -4161,6 +4221,7 @@
       try { dom.cinemaDialog.close(); } catch (e) { dom.cinemaDialog.removeAttribute("open"); }
     }
     exitCinemaFullscreen();
+    if (dom.cinemaRotateTip) dom.cinemaRotateTip.hidden = true;
     if (shouldPause && state.sourceMode === "official" && !dom.audio.paused) {
       dom.audio.pause();
       state.isPlaying = false;
@@ -4209,11 +4270,115 @@
     });
   }
 
+  /* ------------------------------------------------------------------------
+     屏幕方向引导 + 全屏锁横屏
+     - 触屏设备竖屏时弹引导层，用户可选"横屏观看"或"竖屏继续"
+     - Android Chrome 支持进入全屏后 screen.orientation.lock('landscape') 锁横屏
+     - iOS Safari 不支持 orientation.lock，退化为提示用户手动旋转
+     - 所有 lock/unlock 均做能力检测 + try/catch，失败静默降级
+     ------------------------------------------------------------------------ */
+  const ROTATE_GUIDE_DISMISSED_KEY = "nce1-rotate-guide-dismissed";
+
+  function isTouchDevice() {
+    return (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) || navigator.maxTouchPoints > 0;
+  }
+  function isPortrait() {
+    return window.innerHeight > window.innerWidth;
+  }
+  function canLockOrientation() {
+    return Boolean(window.screen && screen.orientation && typeof screen.orientation.lock === "function");
+  }
+
+  // 进入全屏后尝试锁定横屏（失败静默，不阻断主流程）
+  function lockLandscape() {
+    if (!canLockOrientation()) return;
+    try {
+      const p = screen.orientation.lock("landscape");
+      if (p && typeof p.catch === "function") p.catch(() => {});
+    } catch (e) {}
+  }
+  // 退出全屏时解锁方向锁定（Android 上若不解锁，竖屏会被一直锁住）
+  function unlockOrientation() {
+    if (!canLockOrientation()) return;
+    try {
+      if (typeof screen.orientation.unlock === "function") screen.orientation.unlock();
+    } catch (e) {}
+  }
+
+  function showRotateGuide() {
+    if (!dom.rotateGuide) return;
+    // iOS 不支持方向锁：显示"请关闭旋转锁定"提示；Android 隐藏
+    if (dom.rotateGuideHint) dom.rotateGuideHint.hidden = canLockOrientation();
+    dom.rotateGuide.hidden = false;
+  }
+  function hideRotateGuide() {
+    if (dom.rotateGuide) dom.rotateGuide.hidden = true;
+  }
+
+  function setupOrientationGuide() {
+    if (!dom.rotateGuide) return;
+    let dismissed = false;
+    try { dismissed = sessionStorage.getItem(ROTATE_GUIDE_DISMISSED_KEY) === "1"; } catch (e) {}
+
+    // 仅在触屏 + 竖屏 + 本次会话未选择"竖屏继续"时显示
+    if (isTouchDevice() && isPortrait() && !dismissed) showRotateGuide();
+
+    // 横屏观看：隐藏引导层 → 请求整页全屏 → 全屏成功后锁横屏（Android）
+    if (dom.rotateGuideLandscapeBtn) {
+      dom.rotateGuideLandscapeBtn.addEventListener("click", () => {
+        hideRotateGuide();
+        const el = document.documentElement;
+        try {
+          const p = el.requestFullscreen
+            ? el.requestFullscreen({ navigationUI: "hide" })
+            : (el.webkitRequestFullscreen ? el.webkitRequestFullscreen() : null);
+          if (p && typeof p.then === "function") {
+            p.then(lockLandscape).catch(() => {});
+          } else if (p && typeof p.catch === "function") {
+            p.catch(() => {});
+          }
+        } catch (e) {}
+      });
+    }
+
+    // 竖屏继续：本次会话不再提示
+    if (dom.rotateGuideStayBtn) {
+      dom.rotateGuideStayBtn.addEventListener("click", () => {
+        hideRotateGuide();
+        try { sessionStorage.setItem(ROTATE_GUIDE_DISMISSED_KEY, "1"); } catch (e) {}
+      });
+    }
+
+    // 方向变化：横屏自动收起；竖屏若未 dismiss 且非全屏则重新提示
+    const onOrientationChange = () => {
+      const portrait = isPortrait();
+      if (!portrait) {
+        hideRotateGuide();
+        updateCinemaRotateTip();
+      } else if (!dismissed && !cinemaFullscreenElement()) {
+        showRotateGuide();
+      } else {
+        updateCinemaRotateTip();
+      }
+    };
+    window.addEventListener("orientationchange", onOrientationChange);
+    window.addEventListener("resize", onOrientationChange);
+  }
+
+  // 剧场内旋转提示：仅触屏竖屏放映时显示
+  function updateCinemaRotateTip() {
+    if (!dom.cinemaRotateTip) return;
+    const show = Boolean(cinema.open && isTouchDevice() && isPortrait());
+    dom.cinemaRotateTip.hidden = !show;
+  }
+
   // 页面级全屏按钮：对整个网页请求 F11 全屏，ESC 退出
   function setupFullscreenFab() {
     if (!dom.cinemaFab) return;
     const sync = () => {
       const on = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      // 用户用 ESC / 系统手势退出全屏时，也要解除方向锁定
+      if (!on) unlockOrientation();
       document.documentElement.classList.toggle("is-fullscreen", on);
       dom.cinemaFab.setAttribute("aria-pressed", String(on));
       dom.cinemaFab.setAttribute("aria-label", on ? "退出全屏" : "进入全屏学习");
@@ -4224,6 +4389,7 @@
     dom.cinemaFab.addEventListener("click", () => {
       try {
         if (document.fullscreenElement || document.webkitFullscreenElement) {
+          unlockOrientation();
           const p = document.exitFullscreen ? document.exitFullscreen()
             : (document.webkitExitFullscreen ? document.webkitExitFullscreen() : null);
           if (p && typeof p.catch === "function") p.catch(() => {});
@@ -4232,7 +4398,8 @@
           const p = el.requestFullscreen
             ? el.requestFullscreen({ navigationUI: "hide" })
             : (el.webkitRequestFullscreen ? el.webkitRequestFullscreen() : null);
-          if (p && typeof p.catch === "function") p.catch(() => {});
+          if (p && typeof p.then === "function") p.then(lockLandscape).catch(() => {});
+          else if (p && typeof p.catch === "function") p.catch(() => {});
         }
       } catch (e) {}
     });
@@ -4303,6 +4470,7 @@
     bindEvents();
     setupFullscreenFab();
     setupCinema();
+    setupOrientationGuide();
 
     // 恢复保存的播放/视图偏好
     syncSpeedControl();

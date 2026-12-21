@@ -261,8 +261,26 @@
           </div>
         </section>
 
+        <!-- Lesson Cinema Entry (cover = first illustration; fullscreen synced slideshow) -->
+        <button type="button" class="cinema-entry" id="cinema-entry" aria-label="本课剧场加载中">
+          <span class="cinema-entry-media" aria-hidden="true">
+            <img class="cinema-entry-cover" id="cinema-entry-cover" alt="" decoding="async">
+            <img class="cinema-entry-cover" id="cinema-entry-cover-b" alt="" decoding="async">
+            <span class="cinema-entry-shade"></span>
+          </span>
+          <span class="cinema-entry-body">
+            <span class="cinema-entry-kicker">LESSON CINEMA · 本课剧场</span>
+            <strong class="cinema-entry-title">跟着录音，走进课文画面</strong>
+            <span class="cinema-entry-meta" id="cinema-entry-meta">正在检索本课分镜…</span>
+          </span>
+          <span class="cinema-entry-play" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><polygon points="7 4.5 19.5 12 7 19.5 7 4.5"/></svg>
+          </span>
+        </button>
+
         <!-- Integrated Audio Studio Player + Live Studio Stage (merged) -->
         <section class="player-card studio-merged card spotlight-card" id="studio-player" aria-label="精听播放器与跟读舞台">
+          <div class="studio-stage-bg" aria-hidden="true"></div>
           <audio id="native-audio" preload="metadata"></audio>
 
           <div class="player-mode-banner" id="player-source-banner">
@@ -270,11 +288,6 @@
               <button type="button" class="seg-btn" id="source-official-btn" aria-pressed="false">
                 离线 MP3 音频 <span class="mini-tag" id="official-status-tag">离线</span>
               </button>
-            </div>
-
-            <div class="accent-switch" id="tts-accent-group" role="group" aria-label="发音口音">
-              <button type="button" class="seg-btn-sm" data-accent="en-GB" aria-pressed="true">英音 UK</button>
-              <button type="button" class="seg-btn-sm" data-accent="en-US" aria-pressed="false">美音 US</button>
             </div>
           </div>
 
@@ -337,20 +350,7 @@
             </div>
 
             <div class="study-modes-group">
-              <div class="speed-control shadow-speed-control">
-                <label for="shadow-mode-range" class="ctrl-label">影子跟读</label>
-                <input type="range" id="shadow-mode-range" class="speed-range" min="0" max="2.5" step="0.1" value="0" aria-label="影子跟读停顿倍速，0 为关闭">
-                <span class="speed-value" id="shadow-mode-value">关</span>
-              </div>
-
-              <div class="speed-control">
-                <label for="playback-speed" class="ctrl-label">倍速</label>
-                <input type="range" id="playback-speed" class="speed-range" min="1" max="2" step="0.05" value="1" aria-label="播放倍速">
-                <span class="speed-value" id="speed-value">1.00×</span>
-              </div>
-
               <button type="button" id="auto-chain-btn" class="pill-toggle" aria-pressed="false" title="每课完整播放 5 遍后自动进入下一课并继续播放">连播 ×5</button>
-
             </div>
           </div>
 
@@ -366,23 +366,6 @@
             <div class="lyric-lines" id="lyric-lines"></div>
           </div>
         </section>
-
-        <!-- Lesson Cinema Entry (cover = first illustration; fullscreen synced slideshow) -->
-        <button type="button" class="cinema-entry" id="cinema-entry" aria-label="本课剧场加载中">
-          <span class="cinema-entry-media" aria-hidden="true">
-            <img class="cinema-entry-cover" id="cinema-entry-cover" alt="" decoding="async">
-            <img class="cinema-entry-cover" id="cinema-entry-cover-b" alt="" decoding="async">
-            <span class="cinema-entry-shade"></span>
-          </span>
-          <span class="cinema-entry-body">
-            <span class="cinema-entry-kicker">LESSON CINEMA · 本课剧场</span>
-            <strong class="cinema-entry-title">跟着录音，走进课文画面</strong>
-            <span class="cinema-entry-meta" id="cinema-entry-meta">正在检索本课分镜…</span>
-          </span>
-          <span class="cinema-entry-play" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><polygon points="7 4.5 19.5 12 7 19.5 7 4.5"/></svg>
-          </span>
-        </button>
 
         <!-- Accessible Study Workspace Tabs -->
         <section class="study-tabs-wrapper">
@@ -640,6 +623,37 @@
             <span class="bg-opacity-value" id="bg-interval-dialog-value">60 秒</span>
           </div>
           <p class="setting-hint">课文背景图每隔多少秒随机切换到下一张（20–60 秒，默认 60 秒）</p>
+        </div>
+
+        <div class="setting-group">
+          <span class="setting-label">朗读发音口音</span>
+          <div class="accent-switch setting-accent-switch" id="tts-accent-group" role="group" aria-label="发音口音">
+            <button type="button" class="seg-btn-sm" data-accent="en-GB" aria-pressed="true">英音 UK</button>
+            <button type="button" class="seg-btn-sm" data-accent="en-US" aria-pressed="false">美音 US</button>
+          </div>
+          <p class="setting-hint">用于浏览器朗读与单词发音；离线 MP3 原声不受影响</p>
+        </div>
+
+        <div class="setting-group">
+          <label class="setting-label" for="shadow-mode-range">影子跟读</label>
+          <div class="setting-range-row">
+            <div class="speed-control setting-speed-control">
+              <input type="range" id="shadow-mode-range" class="speed-range" min="0" max="2.5" step="0.1" value="0" aria-label="影子跟读停顿倍速，0 为关闭">
+            </div>
+            <span class="bg-opacity-value" id="shadow-mode-value">关</span>
+          </div>
+          <p class="setting-hint">每句读完后自动停顿供跟读，0 为关闭；向右加大按句长倍数留白</p>
+        </div>
+
+        <div class="setting-group">
+          <label class="setting-label" for="playback-speed">播放倍速</label>
+          <div class="setting-range-row">
+            <div class="speed-control setting-speed-control">
+              <input type="range" id="playback-speed" class="speed-range" min="1" max="2" step="0.05" value="1" aria-label="播放倍速">
+            </div>
+            <span class="bg-opacity-value" id="speed-value">1.00×</span>
+          </div>
+          <p class="setting-hint">调节离线音频与朗读语速（1.00×–2.00×）</p>
         </div>
 
         <div class="setting-group">

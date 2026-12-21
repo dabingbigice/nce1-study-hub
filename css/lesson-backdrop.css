@@ -153,6 +153,13 @@ html.has-lesson-scene .study-main {
   z-index: 1;
 }
 
+/* 手机端背景图缩放适配：铺满屏幕显示（桌面端保持原图比例完整显示，不做改动） */
+@media (max-width: 960px) {
+  .lesson-scene-frame {
+    object-fit: cover;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .lesson-scene-backdrop,
   .lesson-scene-frame {

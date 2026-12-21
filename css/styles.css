@@ -867,9 +867,18 @@ progress {
   flex-direction: column;
   gap: 14px;
 }
-/* 合并后的播放器+台词舞台使用主题舞台底色，保证播放控制与台词都清晰可读 */
+/* 合并后的播放器+台词舞台：底色铺一层不透明 bg-surface，再叠加主题舞台背景，
+   背景图透不过卡片，遮住原图上的烧录台词，同时播放器与台词区也保持清晰可读 */
 #studio-player {
+  background: var(--bg-page);
+}
+#studio-player > .studio-stage-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
   background: var(--lyric-stage-bg);
+  pointer-events: none;
 }
 
 .player-mode-banner {
@@ -2370,6 +2379,32 @@ dialog::backdrop {
   margin: 0;
   font-size: 0.78rem;
   color: var(--text-muted);
+}
+
+/* 设置弹窗：朗读口音与影子跟读/倍速滑块（从播放器移入） */
+.setting-accent-switch {
+  display: flex;
+  width: 100%;
+}
+.setting-accent-switch .seg-btn-sm {
+  flex: 1 1 0;
+  justify-content: center;
+  min-block-size: 36px;
+}
+.setting-range-row .speed-control {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.setting-range-row .speed-control .speed-range {
+  inline-size: auto;
+  width: 100%;
+  flex: 1 1 auto;
+  min-inline-size: 0;
 }
 
 /* 背景图自动播放开关（设置弹窗） */

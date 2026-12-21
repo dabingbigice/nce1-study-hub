@@ -959,8 +959,8 @@
     dom.officialStatusTag.textContent = hasAudio ? (hasLrc ? "音频+LRC" : "已载入") : "未导入";
     dom.officialStatusTag.classList.toggle("has-audio", hasAudio);
 
-    // 英/美口音切换器在语音演练模式下展示，或在单词朗读时也保留可见
-    dom.ttsAccentGroup.style.opacity = state.sourceMode === "tts" ? "1" : "0.7";
+    // 英/美口音切换已移入设置弹窗，保持正常可点击状态
+    if (dom.ttsAccentGroup) dom.ttsAccentGroup.style.opacity = "1";
     dom.abLoopBtn.hidden = !(state.sourceMode === "official" && hasAudio);
 
     if (hasAudio && state.sourceMode === "official") {

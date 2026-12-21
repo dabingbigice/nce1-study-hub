@@ -3673,7 +3673,8 @@
     wasPlayingBefore: false,
     playingUI: null,
     preload: new Map(),
-    controlsTimerId: 0
+    controlsTimerId: 0,
+    rotateTipTimerId: 0
   };
   let cinemaEntryToken = 0;
 
@@ -4249,6 +4250,8 @@
       try { dom.cinemaDialog.close(); } catch (e) { dom.cinemaDialog.removeAttribute("open"); }
     }
     exitCinemaFullscreen();
+    clearTimeout(cinema.rotateTipTimerId);
+    cinema.rotateTipTimerId = 0;
     if (dom.cinemaRotateTip) dom.cinemaRotateTip.hidden = true;
     if (shouldPause && state.sourceMode === "official" && !dom.audio.paused) {
       dom.audio.pause();
@@ -4408,16 +4411,24 @@
     window.addEventListener("resize", onOrientationChange);
   }
 
-  // 剧场内旋转提示：仅触屏竖屏放映时显示
+  // 剧场内旋转提示：仅触屏竖屏放映时显示，10 秒后自动消失
   function updateCinemaRotateTip() {
     if (!dom.cinemaRotateTip) return;
+    clearTimeout(cinema.rotateTipTimerId);
+    cinema.rotateTipTimerId = 0;
     const show = Boolean(cinema.open && isTouchDevice() && isPortrait());
     dom.cinemaRotateTip.hidden = !show;
-    if (show && dom.cinemaRotateTipText) {
+    if (!show) return;
+    if (dom.cinemaRotateTipText) {
       dom.cinemaRotateTipText.textContent = isIOS()
         ? "关闭旋转锁定并横屏，画面更完整"
         : "横屏观看画面更完整";
     }
+    // 10 秒后自动收起，避免一直挂着遮挡画面
+    cinema.rotateTipTimerId = setTimeout(() => {
+      dom.cinemaRotateTip.hidden = true;
+      cinema.rotateTipTimerId = 0;
+    }, 10000);
   }
 
   // 页面级全屏按钮：对整个网页请求 F11 全屏，ESC 退出

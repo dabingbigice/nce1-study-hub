@@ -4055,24 +4055,23 @@
     const entry = { at: Date.now(), done: false, result: [], promise: null };
     entry.promise = (async () => {
       try {
-        // 资源源：优先相对路径（本地可直接展示），取不到再回退到该册的 CDN 前缀。
-        // 用 s01 是否可用来判定当前源；本地与线上各探测一次即可定下 base。
+        // 资源源 × 前缀 组合探测：本地优先、CDN 次之；每个源先试逐句图 -s01，再试合并图 -g00。
+        // 注意：不能只拿 s01 判定资源源——部分课（如 NCE2 第 7 课起）只有合并图 g00，
+        // 旧逻辑 s01 取不到就直接 return []，漏掉实际存在的 g00，导致整课背景与剧场空白。
         const origin = CINEMA_ASSET_ORIGINS[cinemaDir()] || null;
-        let base = "";
-        if (!(await probeCinemaUrl(cinemaSceneUrlFor(unit, 1, "s", "")))) {
-          if (!origin) return [];
-          base = origin;
-          if (!(await probeCinemaUrl(cinemaSceneUrlFor(unit, 1, "s", base)))) return [];
-        }
-
-        // 探测前缀：优先逐句图 -s01（编号从 1 起），回退合并图 -g00（编号从 0 起）
+        const bases = origin ? ["", origin] : [""];
+        let base = null;
         let prefix = "s";
         let firstIdx = 1;
-        if (!(await probeCinemaUrl(cinemaSceneUrlFor(unit, 1, "s", base)))) {
-          if (!(await probeCinemaUrl(cinemaSceneUrlFor(unit, 0, "g", base)))) return [];
-          prefix = "g";
-          firstIdx = 0;
+        for (const b of bases) {
+          if (await probeCinemaUrl(cinemaSceneUrlFor(unit, 1, "s", b))) {
+            base = b; prefix = "s"; firstIdx = 1; break;
+          }
+          if (await probeCinemaUrl(cinemaSceneUrlFor(unit, 0, "g", b))) {
+            base = b; prefix = "g"; firstIdx = 0; break;
+          }
         }
+        if (base === null) return [];
 
         const list = [{ s: 1, url: cinemaSceneUrlFor(unit, firstIdx, prefix, base) }];
         const checks = [];

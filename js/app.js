@@ -4000,7 +4000,7 @@
   const CINEMA_CACHE_TTL = 10000;
   const CINEMA_MAX_SCENES = 64;
   const CINEMA_CONTROLS_IDLE_MS = 3000;
-  const CINEMA_SCENE_LEAD = 0.35; // 提前 0.35s 开始淡入，让句子开始时画面已开始过渡
+  const CINEMA_SCENE_LEAD = 0; // 不提前切换：分镜时间就是台词开始时间（=上一句读完的时刻），音频读完才换画面
   const CINEMA_FADE_MS = 1600;    // 与 cinema.css 的 opacity transition 时长保持一致
   const CINEMA_FADE_CLEANUP_MS = 1950;
   const CINEMA_VEIL_MAX = 0.36;   // 过渡中点轻微压暗，柔化两图重叠与亮度跳变
@@ -4413,8 +4413,10 @@
     let idx = 0;
     for (let i = 0; i < list.length; i++) {
       const st = list[i].time;
-      if (st === null) continue;
-      if (t + CINEMA_SCENE_LEAD >= st) idx = i;
+      if (st === null || st === undefined) continue;
+      // 分镜时间 = 该图对应台词的首句开始时间，也恰好是"上一张画面的音频读完、下一句开始"的时刻。
+      // 不提前切换（CINEMA_SCENE_LEAD=0）：音频读完当前句才换到下一张，画面与朗读严格对齐。
+      if (t >= st + CINEMA_SCENE_LEAD) idx = i;
       else break;
     }
     return idx;

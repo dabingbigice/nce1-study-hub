@@ -3831,6 +3831,15 @@
   const LESSON_SCENE_INTERVAL = 60000;
   const lessonScene = { token: 0, timerId: 0, front: null };
 
+  // 随机挑一张分镜；exclude >= 0 时避开当前这张，避免"随机"到同一图看起来没切换
+  function pickRandomSceneIndex(length, exclude = -1) {
+    if (length <= 0) return -1;
+    if (length === 1 || exclude < 0) return Math.floor(Math.random() * length);
+    let i = Math.floor(Math.random() * (length - 1));
+    if (i >= exclude) i += 1;
+    return i;
+  }
+
   function stopLessonSceneBackdrop() {
     lessonScene.token++;
     clearTimeout(lessonScene.timerId);
@@ -3852,8 +3861,10 @@
     clearTimeout(lessonScene.timerId);
     lessonScene.timerId = 0;
 
+    // 随机选一张作为初始背景，不再固定第 0 张
+    let index = pickRandomSceneIndex(scenes.length);
     let front = layers[0];
-    const ok = await prepareCinemaFrame(front, scenes[0].url);
+    const ok = await prepareCinemaFrame(front, scenes[index].url);
     if (!ok || token !== lessonScene.token || state.currentUnitId !== unitId) return;
     void front.offsetWidth;
     front.classList.add("is-visible");
@@ -3864,12 +3875,12 @@
     if (scenes.length < 2) return;
     if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-    let index = 0;
     const step = async () => {
       if (token !== lessonScene.token || state.currentUnitId !== unitId) return;
       // 打开剧场时暂停背景切换，避免两层动画叠加
       if (!document.hidden && !cinema.open) {
-        index = (index + 1) % scenes.length;
+        // 随机切换到另一张（避开当前这张）
+        index = pickRandomSceneIndex(scenes.length, index);
         const incoming = front === layers[0] ? layers[1] : layers[0];
         const outgoing = front;
         incoming.classList.remove("is-visible");
@@ -3905,19 +3916,21 @@
   async function startCinemaCover(scenes, token, unitId) {
     const layers = [dom.cinemaEntryCover, dom.cinemaEntryCoverB].filter(Boolean);
     if (!layers.length || !scenes.length) return;
+    // 随机选一张作为初始封面，不再固定第 0 张
+    let index = pickRandomSceneIndex(scenes.length);
     let front = layers[0];
-    const ok = await prepareCinemaFrame(front, scenes[0].url);
+    const ok = await prepareCinemaFrame(front, scenes[index].url);
     if (!ok || token !== cinemaEntryToken || state.currentUnitId !== unitId) return;
     void front.offsetWidth;
     front.classList.add("is-visible");
     if (scenes.length < 2) return;
     if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-    let index = 0;
     const step = async () => {
       if (token !== cinemaEntryToken || state.currentUnitId !== unitId) return;
       if (!document.hidden && !cinema.open) {
-        index = (index + 1) % scenes.length;
+        // 随机切换到另一张（避开当前这张）
+        index = pickRandomSceneIndex(scenes.length, index);
         const incoming = front === layers[0] ? layers[1] : layers[0];
         const outgoing = front;
         incoming.classList.remove("is-visible");

@@ -4096,10 +4096,11 @@
   };
 
   /* 去字幕背景图专用源：每课的背景幻灯片/入口封面使用 nosub 版本（无字幕压字，
-     更适合作全页背景）。目前只有 NCE1 提供了 nosub 图集，放在 nce-assets 仓库的
-     illustrations/nosub/nce1/ 下；本地开发时也优先用站点相对路径的 nosub 目录。 */
+     更适合作全页背景）。NCE1/NCE2 都提供了 nosub 图集，分别放在各自资源仓库的
+     illustrations/nosub/<册>/ 下；本地开发时也优先用站点相对路径的 nosub 目录。 */
   const NOSUB_ASSET_ORIGINS = {
-    nce1: "https://dabingbigice.github.io/nce-assets/"
+    nce1: "https://dabingbigice.github.io/nce-assets/",
+    nce2: "https://dabingbigice.github.io/nce2-assets/"
   };
 
   function cinemaSceneUrlFor(unit, sceneNo, prefix, base) {

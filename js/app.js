@@ -3620,10 +3620,21 @@
     return (b && b.key ? b.key : "NCE1").toLowerCase();
   }
 
-  function cinemaSceneUrl(unit, sceneNo, prefix) {
+  /* 插画资源源策略：默认走站点相对路径（本地/同源可直接展示）；
+     相对路径取不到时，再回退到独立资源仓库的 Pages CDN。
+     这里按册登记已迁移到资源仓库的册别及其 CDN 前缀；未登记的册只用相对路径。 */
+  const CINEMA_ASSET_ORIGINS = {
+    nce1: "https://dabingbigice.github.io/nce-assets/"
+  };
+
+  function cinemaSceneUrlFor(unit, sceneNo, prefix, base) {
     const lesson = String(unit.odd).padStart(3, "0");
     const scene = String(sceneNo).padStart(2, "0");
-    return "illustrations/" + cinemaDir() + "/lesson" + lesson + "-" + (prefix || "s") + scene + ".jpg";
+    return (base || "") + "illustrations/" + cinemaDir() + "/lesson" + lesson + "-" + (prefix || "s") + scene + ".jpg";
+  }
+
+  function cinemaSceneUrl(unit, sceneNo, prefix) {
+    return cinemaSceneUrlFor(unit, sceneNo, prefix, "");
   }
 
   function probeCinemaUrl(url) {
@@ -3650,20 +3661,30 @@
     const entry = { at: Date.now(), done: false, result: [], promise: null };
     entry.promise = (async () => {
       try {
+        // 资源源：优先相对路径（本地可直接展示），取不到再回退到该册的 CDN 前缀。
+        // 用 s01 是否可用来判定当前源；本地与线上各探测一次即可定下 base。
+        const origin = CINEMA_ASSET_ORIGINS[cinemaDir()] || null;
+        let base = "";
+        if (!(await probeCinemaUrl(cinemaSceneUrlFor(unit, 1, "s", "")))) {
+          if (!origin) return [];
+          base = origin;
+          if (!(await probeCinemaUrl(cinemaSceneUrlFor(unit, 1, "s", base)))) return [];
+        }
+
         // 探测前缀：优先逐句图 -s01（编号从 1 起），回退合并图 -g00（编号从 0 起）
         let prefix = "s";
         let firstIdx = 1;
-        if (!(await probeCinemaUrl(cinemaSceneUrl(unit, 1, "s")))) {
-          if (!(await probeCinemaUrl(cinemaSceneUrl(unit, 0, "g")))) return [];
+        if (!(await probeCinemaUrl(cinemaSceneUrlFor(unit, 1, "s", base)))) {
+          if (!(await probeCinemaUrl(cinemaSceneUrlFor(unit, 0, "g", base)))) return [];
           prefix = "g";
           firstIdx = 0;
         }
 
-        const list = [{ s: 1, url: cinemaSceneUrl(unit, firstIdx, prefix) }];
+        const list = [{ s: 1, url: cinemaSceneUrlFor(unit, firstIdx, prefix, base) }];
         const checks = [];
         const endIdx = firstIdx + maxScenes - 1;
         for (let n = firstIdx + 1; n <= endIdx; n++) {
-          const url = cinemaSceneUrl(unit, n, prefix);
+          const url = cinemaSceneUrlFor(unit, n, prefix, base);
           checks.push(probeCinemaUrl(url).then((ok) => (ok ? { s: n - firstIdx + 1, url } : null)));
         }
         const rest = (await Promise.all(checks)).filter(Boolean);

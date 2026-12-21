@@ -10,6 +10,11 @@ audio3/
 *.aac
 *.webm
 
+# 插画大图已迁移到独立资源仓库 nce-assets，主站通过 CDN 引用
+illustrations/nce1/
+illustrations/nce2/
+illustrations/nce3/
+
 # 本地生成脚本与内部文件
 .workbuddy/
 .batch_prep.py

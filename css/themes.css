@@ -937,17 +937,6 @@ body.is-audio-playing .eq-bars i {
     0 16px 40px -10px color-mix(in oklab, var(--accent) 36%, rgb(0 0 0 / 0.28));
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  /* 台词切换只做轻微位移，不改透明度：避免点击重听时看起来像屏幕闪烁 */
-  .lyric-line.is-fresh {
-    animation: lyric-cinematic-in 0.18s ease-out both;
-  }
-  @keyframes lyric-cinematic-in {
-    from { transform: translateY(2px); }
-    to { transform: translateY(0); }
-  }
-}
-
 /* --------------------------------------------------------------------------
    7. 3D 胶囊切换栏、侧栏质感与精听句子交互
    -------------------------------------------------------------------------- */

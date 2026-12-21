@@ -261,25 +261,8 @@
           </div>
         </section>
 
-        <!-- Lesson Cinema Entry (cover = first illustration; fullscreen synced slideshow) -->
-        <button type="button" class="cinema-entry" id="cinema-entry" aria-label="本课剧场加载中">
-          <span class="cinema-entry-media" aria-hidden="true">
-            <img class="cinema-entry-cover" id="cinema-entry-cover" alt="" decoding="async">
-            <img class="cinema-entry-cover" id="cinema-entry-cover-b" alt="" decoding="async">
-            <span class="cinema-entry-shade"></span>
-          </span>
-          <span class="cinema-entry-body">
-            <span class="cinema-entry-kicker">LESSON CINEMA · 本课剧场</span>
-            <strong class="cinema-entry-title">跟着录音，走进课文画面</strong>
-            <span class="cinema-entry-meta" id="cinema-entry-meta">正在检索本课分镜…</span>
-          </span>
-          <span class="cinema-entry-play" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><polygon points="7 4.5 19.5 12 7 19.5 7 4.5"/></svg>
-          </span>
-        </button>
-
-        <!-- Integrated Audio Studio Player -->
-        <section class="player-card card spotlight-card" aria-label="精听播放器">
+        <!-- Integrated Audio Studio Player + Live Studio Stage (merged) -->
+        <section class="player-card studio-merged card spotlight-card" id="studio-player" aria-label="精听播放器与跟读舞台">
           <audio id="native-audio" preload="metadata"></audio>
 
           <div class="player-mode-banner" id="player-source-banner">
@@ -370,19 +353,36 @@
 
             </div>
           </div>
+
+          <!-- Live Studio Stage: 与离线 MP3 播放器合并为同一栏目 -->
+          <div class="lyric-stage" id="lyric-stage" role="region" aria-label="英文歌词式跟读">
+            <div class="lyric-stage-head">
+              <span class="lyric-stage-title-wrap">
+                <span class="eq-bars" id="lyric-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+                <span class="lyric-stage-title">LIVE STUDIO STAGE</span>
+              </span>
+              <span class="lyric-stage-hint">跟随朗读自动切换 · 点击可重听本句</span>
+            </div>
+            <div class="lyric-lines" id="lyric-lines"></div>
+          </div>
         </section>
 
-        <!-- English Lyric-style Display (播放器下方台词区) -->
-        <section class="lyric-stage card" id="lyric-stage" aria-label="英文歌词式跟读">
-          <div class="lyric-stage-head">
-            <span class="lyric-stage-title-wrap">
-              <span class="eq-bars" id="lyric-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
-              <span class="lyric-stage-title">LIVE STUDIO STAGE</span>
-            </span>
-            <span class="lyric-stage-hint">跟随朗读自动切换 · 点击可重听本句</span>
-          </div>
-          <div class="lyric-lines" id="lyric-lines"></div>
-        </section>
+        <!-- Lesson Cinema Entry (cover = first illustration; fullscreen synced slideshow) -->
+        <button type="button" class="cinema-entry" id="cinema-entry" aria-label="本课剧场加载中">
+          <span class="cinema-entry-media" aria-hidden="true">
+            <img class="cinema-entry-cover" id="cinema-entry-cover" alt="" decoding="async">
+            <img class="cinema-entry-cover" id="cinema-entry-cover-b" alt="" decoding="async">
+            <span class="cinema-entry-shade"></span>
+          </span>
+          <span class="cinema-entry-body">
+            <span class="cinema-entry-kicker">LESSON CINEMA · 本课剧场</span>
+            <strong class="cinema-entry-title">跟着录音，走进课文画面</strong>
+            <span class="cinema-entry-meta" id="cinema-entry-meta">正在检索本课分镜…</span>
+          </span>
+          <span class="cinema-entry-play" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><polygon points="7 4.5 19.5 12 7 19.5 7 4.5"/></svg>
+          </span>
+        </button>
 
         <!-- Accessible Study Workspace Tabs -->
         <section class="study-tabs-wrapper">

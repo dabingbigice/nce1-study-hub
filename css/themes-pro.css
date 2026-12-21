@@ -277,8 +277,8 @@
   :root[data-style="bento"] .study-container { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 18px; align-items: stretch; }
   :root[data-style="bento"] .study-container > * { margin: 0; min-width: 0; }
   :root[data-style="bento"] .lesson-hero { grid-column: 1 / -1; }
-  :root[data-style="bento"] .player-card { grid-column: 1 / span 7; }
-  :root[data-style="bento"] .lyric-stage { grid-column: 8 / -1; max-height: 560px; overflow: auto; }
+  :root[data-style="bento"] .player-card { grid-column: 1 / -1; }
+  :root[data-style="bento"] .cinema-entry { grid-column: 1 / -1; }
   :root[data-style="bento"] .study-tabs-wrapper { grid-column: 1 / -1; }
 }
 :root[data-style="bento"] .lesson-hero { background: linear-gradient(135deg, light-dark(#fff1ea, #2a1d19), var(--bg-surface) 60%); }

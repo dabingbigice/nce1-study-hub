@@ -1039,10 +1039,11 @@
     lyricStageRevealed = true;
     const el = dom.lyricLines ? dom.lyricLines.querySelector(".lyric-line") : null;
     if (el) el.classList.remove("is-idle");
-    highlightLyricLine(Math.max(0, state.activeLineIndex), { animate: true });
+    highlightLyricLine(Math.max(0, state.activeLineIndex));
   }
 
-  function highlightLyricLine(index, { animate = true } = {}) {
+  // 台词切换直接替换文本内容，不做任何位移/透明度/重播动画，避免播放时模块闪烁
+  function highlightLyricLine(index) {
     if (!dom.lyricLines) return;
     const lines = getActiveScriptLines();
     const el = dom.lyricLines.querySelector(".lyric-line");
@@ -1050,7 +1051,6 @@
     // 尚未开始播放：保持空白占位（样式 .is-idle 隐藏台词框，不显示任何文字）
     if (!lyricStageRevealed) {
       el.textContent = "";
-      el.classList.remove("is-fresh");
       el.classList.add("is-idle");
       return;
     }
@@ -1060,15 +1060,7 @@
     while (i < lines.length && /^Lesson\s+\d+$/i.test((lines[i].en || "").trim())) i++;
     if (i >= lines.length) i = Math.max(0, Math.min(index, lines.length - 1));
     const nextText = lines[i].en || "";
-    if (el.textContent !== nextText) {
-      el.textContent = nextText;
-      el.classList.remove("is-fresh");
-      // 用户主动点击重听时不播放入场动画，避免文字闪一下
-      if (animate) {
-        void el.offsetWidth;
-        el.classList.add("is-fresh");
-      }
-    }
+    if (el.textContent !== nextText) el.textContent = nextText;
   }
 
   // 每次打开/切换课文后，把主内容区定位到「LIVE STUDIO STAGE 台词区底部贴齐视口底部」，
@@ -1183,10 +1175,10 @@
     dom.sentenceList.appendChild(fragment);
   }
 
-  function highlightActiveLine(index, options) {
+  function highlightActiveLine(index) {
     state.activeLineIndex = index;
     if (index >= 0) lyricStageRevealed = true;
-    highlightLyricLine(index, options);
+    highlightLyricLine(index);
     const items = dom.sentenceList.querySelectorAll(".sentence-item");
     items.forEach((el, idx) => {
       el.classList.toggle("is-active", idx === index);
@@ -1256,9 +1248,18 @@
     if (dom.audioLoading) dom.audioLoading.hidden = !loading;
   }
 
+  let audioLoadingDelayId = null;
+  function clearAudioLoadingDelay() {
+    if (audioLoadingDelayId) {
+      clearTimeout(audioLoadingDelayId);
+      audioLoadingDelayId = null;
+    }
+  }
+
   // 统一切换音频加载态：按钮转圈 + 可见提示文字。sourceMode 为 tts 时不显示（语音合成无缓冲）
   function setAudioLoading(on, text = "音频加载中…") {
     const next = Boolean(on) && state.sourceMode === "official";
+    if (!next) clearAudioLoadingDelay();
     if (state.isAudioLoading === next && !text) return;
     state.isAudioLoading = next;
     if (dom.audioLoading) dom.audioLoading.classList.remove("is-notice");
@@ -1270,6 +1271,7 @@
   let audioNoticeTimerId = null;
   function showAudioNotice(text) {
     announce(text);
+    clearAudioLoadingDelay();
     if (!dom.audioLoading) return;
     state.isAudioLoading = false;
     updatePlayButtonUI();
@@ -1289,8 +1291,18 @@
     dom.audio.playbackRate = Number(state.settings.speed) || 1;
     state.isPlaying = true;
     revealLyricStage();
-    // quiet：同一音频内重听当前句时不闪加载条（避免点击台词区时视觉上抖一下）
-    if (!quiet) setAudioLoading(true, "音频加载中…");
+    // 离线音频通常瞬间起播：延迟 220ms 才显示加载条，避免快速起播时闪一下；
+    // 加载条本身悬浮在卡片内（position:absolute），不会把播放器/台词区顶得上下跳动
+    clearAudioLoadingDelay();
+    if (!quiet) {
+      audioLoadingDelayId = setTimeout(() => {
+        audioLoadingDelayId = null;
+        // play() 已把 paused 置为 false，加载中需看 readyState 是否仍不足以起播
+        if (state.isPlaying && state.sourceMode === "official" && dom.audio.readyState < 3) {
+          setAudioLoading(true, "音频加载中…");
+        }
+      }, 220);
+    }
 
     // 兜底：极端情况下 play() 既不 resolve 也不 reject，避免永久转圈
     clearTimeout(state.audioLoadingGuardId);

@@ -2184,9 +2184,24 @@
 
   function renderTranslation() {
     if (!dom.translationSource || !dom.translationInput || !dom.translationList) return;
-    const lines = getActiveScriptLines().filter((l) =>
-      l && l.cn && String(l.cn).trim() && !/^Lesson\s+\d+$/i.test(String(l.en || "").trim())
-    );
+    const unit = getUnitById(state.currentUnitId);
+    const titleEn = String((unit && unit.titleEn) || "").trim().toLowerCase();
+    const titleCn = String((unit && unit.titleCn) || "").trim();
+    const allLines = getActiveScriptLines();
+    const lines = allLines.filter((l, i) => {
+      if (!l || !l.cn || !String(l.cn).trim()) return false;
+      const en = String(l.en || "").trim();
+      if (/^Lesson\s+\d+$/i.test(en)) return false;
+      // 课文标题不参与笔译：标题紧跟 Lesson N，且中英都与课文标题一致。
+      // 不能只按英文匹配，否则会误删正文首句（如正文 "Excuse me! | 请问！"
+      // 与标题 "Excuse me! | 对不起！" 英文相同、中文不同）。
+      if (titleEn && en.toLowerCase() === titleEn &&
+          (String(l.cn).trim() === titleCn ||
+           (i > 0 && /^Lesson\s+\d+$/i.test(String(allLines[i - 1].en || "").trim())))) {
+        return false;
+      }
+      return true;
+    });
     state.translationItems = [];
     state.translationHistoryOpen = false;
     state.translationHistoryPage = 0;

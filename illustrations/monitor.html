@@ -237,7 +237,35 @@
   .lb .lb-regen:hover{background:rgba(75,207,158,.32);color:#fff;border-color:var(--ok)}
   .regen-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;
               font-size:11px;font-weight:600;background:rgba(227,179,65,.14);color:var(--warn);
-              border:1px solid rgba(227,179,65,.35);margin-left:10px}
+              border:1px solid rgba(227,179,65,.35);margin-left:10px;cursor:pointer;transition:.15s}
+  .regen-chip:hover{background:rgba(227,179,65,.28)}
+  /* 待重画清单弹层 */
+  .regen-panel{position:fixed;inset:0;z-index:12000;background:rgba(0,0,0,.55);
+              display:flex;align-items:center;justify-content:center;padding:20px}
+  .regen-panel[hidden]{display:none!important}
+  .regen-box{width:min(620px,100%);max-height:80vh;display:flex;flex-direction:column;
+             background:var(--card,#1b1f27);border:1px solid var(--line,#333);border-radius:12px;
+             box-shadow:0 20px 60px rgba(0,0,0,.5);color:var(--muted,#c9d1d9)}
+  .regen-box h3{margin:0;padding:16px 18px;border-bottom:1px solid var(--line,#333);font-size:15px;color:var(--text,#e6edf3)}
+  .regen-box h3 .sub{font-size:12px;color:var(--dim);font-weight:400;margin-left:8px}
+  .regen-list{flex:1;overflow:auto;padding:10px 18px}
+  .regen-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid rgba(128,128,128,.14);font-size:12.5px}
+  .regen-row:last-child{border-bottom:0}
+  .regen-row .bk{padding:1px 7px;border-radius:999px;font-size:10px;font-weight:700;background:rgba(227,179,65,.16);color:var(--warn)}
+  .regen-row .nm{flex:1;word-break:break-all;color:var(--text,#e6edf3)}
+  .regen-row .st{padding:1px 7px;border-radius:999px;font-size:10px;font-weight:600}
+  .regen-row .st.wait{background:rgba(227,179,65,.16);color:var(--warn)}
+  .regen-row .st.done{background:rgba(75,207,158,.16);color:var(--ok)}
+  .regen-empty{padding:28px;text-align:center;color:var(--dim)}
+  .regen-box .regen-foot{display:flex;align-items:center;gap:10px;justify-content:flex-end;
+             padding:14px 18px;border-top:1px solid var(--line,#333)}
+  .regen-box .regen-foot .hint{margin-right:auto;font-size:11.5px;color:var(--dim)}
+  .regen-box button{padding:8px 15px;border-radius:7px;border:1px solid var(--line,#444);
+             background:transparent;color:var(--muted,#c9d1d9);font-size:12.5px;cursor:pointer;transition:.15s}
+  .regen-box button:hover{border-color:var(--ok);color:var(--ok)}
+  .regen-box button.primary{background:var(--ok,#4bcf9e);border-color:var(--ok,#4bcf9e);color:#06281e;font-weight:700}
+  .regen-box button.primary:hover{filter:brightness(1.12);color:#06281e}
+  .regen-box button:disabled{opacity:.45;cursor:not-allowed}
 
   .statusbar{margin-top:16px;font-size:11.5px;color:var(--dim);display:flex;gap:18px;flex-wrap:wrap}
   .statusbar b{color:var(--muted)}
@@ -610,7 +638,7 @@
     <div class="card">
       <div class="panel-head">
         <h2>已生成图片（最新在前）</h2>
-        <span class="regen-chip" id="regenChip" style="display:none" title="删除的图片会在下次生成时自动重画">🔄 待重生成 <b id="regenCount">0</b></span>
+        <span class="regen-chip" id="regenChip" style="display:none" title="点击查看待重画清单，确认后统一提交批次重画" onclick="openRegenPanel()">🔄 待重画清单 <b id="regenCount">0</b></span>
         <span class="sub" id="imgCount" style="margin-left:auto">—</span>
       </div>
       <div class="filters" id="filters">
@@ -662,7 +690,20 @@
   <div class="cap" id="lbCap"></div>
   <div class="sub" id="lbSub"></div>
   <button class="lb-regen" id="lbRegen" style="display:none" onclick="event.stopPropagation();regenLbImage()">🔄 重新生成此图</button>
-  <button class="lb-del" id="lbDel" onclick="event.stopPropagation();deleteLbImage()">🗑 删除此图（下次生成将重画）</button>
+  <button class="lb-del" id="lbDel" onclick="event.stopPropagation();deleteLbImage()">🗑 删除此图（记录待重画）</button>
+</div>
+
+<!-- 待重画清单：删除只记录，确认后统一提交批次重画 -->
+<div class="regen-panel" id="regenPanel" hidden onclick="if(event.target===this)closeRegenPanel()">
+  <div class="regen-box">
+    <h3>🔄 待重画清单<span class="sub" id="regenPanelSub"></span></h3>
+    <div class="regen-list" id="regenList"><div class="regen-empty">加载中…</div></div>
+    <div class="regen-foot">
+      <span class="hint" id="regenPanelHint">仅 NCE2 图片支持批次重画；NCE1 由常驻生成器自动补画</span>
+      <button onclick="closeRegenPanel()">关闭</button>
+      <button class="primary" id="regenBatchBtn" onclick="submitRegenBatch()">统一提交批次重画</button>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -1089,15 +1130,12 @@ async function deleteImageByRel(rel){
   if(!rel)return;
   const x=imgs.find(y=>y.rel===rel);
   const label=x?(x.book+' · Lesson '+(x.lesson||'?')+' · 分镜 '+(x.panel||'?')+' · '+x.file):rel;
-  const nce2=x&&x.book==='NCE2';
-  const tip=nce2
-    ? '删除后会自动加入重画队列并重新生成这张图（可能等待当前批次结束）。'
-    : '删除后，下次运行生成器（断点续传）时会自动重新生成这张图。';
+  const tip='删除后只会记录这张图（不会立即重画）。可在「待重画清单」中确认后，统一提交批次重新生成。';
   if(!confirm('确定删除这张图片吗？\n\n'+label+'\n\n'+tip))return;
   const r=await api('/api/image/delete',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({rel:rel})});
   if(!r||!r.ok){flash('fail',r?(r.msg||'删除失败'):'删除失败');return;}
-  flash('ok',nce2?'已删除 · 已加入 NCE2 重画队列':'已删除 · 下次生成将自动重画');
+  flash('ok','已删除并记录 · 可在「待重画清单」统一提交重画');
   // 本地即时移除，避免等到 10s 轮询才刷新
   imgs=imgs.filter(y=>y.rel!==rel);
   renderGallery();
@@ -1136,26 +1174,74 @@ function regenLbImage(){
 async function tickDeleted(){
   const d=await api('/api/deleted?t='+Date.now());
   if(!d)return;
+  window.__deleted=d;
   const n=d.pending||0;
   const chip=$('regenChip'); if(!chip)return;
   if(n>0){chip.style.display='';$('regenCount').textContent=n;}
   else chip.style.display='none';
-  chip.title='已删除 '+(d.total||0)+' 张，其中 '+n+' 张待下次生成重画';
+  chip.title='已删除 '+(d.total||0)+' 张，其中 '+n+' 张待重画（点击查看清单）';
+  // 若清单弹层开着，实时刷新
+  if($('regenPanel') && !$('regenPanel').hidden) renderRegenList(d);
 }
 
 async function tickRegen(){
   const d=await api('/api/regen/status?t='+Date.now());
   if(!d)return;
   window.__regenStatus=d;
+  // 队列在跑时仅提示进度，不覆盖「待重画清单」的标题语义
   const chip=$('regenChip');
-  if(chip && d.pending>0){
+  if(chip && d.running && d.pending>0){
     chip.style.display='';
-    chip.title='NCE2 重画队列 '+(d.pending||0)+' 张 · '+(d.running?('重画中 PID '+d.pid):'等待空闲调度');
+    chip.title='NCE2 正在重画 '+d.pending+' 张 (PID '+d.pid+') · 点击查看清单';
   }
 }
 
+// ---------- 待重画清单：删除只记录，确认后统一提交批次 ----------
+function escHtml(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+async function openRegenPanel(){
+  const p=$('regenPanel'); if(!p)return;
+  p.hidden=false;
+  const d=await api('/api/deleted?t='+Date.now());
+  if(d){window.__deleted=d;renderRegenList(d);}
+}
+function closeRegenPanel(){const p=$('regenPanel');if(p)p.hidden=true;}
+function renderRegenList(d){
+  const box=$('regenList'),sub=$('regenPanelSub'),btn=$('regenBatchBtn');
+  if(!box||!d)return;
+  const items=d.items||[];
+  const pending=items.filter(x=>!x.regenerated);
+  const nce2Pending=pending.filter(x=>String(x.book||'').toUpperCase()==='NCE2');
+  sub.textContent='共 '+items.length+' 条 · 待重画 '+pending.length+' 张（NCE2 '+nce2Pending.length+'）';
+  if(!items.length){box.innerHTML='<div class="regen-empty">还没有删除记录。删除图片后会记录在这里。</div>';}
+  else{
+    box.innerHTML=items.map(x=>{
+      const done=!!x.regenerated;
+      return '<div class="regen-row">'
+        +'<span class="bk">'+escHtml(x.book||'?')+'</span>'
+        +'<span class="nm">'+escHtml(x.rel||x.file||'')+'</span>'
+        +'<span class="st '+(done?'done':'wait')+'">'+(done?'已重画':'待重画')+'</span>'
+        +'</div>';
+    }).join('');
+  }
+  btn.disabled=nce2Pending.length===0;
+  btn.textContent=nce2Pending.length?('统一提交批次重画（'+nce2Pending.length+'）'):'暂无 NCE2 待重画';
+}
+async function submitRegenBatch(){
+  const btn=$('regenBatchBtn');
+  const d=await api('/api/deleted?t='+Date.now());
+  const pending=(d&&d.items||[]).filter(x=>!x.regenerated&&String(x.book||'').toUpperCase()==='NCE2');
+  if(!pending.length){flash('fail','没有待重画的 NCE2 图片');return;}
+  if(!window.confirm('确定把 '+pending.length+' 张已删除的 NCE2 图片作为一个批次统一重画吗？\n\n提交后会等待 Kaggle kernel 空闲再开始。'))return;
+  if(btn){btn.disabled=true;btn.textContent='提交中…';}
+  const r=await api('/api/regen/batch',{method:'POST'});
+  if(!r||!r.ok){flash('fail',r?(r.msg||'提交失败'):'提交失败');if(btn){btn.disabled=false;btn.textContent='统一提交批次重画';}return;}
+  flash('ok',r.msg||'已提交批次重画');
+  renderRegenList(r.deleted||d);
+  tickRegen();
+}
+
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape')closeLb();
+  if(e.key==='Escape'){closeLb();closeRegenPanel();}
   else if($('lb').classList.contains('on')&&e.key==='ArrowLeft')navLb(-1);
   else if($('lb').classList.contains('on')&&e.key==='ArrowRight')navLb(1);
   else if((e.key==='Delete'||e.key==='Backspace')&&$('lb').classList.contains('on')){e.preventDefault();deleteLbImage();}

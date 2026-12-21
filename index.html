@@ -166,8 +166,12 @@
           <circle cx="12" cy="12" r="9"/>
           <path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/>
         </svg>
-        <input type="range" id="bg-opacity-slider" class="bg-opacity-slider" min="0.2" max="1" step="0.05" value="0.75" aria-label="背景图片不透明度">
-        <span class="bg-opacity-value" id="bg-opacity-value">75%</span>
+        <input type="range" id="bg-opacity-slider" class="bg-opacity-slider" min="0.2" max="1" step="0.05" value="1" aria-label="背景图片不透明度">
+        <span class="bg-opacity-value" id="bg-opacity-value">100%</span>
+        <div class="bg-opacity-tip" id="bg-opacity-tip" role="status" hidden>
+          <span class="bg-opacity-tip-text">背景已设为 100% 全显示。若觉得文字不够清晰，可拖动此滑块调低背景深浅。</span>
+          <button type="button" class="bg-opacity-tip-close" id="bg-opacity-tip-close" aria-label="知道了，关闭提示" title="知道了">×</button>
+        </div>
       </div>
       <button type="button" id="open-style-btn" class="style-trigger-btn theme-switch-cta" aria-label="切换主题，打开完整主题工坊" title="点击切换主题，查看全部风格（快捷键 T 快速轮换）">
         <span class="style-trigger-swatch" id="style-trigger-swatch" aria-hidden="true"></span>

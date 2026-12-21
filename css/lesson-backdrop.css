@@ -5,7 +5,7 @@
 
 /* 背景图不透明度：所有主题统一使用此值（唯一来源，改一处即可全局生效） */
 :root {
-  --lesson-scene-opacity: 0.75;
+  --lesson-scene-opacity: 1;
 }
 
 .lesson-scene-backdrop {
@@ -39,7 +39,7 @@
 }
 .lesson-scene-frame.is-visible {
   /* 让页面底色透出，弱化环境光对文字的干扰；数值由 --lesson-scene-opacity 统一控制 */
-  opacity: var(--lesson-scene-opacity, 0.75);
+  opacity: var(--lesson-scene-opacity, 1);
   transform: none;
 }
 
@@ -52,6 +52,7 @@
    顶栏背景深浅滑块：用户可实时调节 --lesson-scene-opacity（所有主题通用）
    -------------------------------------------------------------------------- */
 .bg-opacity-control {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -62,6 +63,54 @@
   background: color-mix(in srgb, var(--bg-surface) 72%, transparent);
   color: var(--text-secondary);
 }
+/* 首次使用引导气泡：默认 100% 时提示用户可自行调低背景深浅 */
+.bg-opacity-tip {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: max-content;
+  max-width: min(280px, 80vw);
+  padding: 10px 10px 10px 12px;
+  border: 1px solid var(--accent, var(--border-color));
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.22);
+  font-size: 0.78rem;
+  line-height: 1.55;
+}
+.bg-opacity-tip[hidden] { display: none; }
+.bg-opacity-tip::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  right: 26px;
+  width: 10px;
+  height: 10px;
+  background: var(--bg-surface);
+  border-left: 1px solid var(--accent, var(--border-color));
+  border-top: 1px solid var(--accent, var(--border-color));
+  transform: rotate(45deg);
+}
+.bg-opacity-tip-text { flex: 1 1 auto; }
+.bg-opacity-tip-close {
+  flex: 0 0 auto;
+  inline-size: 20px;
+  block-size: 20px;
+  line-height: 18px;
+  text-align: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 1.05rem;
+  cursor: pointer;
+}
+.bg-opacity-tip-close:hover { color: var(--text-primary); background: var(--accent-soft, transparent); }
 .bg-opacity-icon {
   flex: 0 0 auto;
   color: var(--accent);

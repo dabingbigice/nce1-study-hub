@@ -117,6 +117,8 @@
     sidebarCollapseBtn: $("sidebar-collapse-btn"),
     bgOpacitySlider: $("bg-opacity-slider"),
     bgOpacityValue: $("bg-opacity-value"),
+    bgOpacityTip: $("bg-opacity-tip"),
+    bgOpacityTipClose: $("bg-opacity-tip-close"),
     sidebarCollapseLabel: $("sidebar-collapse-label"),
     sidebarBackdrop: $("sidebar-backdrop"),
     lessonSearch: $("lesson-search"),
@@ -3765,7 +3767,8 @@
      背景深浅调节：用户滑块驱动 --lesson-scene-opacity，所有主题共用同一值
      ------------------------------------------------------------------------ */
   const BG_OPACITY_KEY = "nce-bg-opacity";
-  const BG_OPACITY_DEFAULT = 0.75;
+  const BG_OPACITY_TIP_KEY = "nce-bg-opacity-tip-seen";
+  const BG_OPACITY_DEFAULT = 1; // 默认 100% 全显示插画；用户可在顶栏滑块自行调低
 
   function loadBgOpacity() {
     try {
@@ -3788,12 +3791,35 @@
     }
   }
 
+  function hideBgOpacityTip() {
+    try { localStorage.setItem(BG_OPACITY_TIP_KEY, "1"); } catch (e) {}
+    if (dom.bgOpacityTip) dom.bgOpacityTip.hidden = true;
+  }
+
   function setupBgOpacityControl() {
     applyBgOpacity(loadBgOpacity(), false);
     if (!dom.bgOpacitySlider) return;
     dom.bgOpacitySlider.addEventListener("input", (e) => {
       applyBgOpacity(e.target.value, true);
+      hideBgOpacityTip(); // 用户一旦自己调节，说明已了解此控件，不再提示
     });
+
+    // 引导提示：默认 100% 时首次显示，提示用户可自行调低背景深浅
+    let tipSeen = false;
+    let hasCustom = false;
+    try {
+      tipSeen = localStorage.getItem(BG_OPACITY_TIP_KEY) === "1";
+      hasCustom = localStorage.getItem(BG_OPACITY_KEY) !== null;
+    } catch (e) {}
+    if (dom.bgOpacityTip) {
+      dom.bgOpacityTip.hidden = tipSeen || hasCustom;
+      if (dom.bgOpacityTipClose) {
+        dom.bgOpacityTipClose.addEventListener("click", (e) => {
+          e.preventDefault();
+          hideBgOpacityTip();
+        });
+      }
+    }
   }
 
   /* ------------------------------------------------------------------------

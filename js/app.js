@@ -296,10 +296,12 @@
     cinemaTime: $("cinema-time"),
     cinemaCounter: $("cinema-counter"),
     cinemaRotateTip: $("cinema-rotate-tip"),
+    cinemaRotateTipText: $("cinema-rotate-tip-text"),
 
     // 竖屏横屏引导层
     rotateGuide: $("rotate-guide"),
     rotateGuideHint: $("rotate-guide-hint"),
+    rotateGuideSteps: $("rotate-guide-steps"),
     rotateGuideLandscapeBtn: $("rotate-guide-landscape"),
     rotateGuideStayBtn: $("rotate-guide-stay")
   };
@@ -4314,6 +4316,11 @@
   function canLockOrientation() {
     return Boolean(window.screen && screen.orientation && typeof screen.orientation.lock === "function");
   }
+  // iOS（含 iPad/Edge，全部走 WebKit）不支持 orientation.lock，也无法对普通元素可靠全屏
+  function isIOS() {
+    return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  }
 
   // 进入全屏后尝试锁定横屏（失败静默，不阻断主流程）
   function lockLandscape() {
@@ -4333,8 +4340,13 @@
 
   function showRotateGuide() {
     if (!dom.rotateGuide) return;
-    // iOS 不支持方向锁：显示"请关闭旋转锁定"提示；Android 隐藏
-    if (dom.rotateGuideHint) dom.rotateGuideHint.hidden = canLockOrientation();
+    // iOS 无法自动锁横屏：给出可操作的三步手动引导；Android 显示简短提示
+    const manual = isIOS() || !canLockOrientation();
+    if (dom.rotateGuideHint) dom.rotateGuideHint.hidden = !manual;
+    if (dom.rotateGuideSteps) dom.rotateGuideSteps.hidden = !manual;
+    if (dom.rotateGuideLandscapeBtn) {
+      dom.rotateGuideLandscapeBtn.textContent = manual ? "我知道了" : "横屏观看";
+    }
     dom.rotateGuide.hidden = false;
   }
   function hideRotateGuide() {
@@ -4349,10 +4361,15 @@
     // 仅在触屏 + 竖屏 + 本次会话未选择"竖屏继续"时显示
     if (isTouchDevice() && isPortrait() && !dismissed) showRotateGuide();
 
-    // 横屏观看：隐藏引导层 → 请求整页全屏 → 全屏成功后锁横屏（Android）
+    // 主按钮：Android 请求全屏并锁横屏；iOS 无此能力，按钮为"我知道了"仅关闭引导
     if (dom.rotateGuideLandscapeBtn) {
       dom.rotateGuideLandscapeBtn.addEventListener("click", () => {
         hideRotateGuide();
+        // iOS / 不支持方向锁：按钮为"我知道了"，记住本次会话不再提示，不请求全屏
+        if (isIOS() || !canLockOrientation()) {
+          try { sessionStorage.setItem(ROTATE_GUIDE_DISMISSED_KEY, "1"); } catch (e) {}
+          return;
+        }
         const el = document.documentElement;
         try {
           const p = el.requestFullscreen
@@ -4396,6 +4413,11 @@
     if (!dom.cinemaRotateTip) return;
     const show = Boolean(cinema.open && isTouchDevice() && isPortrait());
     dom.cinemaRotateTip.hidden = !show;
+    if (show && dom.cinemaRotateTipText) {
+      dom.cinemaRotateTipText.textContent = isIOS()
+        ? "关闭旋转锁定并横屏，画面更完整"
+        : "横屏观看画面更完整";
+    }
   }
 
   // 页面级全屏按钮：对整个网页请求 F11 全屏，ESC 退出

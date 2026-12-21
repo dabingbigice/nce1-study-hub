@@ -1163,7 +1163,7 @@
       <!-- 竖屏进入放映时的旋转提示，横屏后自动消失 -->
       <div class="cinema-rotate-tip" id="cinema-rotate-tip" hidden>
         <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="15" rx="2.2"/><path d="M11 18.5h2"/><path d="M4.5 9.5a8 8 0 0 1 14.6-2.2M19.5 3.2v4.4h-4.4"/></svg>
-        <span>横屏观看画面更完整</span>
+        <span id="cinema-rotate-tip-text">横屏观看画面更完整</span>
       </div>
 
       <header class="cinema-topbar">
@@ -1207,6 +1207,11 @@
       <h2 class="rotate-guide-title">横屏观看体验更佳</h2>
       <p class="rotate-guide-desc">旋转手机到横屏，可完整查看课程页面与剧场画面</p>
       <p class="rotate-guide-hint" id="rotate-guide-hint" hidden>请关闭屏幕「旋转锁定」，再将手机横过来</p>
+      <ol class="rotate-guide-steps" id="rotate-guide-steps" hidden>
+        <li>从屏幕右上角下拉，打开控制中心</li>
+        <li>关闭 <strong>屏幕旋转锁定</strong>（锁形图标）</li>
+        <li>把手机横过来，页面会自动切换</li>
+      </ol>
       <div class="rotate-guide-actions">
         <button type="button" id="rotate-guide-landscape" class="btn btn-primary">横屏观看</button>
         <button type="button" id="rotate-guide-stay" class="btn btn-soft">竖屏继续</button>

@@ -3953,6 +3953,19 @@ code {
   line-height: 1.5;
 }
 .rotate-guide-hint[hidden] { display: none !important; }
+.rotate-guide-steps {
+  margin: 14px 0 0;
+  padding: 14px 16px 14px 34px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--text-primary);
+  font-size: 0.88rem;
+  line-height: 1.75;
+  text-align: left;
+}
+.rotate-guide-steps[hidden] { display: none !important; }
+.rotate-guide-steps li + li { margin-top: 5px; }
+.rotate-guide-steps strong { color: var(--accent); font-weight: 700; }
 .rotate-guide-actions {
   display: flex;
   gap: 10px;

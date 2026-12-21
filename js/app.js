@@ -4017,7 +4017,8 @@
      相对路径取不到时，再回退到独立资源仓库的 Pages CDN。
      这里按册登记已迁移到资源仓库的册别及其 CDN 前缀；未登记的册只用相对路径。 */
   const CINEMA_ASSET_ORIGINS = {
-    nce1: "https://dabingbigice.github.io/nce-assets/"
+    nce1: "https://dabingbigice.github.io/nce-assets/",
+    nce2: "https://dabingbigice.github.io/nce2-assets/"
   };
 
   function cinemaSceneUrlFor(unit, sceneNo, prefix, base) {

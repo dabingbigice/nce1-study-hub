@@ -4246,18 +4246,18 @@
     const entry = { at: Date.now(), promise: null };
     entry.promise = (async () => {
       const out = await Promise.all(cinemaScenes.map(async (sc) => {
-        // 本地相对路径优先，CDN 次之；两个候选都探测，命中即用。
+        // 背景/封面只用 nosub 去字幕图：本地相对路径优先，CDN 次之。
+        // 关键：nosub 图集每课只覆盖前几张分镜，缺失的场景绝不能回退到带字幕原图，
+        // 否则背景轮播里会混入字幕。这里只返回 nosub 实际存在的场景。
         const localUrl = nosubUrlFromSceneUrl(sc.url);
-        let url = sc.url; // 默认回退原图
-        if (await probeCinemaUrl(localUrl)) {
-          url = localUrl;
-        } else {
-          const cdnUrl = origin + "illustrations/nosub/" + dir + "/" + localUrl.split("/").pop();
-          if (await probeCinemaUrl(cdnUrl)) url = cdnUrl;
-        }
-        return { s: sc.s, url };
+        if (await probeCinemaUrl(localUrl)) return { s: sc.s, url: localUrl };
+        const cdnUrl = origin + "illustrations/nosub/" + dir + "/" + localUrl.split("/").pop();
+        if (await probeCinemaUrl(cdnUrl)) return { s: sc.s, url: cdnUrl };
+        return null; // 该场景没有 nosub 版本 → 丢弃，不用带字幕原图
       }));
-      return out;
+      const nosubScenes = out.filter(Boolean);
+      // 极端兜底：整课 nosub 一张都取不到（如资源仓库临时故障）才用原图，保证有背景可显示。
+      return nosubScenes.length ? nosubScenes : cinemaScenes;
     })();
     backdropSceneCache.set(key, entry);
     return entry.promise;

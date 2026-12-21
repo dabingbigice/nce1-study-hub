@@ -158,6 +158,8 @@
     lessonStatusBtn: $("lesson-status-btn"),
     lessonStatusDot: $("lesson-status-dot"),
     lessonStatusLabel: $("lesson-status-label"),
+    biliCourseBtn: $("bili-course-btn"),
+    biliCourseBtnMeta: $("bili-course-btn-meta"),
     lessonQuickImportBtn: $("lesson-quick-import-btn"),
     lessonTitleEn: $("lesson-title-en"),
     lessonTitleCn: $("lesson-title-cn"),
@@ -926,6 +928,7 @@
     renderSidebar();
     updateGlobalStats();
     refreshCinemaEntry(unit);
+    updateBiliCourseBtn(unit);
 
     if (autoFocusHeading) {
       dom.lessonTitleEn.focus();
@@ -933,6 +936,32 @@
     // 每次打开课文后定位到 LIVE STUDIO STAGE 台词区，方便直接观看台词
     scheduleScrollToLyricStage();
     announce(`已切换到第 ${unit.odd} 课 ${unit.titleEn}`);
+  }
+
+  /* ------------------------------------------------------------------------
+     B 站配套课程入口：按课号跳到该课的第一个分 P（一课多节时取最前面一节）
+     ------------------------------------------------------------------------ */
+  function updateBiliCourseBtn(unit) {
+    const btn = dom.biliCourseBtn;
+    if (!btn) return;
+    const cfg = (window.NCE_BILIBILI || {})[BOOK.key];
+    const page = cfg && cfg.pages ? cfg.pages[unit.odd] : null;
+    if (!page) {
+      btn.hidden = true;
+      btn.removeAttribute("href");
+      btn.removeAttribute("title");
+      return;
+    }
+    const rawPart = (cfg.parts && cfg.parts[unit.odd]) || "";
+    const partLabel = rawPart.replace(/^\d{3}(?:\s*[+ ]\s*\d{3})?\s*/, "").trim() || "合辑";
+    const sep = cfg.url.indexOf("?") === -1 ? "?" : "&";
+    btn.href = cfg.url + sep + "p=" + page;
+    btn.hidden = false;
+    if (dom.biliCourseBtnMeta) {
+      dom.biliCourseBtnMeta.textContent = "Lesson " + unit.odd + " · " + partLabel;
+    }
+    btn.setAttribute("aria-label", "在 B 站观看第 " + unit.odd + " 课视频（" + partLabel + "），新标签页打开");
+    btn.title = cfg.title + " · 第 " + unit.odd + " 课";
   }
 
   function updateLessonStatusUI() {

@@ -1,0 +1,132 @@
+/* ==========================================================================
+   B 站配套课程入口（第一册）
+   位于课文 Hero 顶部左侧，点击在新标签页打开对应课时的第一个分 P。
+   ========================================================================== */
+
+.bili-course-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-block-size: 48px;
+  padding: 7px 14px 7px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 999px;
+  background:
+    radial-gradient(120% 170% at 10% 0%, rgba(255, 255, 255, 0.38), transparent 48%),
+    linear-gradient(135deg, #ff93b4 0%, #fb7299 44%, #ef5a8c 100%);
+  color: #fff;
+  text-decoration: none;
+  box-shadow:
+    0 8px 22px rgba(251, 114, 153, 0.36),
+    0 2px 6px rgba(0, 0, 0, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.34);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+  isolation: isolate;
+}
+
+.bili-course-btn[hidden] {
+  display: none;
+}
+
+.bili-course-btn::before {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  border-radius: inherit;
+  background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.34) 48%, transparent 66%);
+  transform: translateX(-120%);
+  transition: transform 0.55s ease;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.bili-course-btn:hover {
+  transform: translateY(-1px);
+  filter: saturate(1.05);
+  box-shadow:
+    0 12px 28px rgba(251, 114, 153, 0.46),
+    0 3px 8px rgba(0, 0, 0, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.38);
+}
+
+.bili-course-btn:hover::before {
+  transform: translateX(120%);
+}
+
+.bili-course-btn:active {
+  transform: translateY(0);
+}
+
+.bili-course-btn:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.bili-course-btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3);
+}
+
+.bili-course-btn-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  line-height: 1.18;
+  text-align: left;
+}
+
+.bili-course-btn-text strong {
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.bili-course-btn-text small {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  opacity: 0.9;
+  white-space: nowrap;
+}
+
+.bili-course-btn-ext {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  opacity: 0.82;
+}
+
+/* 深色配色下按钮本身为粉底白字，无需额外覆盖 */
+
+@media (max-width: 640px) {
+  .bili-course-btn {
+    width: 100%;
+    justify-content: flex-start;
+    padding-right: 16px;
+  }
+
+  .bili-course-btn-ext {
+    margin-left: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bili-course-btn,
+  .bili-course-btn::before {
+    transition: none;
+  }
+
+  .bili-course-btn:hover {
+    transform: none;
+  }
+}

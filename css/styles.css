@@ -867,10 +867,10 @@ progress {
   flex-direction: column;
   gap: 14px;
 }
-/* 合并后的播放器+台词舞台：底色铺一层不透明 bg-surface，再叠加主题舞台背景，
-   背景图透不过卡片，遮住原图上的烧录台词，同时播放器与台词区也保持清晰可读 */
+/* 合并后的播放器+台词舞台：半透明玻璃底 + 主题舞台背景层（降低不透明度，
+   让背景画面连续透出，不再整块遮挡；文字加轻微底色描边保证可读） */
 #studio-player {
-  background: var(--bg-page);
+  background: color-mix(in oklab, var(--bg-surface) 30%, transparent);
 }
 #studio-player > .studio-stage-bg {
   position: absolute;
@@ -878,7 +878,15 @@ progress {
   z-index: 0;
   border-radius: inherit;
   background: var(--lyric-stage-bg);
+  opacity: 0.45;
   pointer-events: none;
+}
+html.has-lesson-scene #studio-player .time-readout,
+html.has-lesson-scene #studio-player .lyric-stage-hint,
+html.has-lesson-scene #studio-player .ctrl-label {
+  text-shadow:
+    0 1px 2px color-mix(in srgb, var(--bg-page) 92%, transparent),
+    0 0 6px color-mix(in srgb, var(--bg-page) 78%, transparent);
 }
 
 .player-mode-banner {
@@ -2733,12 +2741,6 @@ code {
 
 .lyric-line:hover {
   opacity: 0.82;
-}
-
-/* LIVE STUDIO STAGE 初始空白态：保留占位高度，不显示台词框，播放后才显现 */
-.lyric-line.is-idle {
-  opacity: 0;
-  pointer-events: none;
 }
 
 .lyric-empty {

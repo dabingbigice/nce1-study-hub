@@ -3360,7 +3360,8 @@
       if (val <= 0) {
         setShadowMode(false);
       } else {
-        state.settings.shadowGapRatio = val;
+        // 与 syncShadowControl 的下限 0.8× 保持一致，避免滑块显示值与实际停顿倍率不一致
+        state.settings.shadowGapRatio = Math.max(0.8, val);
         setShadowMode(true);
         Storage.saveSettings(state.settings);
       }
@@ -3666,15 +3667,18 @@
       e.target.value = "";
     });
 
-    // 全局键盘快捷键（输入框、聚焦中的按钮/链接或弹窗打开时自动避让，
-    // 否则在 Tab/按钮上按 Space、方向键会被全局快捷键劫持，导致误触发播放或双重动作）
+    // 全局键盘快捷键（输入框或弹窗打开时避让；空格避让聚焦中的按钮/链接，方向键避让 Tab 列表，
+    // 避免劫持控件自身行为；字母快捷键与 [ ] 在按钮聚焦时仍可用）
     document.addEventListener("keydown", (e) => {
       const active = document.activeElement;
       const tag = active?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
       if (active && active.isContentEditable) return;
-      if (active && active.closest && active.closest('button, a[href], summary, [role="button"], [role="tab"], [contenteditable="true"]')) return;
       if (document.querySelector("dialog[open]")) return;
+      const interactive = Boolean(active && active.closest && active.closest('button, a[href], summary, [role="button"], [role="tab"], [contenteditable="true"]'));
+      if (e.code === "Space" && interactive) return;
+      const onTab = Boolean(active && active.closest && active.closest('[role="tab"]'));
+      if (onTab && (e.key === "ArrowLeft" || e.key === "ArrowRight")) return;
 
       if (e.code === "Space") {
         e.preventDefault();

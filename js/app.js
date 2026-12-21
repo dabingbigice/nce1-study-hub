@@ -953,7 +953,22 @@
       return;
     }
     const rawPart = (cfg.parts && cfg.parts[unit.odd]) || "";
-    const partLabel = rawPart.replace(/^\d{3}(?:\s*[+ ]\s*\d{3})?\s*/, "").trim() || "合辑";
+    // 按钮文案按要求把「单词」显示为「语法」；合并分 P 中重复的标签只保留一次
+    const partTokens = rawPart
+      .replace(/^\d{3}(?:\s*[+ ]\s*\d{3})?\s*/, "")
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean);
+    const seenParts = new Set();
+    const displayParts = [];
+    for (const token of partTokens) {
+      const label = token === "单词" ? "语法" : token;
+      if (!seenParts.has(label)) {
+        seenParts.add(label);
+        displayParts.push(label);
+      }
+    }
+    const partLabel = displayParts.join(" ") || "合辑";
     const sep = cfg.url.indexOf("?") === -1 ? "?" : "&";
     btn.href = cfg.url + sep + "p=" + page;
     btn.hidden = false;

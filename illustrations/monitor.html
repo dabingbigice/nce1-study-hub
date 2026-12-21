@@ -1,0 +1,1495 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NCE 课文生图 · 电影剧照 · 监控台</title>
+<style>
+  :root{
+    --bg:#090d15; --panel:#111927; --panel2:#0c1420; --line:#22314a; --line2:#19263a;
+    --fg:#e8eef7; --muted:#8595ab; --dim:#5a6a80;
+    --ok:#3fb950; --fail:#f85149; --warn:#e3b341; --acc:#58a6ff; --acc2:#a371f7;
+    --cyan:#39c5cf;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{background:radial-gradient(1100px 480px at 12% -8%,rgba(56,132,255,.10),transparent 60%),var(--bg);
+       color:var(--fg);font-family:"Segoe UI","Microsoft YaHei",system-ui,sans-serif;font-size:14px;line-height:1.5}
+  .wrap{max-width:1560px;margin:0 auto;padding:0 28px 56px}
+
+  /* ---------- 顶栏（吸顶） ---------- */
+  .topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+          padding:14px 0 12px;margin-bottom:2px;background:rgba(9,13,21,.9);
+          backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .brand{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-width:0}
+  .topbar h1{font-size:19px;margin:0;font-weight:650;letter-spacing:.2px;white-space:nowrap}
+  .topbar .sub{color:var(--muted);font-size:12px}
+  .badge{display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:999px;
+         font-size:12px;font-weight:600;border:1px solid var(--line);background:var(--panel)}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--dim);flex:none}
+  .badge.live .dot{background:var(--ok);box-shadow:0 0 0 4px rgba(63,185,80,.16);animation:pulse 1.6s infinite}
+  .badge.paused .dot{background:var(--warn);box-shadow:0 0 0 4px rgba(227,179,65,.14)}
+  .badge.off .dot{background:var(--dim)}
+  .badge.err .dot{background:var(--fail);box-shadow:0 0 0 4px rgba(248,81,73,.16)}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+  .header-right{margin-left:auto;display:flex;align-items:center;gap:14px;color:var(--muted);font-size:12px;flex-wrap:wrap}
+  .heartbeat{display:flex;align-items:center;gap:6px}
+  .heartbeat .dot{width:7px;height:7px;background:var(--ok)}
+  .heartbeat.stale .dot{background:var(--fail)}
+  .sys-hint{font-size:11.5px;color:var(--dim);margin:8px 2px 14px}
+
+  /* ---------- 卡片 ---------- */
+  .card{background:linear-gradient(180deg,#121b2b,#0f1725);border:1px solid var(--line);border-radius:14px;
+        padding:18px 20px;box-shadow:0 1px 0 rgba(255,255,255,.03) inset}
+  .card h2{font-size:12px;color:var(--muted);font-weight:650;margin:0 0 14px;
+           text-transform:uppercase;letter-spacing:.9px;display:flex;align-items:center;gap:8px}
+  .card h2::before{content:"";display:inline-block;width:3px;height:12px;border-radius:2px;
+                   background:linear-gradient(180deg,var(--acc),var(--acc2))}
+  .panel-head{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+  .panel-head h2{margin:0}
+
+  /* ---------- KPI 概览 ---------- */
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+  .kpi{background:linear-gradient(135deg,rgba(22,34,52,.92),rgba(12,20,32,.92));border:1px solid var(--line);
+       border-radius:12px;padding:13px 16px;min-width:0}
+  .kpi .l{font-size:11px;color:var(--muted);letter-spacing:.4px}
+  .kpi .n{font-size:22px;font-weight:700;margin-top:4px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpi .n.cyan{color:#7fe3ec}
+  .kpi .n.accent{color:var(--acc)}
+  .kpi .s{font-size:11px;color:var(--dim);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  /* ---------- 布局栅格 ---------- */
+  .grid-top{display:grid;grid-template-columns:1.55fr 1fr;gap:16px;margin-bottom:16px}
+  .grid-mid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+  .grid-main{display:grid;grid-template-columns:1fr 1.35fr;gap:16px;margin-bottom:16px}
+  @media(max-width:1100px){.grid-top,.grid-main,.grid-mid{grid-template-columns:1fr}
+    .kpis{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:640px){.kpis{grid-template-columns:1fr}}
+
+  /* ---------- 批量进度 ---------- */
+  .prog-head{display:flex;align-items:flex-end;gap:16px;margin-bottom:14px}
+  .pct-big{font-size:52px;font-weight:750;line-height:.95;
+           background:linear-gradient(90deg,var(--acc),var(--acc2));
+           -webkit-background-clip:text;background-clip:text;color:transparent}
+  .prog-meta{color:var(--muted);font-size:13px;padding-bottom:4px}
+  .prog-meta b{color:var(--fg);font-size:15px}
+  .bar{height:22px;background:var(--panel2);border:1px solid var(--line2);border-radius:11px;
+       overflow:hidden;position:relative;margin:6px 0 14px}
+  .fill{height:100%;width:0;border-radius:11px;transition:width .5s ease;
+        background:linear-gradient(90deg,#1f6feb,#58a6ff 55%,#a371f7)}
+  .fill::after{content:"";position:absolute;inset:0;
+       background:repeating-linear-gradient(45deg,rgba(255,255,255,.06) 0 10px,transparent 10px 20px)}
+  .current{margin-top:8px;font-size:13px;color:var(--muted)}
+  .current .tag{display:inline-block;padding:1px 8px;border-radius:5px;background:#1c2a3c;
+                color:var(--acc);font-family:ui-monospace,Consolas,monospace;font-size:11.5px;margin-right:8px}
+  .current .line{color:#cdd9e7;font-style:italic}
+  .note{margin-top:6px;font-size:11.5px;color:var(--dim);font-family:ui-monospace,Consolas,monospace}
+
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px}
+  .stat{background:var(--panel2);border:1px solid var(--line2);border-radius:10px;padding:12px 14px}
+  .stat .n{font-size:22px;font-weight:700;line-height:1.15}
+  .stat .l{color:var(--muted);font-size:11.5px;margin-top:5px}
+  .c-ok{color:var(--ok)} .c-skip{color:var(--warn)} .c-fail{color:var(--fail)} .c-acc{color:var(--acc)}
+
+  .books{margin-top:18px;border-top:1px solid var(--line2);padding-top:15px}
+  .books h3{font-size:12px;color:var(--muted);margin:0 0 10px;font-weight:600;letter-spacing:.5px}
+  .brow{display:flex;align-items:center;gap:10px;margin-bottom:8px;font-size:12px}
+  .brow .bn{width:54px;font-weight:600;color:var(--fg)}
+  .brow .bbar{flex:1;height:10px;background:var(--panel2);border:1px solid var(--line2);
+              border-radius:6px;overflow:hidden}
+  .brow .bfill{height:100%;width:0;background:linear-gradient(90deg,#1f6feb,#58a6ff);transition:width .5s}
+  .brow .bnp{width:120px;text-align:right;color:var(--muted);font-family:ui-monospace,Consolas,monospace}
+
+  /* ---------- 控制 ---------- */
+  .ctl-wrap{display:flex;flex-direction:column;gap:14px}
+  .ctl-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  button{font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;
+         border:1px solid var(--line);border-radius:8px;padding:11px 12px;
+         background:var(--panel2);color:var(--fg);transition:.15s;display:flex;
+         align-items:center;justify-content:center;gap:7px}
+  button:hover:not(:disabled){border-color:var(--acc);color:var(--acc);transform:translateY(-1px)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  button.primary{background:linear-gradient(90deg,#1f6feb,#388bfd);border-color:#388bfd;color:#fff}
+  button.primary:hover:not(:disabled){color:#fff;filter:brightness(1.1)}
+  button.warn{border-color:#5a4a1c;color:var(--warn)}
+  button.danger{border-color:#5a2626;color:var(--fail)}
+  .ctl-hint{font-size:11.5px;color:var(--dim);line-height:1.6}
+  .ctl-hint code{background:var(--panel2);padding:1px 5px;border-radius:4px;color:var(--acc)}
+
+  .model-box{border-top:1px solid var(--line2);padding-top:13px;margin-top:2px}
+  .model-head{display:flex;align-items:center;gap:8px;margin-bottom:9px;font-size:12.5px;color:var(--muted)}
+  .model-head b{color:var(--fg);font-size:13px}
+  #curModel{font-size:11px;color:var(--acc)}
+  .model-head .auto{margin-left:auto;font-size:10.5px;color:var(--ok);
+       background:rgba(63,185,80,.1);border:1px solid rgba(63,185,80,.25);
+       padding:2px 7px;border-radius:5px}
+  .mrow{display:flex;align-items:center;gap:7px;padding:6px 8px;margin-bottom:5px;
+        border-radius:7px;background:var(--panel2);border:1px solid var(--line2);font-size:12px}
+  .mrow.off{opacity:.45}
+  .mrow input[type=checkbox]{accent-color:var(--acc);flex:none;width:14px;height:14px;cursor:pointer}
+  .mrow .rank{width:19px;height:19px;border-radius:5px;background:#1c2a3c;color:var(--acc);
+       font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
+  .mrow .mname{font-weight:600;white-space:nowrap}
+  .mrow .mdesc{color:var(--dim);font-size:10.5px;overflow:hidden;text-overflow:ellipsis;
+       white-space:nowrap;flex:1}
+  .mrow .mst{font-size:10px;padding:2px 6px;border-radius:4px;white-space:nowrap;flex:none}
+  .mst-idle{background:#1c2a3c;color:var(--muted)}
+  .mst-ok{background:rgba(63,185,80,.13);color:var(--ok)}
+  .mst-quota{background:rgba(227,179,65,.14);color:var(--warn)}
+  .mst-waf,.mst-dead{background:rgba(248,81,73,.14);color:var(--fail)}
+  .movecol{display:flex;flex-direction:column;gap:1px;flex:none}
+  .movecol button{padding:0;width:20px;height:15px;font-size:9px;border-radius:3px;line-height:1}
+  .model-actions{display:flex;gap:8px;margin-top:9px}
+  .model-actions button{padding:7px 9px;font-size:11.5px;flex:1}
+
+  /* ---------- 提示词区 ---------- */
+  .kv{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .pstat{background:var(--panel2);border:1px solid var(--line2);border-radius:10px;padding:12px 14px}
+  .pstat .n{font-size:20px;font-weight:700}
+  .pstat .l{color:var(--muted);font-size:11px;margin-top:4px}
+  .ptable{width:100%;border-collapse:collapse;margin-top:14px;font-size:12px}
+  .ptable th,.ptable td{padding:7px 8px;border-bottom:1px solid var(--line2);text-align:right}
+  .ptable th{color:var(--muted);font-weight:600;font-size:11px}
+  .ptable th:first-child,.ptable td:first-child{text-align:left}
+  .ptable td{font-family:ui-monospace,Consolas,monospace;color:#cdd9e7}
+  .ptip{font-size:11.5px;color:var(--dim);margin-top:10px;line-height:1.6}
+
+  .tabs{display:flex;gap:4px;margin-left:auto}
+  .tab{font-size:11.5px;padding:5px 11px;border-radius:6px;border:1px solid var(--line);
+       background:var(--panel2);color:var(--muted);cursor:pointer;font-weight:500}
+  .tab.on{background:#1c2a3c;color:var(--acc);border-color:#2b4a6b}
+  .toggle{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);cursor:pointer}
+  .toggle input{accent-color:var(--acc)}
+
+  .logbox{background:#070b11;border:1px solid var(--line2);border-radius:10px;
+          height:520px;overflow:auto;padding:12px 14px;
+          font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;line-height:1.65}
+  .logbox .ln{white-space:pre-wrap;word-break:break-word;color:#9fb0c4}
+  .logbox .ts{color:var(--dim)}
+  .logbox .lv-OK{color:var(--ok);font-weight:600}
+  .logbox .lv-FAIL{color:var(--fail);font-weight:600}
+  .logbox .lv-CONTROL{color:var(--warn);font-weight:600}
+  .logbox .lv-KEY{color:var(--cyan);font-weight:600}
+  .logbox .lv-STATUS{color:var(--acc2);font-weight:600}
+  .logbox .lv-START{color:var(--acc);font-weight:600}
+  .logbox .lv-COMIC{color:var(--acc);font-weight:600}
+  .logbox .lv-MODEL{color:var(--cyan);font-weight:600}
+  .logbox .lv-PROGRESS{color:var(--acc);font-weight:600}
+  .logbox .lv-RETRY{color:var(--warn);font-weight:600}
+
+  /* ---------- 图库 ---------- */
+  .filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+  .filters .tab{margin-left:0}
+  .book-title{font-size:13px;font-weight:700;color:#cfe6ff;margin:14px 0 8px;padding-top:12px;
+              border-top:1px dashed var(--line2);display:flex;align-items:center;gap:8px}
+  .book-title:first-of-type{border-top:0;padding-top:0;margin-top:0}
+  .book-title .sub{margin-left:auto;font-weight:400}
+  .gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));
+           grid-auto-rows:max-content;gap:12px;max-height:520px;overflow:auto;padding:2px 4px 2px 2px}
+  .thumb{position:relative;background:var(--panel2);border:1px solid var(--line2);
+         border-radius:9px;overflow:hidden;cursor:zoom-in;transition:.15s;display:flex;flex-direction:column}
+  .thumb:hover{border-color:var(--acc);transform:translateY(-2px);box-shadow:0 6px 18px rgba(0,0,0,.35)}
+  .thumb .im{position:relative;overflow:hidden;background:#1a2432;height:112px;min-height:112px;flex:0 0 auto}
+  .thumb img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;display:block}
+  .thumb .lab{position:absolute;left:0;right:0;top:0;padding:3px 7px;font-size:10.5px;
+              color:#fff;background:linear-gradient(rgba(0,0,0,.72),transparent);
+              display:flex;justify-content:space-between;font-family:ui-monospace,Consolas,monospace}
+  .thumb .arch{position:absolute;top:24px;left:5px;font-size:9px;padding:1px 5px;border-radius:4px;
+               background:rgba(227,179,65,.9);color:#1a1300;font-weight:700}
+  .thumb .txt{padding:7px 9px 8px;font-size:11.5px;color:#c3d0e0;line-height:1.45;
+              display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+              min-height:34px}
+  .thumb .meta{padding:0 9px 8px;font-size:10px;color:var(--dim);display:flex;justify-content:space-between}
+  .empty{color:var(--dim);text-align:center;padding:50px 10px;font-size:13px;grid-column:1/-1}
+
+  /* ---------- 灯箱 ---------- */
+  .lb{position:fixed;inset:0;background:rgba(3,6,11,.94);display:none;z-index:50;
+      align-items:center;justify-content:center;flex-direction:column;gap:12px;padding:30px}
+  .lb.on{display:flex}
+  .lb img{max-width:94vw;max-height:78vh;border-radius:10px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+  .lb .cap{color:var(--fg);font-size:15px;max-width:900px;text-align:center}
+  .lb .sub{color:var(--muted);font-size:12px}
+  .lb .close{position:absolute;top:20px;right:28px;font-size:30px;color:var(--muted);cursor:pointer;line-height:1}
+  .lb .close:hover{color:#fff}
+  .lb .nav{position:absolute;top:50%;transform:translateY(-50%);font-size:34px;color:var(--muted);
+           cursor:pointer;padding:10px 16px;user-select:none}
+  .lb .nav:hover{color:#fff}
+  .lb .prev{left:16px} .lb .next{right:16px}
+  .lb .lb-del{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);
+              padding:9px 18px;border-radius:8px;border:1px solid rgba(248,81,73,.55);
+              background:rgba(248,81,73,.16);color:#ff9d97;font-size:13px;font-weight:600;
+              cursor:pointer;transition:.15s;white-space:nowrap}
+  .lb .lb-del:hover{background:rgba(248,81,73,.32);color:#fff;border-color:var(--fail)}
+  .thumb .del{position:absolute;right:5px;top:24px;z-index:3;width:20px;height:20px;line-height:18px;
+              text-align:center;border-radius:5px;background:rgba(248,81,73,.88);color:#fff;
+              font-size:14px;font-weight:700;cursor:pointer;opacity:0;transition:.15s}
+  .thumb:hover .del{opacity:1}
+  .thumb .del:hover{background:var(--fail);transform:scale(1.12)}
+  .thumb .regen{position:absolute;right:29px;top:24px;z-index:3;width:20px;height:20px;line-height:18px;
+              text-align:center;border-radius:5px;background:rgba(75,207,158,.92);color:#06281e;
+              font-size:13px;font-weight:700;cursor:pointer;opacity:0;transition:.15s}
+  .thumb:hover .regen{opacity:1}
+  .thumb .regen:hover{background:var(--ok);transform:scale(1.12)}
+  .lb .lb-regen{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);
+              padding:9px 18px;border-radius:8px;border:1px solid rgba(75,207,158,.55);
+              background:rgba(75,207,158,.16);color:#7fe3c1;font-size:13px;font-weight:600;
+              cursor:pointer;transition:.15s;white-space:nowrap;margin-bottom:48px}
+  .lb .lb-regen:hover{background:rgba(75,207,158,.32);color:#fff;border-color:var(--ok)}
+  .regen-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;
+              font-size:11px;font-weight:600;background:rgba(227,179,65,.14);color:var(--warn);
+              border:1px solid rgba(227,179,65,.35);margin-left:10px}
+
+  .statusbar{margin-top:16px;font-size:11.5px;color:var(--dim);display:flex;gap:18px;flex-wrap:wrap}
+  .statusbar b{color:var(--muted)}
+
+  /* ---------- 系统面板（Colab / Kaggle） ---------- */
+  .colab-card{margin-bottom:16px}
+  .colab-grid{display:grid;grid-template-columns:1fr 1.25fr;gap:18px}
+  .colab-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;align-content:start}
+  .cstat{background:var(--panel2);border:1px solid var(--line2);border-radius:10px;padding:12px 14px}
+  .cstat .n{font-size:15px;font-weight:650;margin-top:5px;word-break:break-all;color:var(--fg)}
+  .cstat .l{color:var(--muted);font-size:11px}
+  .colab-logbox{background:#070b11;border:1px solid var(--line2);border-radius:10px;
+      height:150px;overflow:auto;padding:10px 12px;
+      font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11.5px;line-height:1.6}
+  .colab-logbox .ln{white-space:pre-wrap;word-break:break-word;color:#9fb0c4}
+  @media(max-width:820px){.colab-grid{grid-template-columns:1fr}}
+
+  /* ---------- 最新生成 hero ---------- */
+  .hero{margin-bottom:16px}
+  .hero-row{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+  .hero-item{position:relative;border:1px solid var(--line);border-radius:10px;overflow:hidden;
+             background:var(--panel2);cursor:pointer;
+             transition:transform .25s ease,border-color .25s ease,box-shadow .25s ease}
+  .hero-item:hover{transform:translateY(-2px)}
+  .hero-item .im{position:relative;height:190px;overflow:hidden;background:#1a2432}
+  .hero-item img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;display:block}
+  .hero-item .rank{position:absolute;left:8px;top:8px;z-index:2;padding:2px 10px;border-radius:999px;
+                   background:rgba(11,15,23,.82);border:1px solid var(--line);
+                   font-size:11.5px;font-weight:700;color:var(--acc)}
+  .hero-item.first{border-color:var(--acc);box-shadow:0 0 0 2px rgba(88,166,255,.28)}
+  .hero-item.first .rank{background:var(--acc);color:#08111f;border-color:transparent}
+  .hero-item .txt{padding:8px 10px;font-size:12.5px;color:#cdd9e7;height:40px;overflow:hidden}
+  .hero-item .meta{display:flex;justify-content:space-between;gap:8px;padding:0 10px 9px;
+                   font-size:11px;color:var(--dim);font-family:ui-monospace,Consolas,monospace}
+  .hero-ctl{margin-left:auto;display:flex;align-items:center;gap:8px}
+  .hero-ctl .tab{padding:3px 11px}
+  .hero-dots{display:flex;gap:6px;justify-content:center;margin-top:10px}
+  .hero-dots i{width:24px;height:4px;border-radius:2px;background:var(--line);display:block}
+  .hero-dots i.on{background:var(--acc)}
+  @media(max-width:1180px){.hero-row{grid-template-columns:repeat(3,1fr)}}
+  @media(max-width:760px){.hero-row{grid-template-columns:repeat(2,1fr)}}
+
+  /* ---------- 系统切换（顶栏内） ---------- */
+  .sys-switch{display:inline-flex;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:3px;gap:3px}
+  .sys-tab{border:0;background:transparent;color:var(--muted);font-size:12.5px;font-weight:650;
+           padding:6px 14px;border-radius:7px;cursor:pointer;font-family:inherit;display:flex;align-items:center;gap:6px}
+  .sys-tab:hover{color:var(--fg);transform:none;border-color:transparent}
+  .sys-tab.on{background:#1c2a3c;color:var(--acc);box-shadow:inset 0 0 0 1px #2b4a6b}
+  .sys-tab .sd{width:7px;height:7px;border-radius:50%;background:var(--dim)}
+  .sys-tab.on .sd{background:var(--acc)}
+  .sys-tab.on.kg{background:#0f2b2e;color:#39c5cf;box-shadow:inset 0 0 0 1px #1f5a60}
+  .sys-tab.on.kg .sd{background:#39c5cf}
+
+  .kg-slug{flex:1;min-width:240px;background:var(--panel2);border:1px solid var(--line2);border-radius:8px;
+           color:var(--fg);font-size:12.5px;padding:8px 11px;font-family:inherit}
+  .btn-cyan{background:#0f3b40;border:1px solid #2b7d86;color:#7fe3ec;font-weight:650;
+    border-radius:8px;padding:7px 14px;font-size:12.5px;cursor:pointer;font-family:inherit}
+  .btn-cyan:hover{filter:brightness(1.15)}
+  .btn-cyan:disabled{opacity:.5;cursor:not-allowed}
+  .kg-flash{font-size:11.5px;color:var(--muted);margin-top:7px;min-height:16px}
+  .kg-sep{height:1px;background:var(--line2);margin:14px 0}
+  /* ---------- Kaggle 多账号 ---------- */
+  .kg-acc-title{font-size:12px;color:var(--muted);margin:2px 0 10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .kg-acc-title b{color:#7fe3ec;font-weight:650}
+  .kg-acc-sub{font-size:10.5px;color:var(--dim);font-family:ui-monospace,Consolas,monospace}
+  .kg-acc-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px;margin-bottom:12px}
+  .kg-acc-empty{color:var(--dim);font-size:12px;padding:8px 0}
+  .kg-acc{position:relative;background:linear-gradient(135deg,rgba(15,59,64,.35),rgba(15,43,46,.15));
+    border:1px solid #1f5a60;border-radius:10px;padding:11px 13px;transition:.15s}
+  .kg-acc.active{border-color:#38d9a9;box-shadow:inset 0 0 0 1px rgba(56,217,169,.35)}
+  .kg-acc .top{display:flex;align-items:center;gap:9px;margin-bottom:7px}
+  .kg-acc .av{width:30px;height:30px;flex:none;border-radius:8px;background:#12363a;color:#7fe3ec;
+    display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px}
+  .kg-acc.active .av{background:#1a5c4a;color:#8ff0c4}
+  .kg-acc .nm{font-size:13.5px;font-weight:700;color:#e6f6f7;word-break:break-all}
+  .kg-acc .sm{font-size:10.5px;color:#7fb9c0}
+  .kg-acc .tag{font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;margin-left:auto;white-space:nowrap}
+  .kg-acc .tag.on{background:rgba(56,217,169,.16);color:#5ee0b0;border:1px solid rgba(56,217,169,.5)}
+  .kg-acc .tag.off{background:rgba(255,255,255,.05);color:var(--dim);border:1px solid var(--line2)}
+  .kg-acc .row{display:flex;align-items:center;gap:6px;font-size:11px;color:#9fd6dc;margin-top:4px;flex-wrap:wrap}
+  .kg-acc .row .k{color:#6f9ea5}
+  .kg-acc .row .v{color:#d8f4f6;font-family:ui-monospace,Consolas,monospace;word-break:break-all}
+  .kg-acc .acts{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+  .kg-acc .acts button{border:1px solid #2b7d86;background:#0f3b40;color:#8fe8ef;font-size:11px;font-weight:650;
+    padding:5px 11px;border-radius:7px;cursor:pointer;font-family:inherit}
+  .kg-acc .acts button:hover{filter:brightness(1.2)}
+  .kg-acc .acts button:disabled{opacity:.45;cursor:default}
+  .kg-acc .acts button.ghost{background:transparent;border-color:var(--line2);color:var(--muted)}
+  .kg-acc .acts button.danger{border-color:rgba(248,81,73,.5);background:rgba(248,81,73,.1);color:#ff9d97}
+  .kg-acc-add{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .kg-acc-add .kg-slug{min-width:180px;flex:1 1 200px}
+  /* 并行分配总览 */
+  .kg-book-map{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+  .kg-book{background:var(--panel2);border:1px solid var(--line2);border-radius:10px;padding:11px 13px;position:relative;overflow:hidden}
+  .kg-book.assigned{border-color:#2b7d86;background:linear-gradient(135deg,rgba(15,59,64,.4),rgba(15,43,46,.15))}
+  .kg-book .bk{font-size:12px;font-weight:750;color:#7fe3ec;letter-spacing:.4px}
+  .kg-book .who{font-size:14px;font-weight:700;color:#e6f6f7;margin-top:6px;word-break:break-all}
+  .kg-book .who.empty{color:var(--dim);font-weight:500;font-size:12.5px}
+  .kg-book .tag{position:absolute;right:10px;top:10px;font-size:9.5px;font-weight:700;padding:2px 7px;border-radius:999px}
+  .kg-book .tag.on{background:rgba(56,217,169,.16);color:#5ee0b0;border:1px solid rgba(56,217,169,.5)}
+  .kg-book .tag.off{background:rgba(255,255,255,.05);color:var(--dim);border:1px solid var(--line2)}
+  .kg-book .pg{font-size:10.5px;color:#7fb9c0;margin-top:5px}
+  .kg-book .track{height:5px;background:rgba(255,255,255,.07);border-radius:99px;margin-top:7px;overflow:hidden}
+  .kg-book .track i{display:block;height:100%;background:linear-gradient(90deg,#2b7d86,#5ee0b0);border-radius:99px;transition:width .4s}
+  .kg-book .ctl{display:flex;gap:6px;align-items:center;margin-top:9px;flex-wrap:wrap}
+  .kg-book select.kg-run-acc{flex:1 1 120px;min-width:0;background:#0f2b2e;border:1px solid #2b7d86;color:#9fe8ee;
+    font-size:11px;font-weight:650;padding:5px 7px;border-radius:7px;cursor:pointer;font-family:inherit;outline:none}
+  .kg-book select.kg-run-acc option{background:#0f2b2e;color:#d8f4f6}
+  .kg-book .runbtn{border:1px solid #2b7d86;background:#12363a;color:#8fe8ef;font-size:11px;font-weight:700;
+    padding:5px 10px;border-radius:7px;cursor:pointer;font-family:inherit;white-space:nowrap}
+  .kg-book .runbtn:hover{filter:brightness(1.2)}
+  .kg-book .runbtn.go{background:#1a5c4a;border-color:#38d9a9;color:#8ff0c4}
+  .kg-book .runbtn.stop{background:rgba(248,81,73,.12);border-color:rgba(248,81,73,.5);color:#ff9d97}
+  .kg-book .runbtn:disabled{opacity:.45;cursor:default}
+  .kg-book .kern{font-size:9.5px;color:#6f9ea5;margin-top:6px;font-family:ui-monospace,Consolas,monospace;word-break:break-all}
+  @media(max-width:820px){.kg-book-map{grid-template-columns:1fr}}
+  .kg-acc select.kg-book-sel{background:#0f2b2e;border:1px solid #2b7d86;color:#9fe8ee;font-size:11px;font-weight:650;
+    padding:4px 8px;border-radius:7px;cursor:pointer;font-family:inherit;outline:none}
+  .kg-acc select.kg-book-sel option{background:#0f2b2e;color:#d8f4f6}
+  .kg-gpu{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
+  .kg-gpu .gi{background:linear-gradient(135deg,rgba(15,59,64,.35),rgba(15,43,46,.15));
+    border:1px solid #1f5a60;border-radius:9px;padding:10px 12px;position:relative;overflow:hidden}
+  .kg-gpu .gi .l{color:#7fb9c0;font-size:10.5px;letter-spacing:.3px;display:flex;align-items:center;gap:5px}
+  .kg-gpu .gi .n{color:#d8f4f6;font-size:14px;font-weight:700;margin-top:6px;word-break:break-word}
+  .kg-gpu .gi .n small{font-size:10.5px;font-weight:500;color:#7fb9c0}
+  .kg-gpu .gi.on .n::after{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;
+    background:#3fbf7f;margin-left:7px;box-shadow:0 0 6px #3fbf7f}
+  .kg-gpu-title{font-size:12px;color:var(--muted);margin:16px 0 8px;display:flex;align-items:center;gap:8px}
+  .kg-gpu-title b{color:#7fe3ec;font-weight:650}
+  .kg-live{grid-column:1/-1;background:linear-gradient(135deg,rgba(15,59,64,.45),rgba(15,43,46,.2));
+    border:1px solid var(--line2);border-radius:10px;padding:10px 12px;margin-top:2px}
+  .kg-live .hd{display:flex;align-items:center;justify-content:space-between;font-size:11px;color:#7fb9c0;margin-bottom:8px}
+  .kg-live .hd b{color:#7fe3ec;font-size:12px}
+  .kg-live .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#4a7a80;margin-right:6px}
+  .kg-live .dot.on{background:#38d9a9;box-shadow:0 0 6px #38d9a9}
+  .kg-memrow{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:11px;color:var(--muted)}
+  .kg-memrow .lab{width:52px;flex:none;color:#9fd6dc}
+  .kg-memrow .bar{flex:1;height:8px;background:rgba(255,255,255,.06);border-radius:5px;overflow:hidden;position:relative}
+  .kg-memrow .bar i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#38b2ac,#7fe3ec);transition:width .5s}
+  .kg-memrow .bar i.warn{background:linear-gradient(90deg,#f59f0b,#ffd43b)}
+  .kg-memrow .bar i.hot{background:linear-gradient(90deg,#e8590c,#ff922b)}
+  .kg-memrow .val{width:96px;flex:none;text-align:right;color:#d8f4f6;font-weight:600;font-variant-numeric:tabular-nums}
+  .kg-prog{background:linear-gradient(135deg,rgba(15,59,64,.45),rgba(15,43,46,.2));
+    border:1px solid var(--line2);border-radius:10px;padding:10px 12px;margin-top:10px}
+  .kg-prog .hd{display:flex;align-items:center;justify-content:space-between;font-size:11px;color:#7fb9c0;margin-bottom:8px;gap:10px}
+  .kg-prog .hd b{color:#7fe3ec;font-size:12px}
+  .kg-prog .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#4a7a80;margin-right:6px}
+  .kg-prog .dot.on{background:#38d9a9;box-shadow:0 0 6px #38d9a9}
+  .kg-prog .track{height:10px;background:rgba(255,255,255,.06);border-radius:6px;overflow:hidden}
+  .kg-prog .track i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#38b2ac,#7fe3ec);transition:width .5s}
+  .kg-prog .ft{display:flex;justify-content:space-between;margin-top:6px;font-size:11px;color:#9fd6dc;gap:10px}
+  .kg-cur{margin-top:9px;padding-top:8px;border-top:1px dashed rgba(255,255,255,.08)}
+  .kg-cur .khd{display:flex;justify-content:space-between;gap:10px;font-size:11px;color:#9fd6dc;margin-bottom:5px}
+  .kg-cur .track{height:6px;background:rgba(255,255,255,.06);border-radius:4px;overflow:hidden}
+  .kg-cur .track i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#2f8f9b,#39c5cf);transition:width .5s}
+  .kg-dots{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+  .kg-dots i{width:10px;height:10px;border-radius:3px;background:rgba(255,255,255,.08);display:block}
+  .kg-dots i.d{background:#38d9a9}
+  .kg-dots i.c{background:#7fe3ec;box-shadow:0 0 6px #7fe3ec}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand">
+      <h1>NCE 课文生图监控台</h1>
+      <span class="badge off" id="badge"><span class="dot"></span><span id="badgeText">连接中…</span></span>
+      <span class="sub" id="sub">FLUX.2 Klein 4B · 短句合并成图 · 电影剧照 · 英文台词字幕</span>
+    </div>
+    <div class="header-right">
+      <div class="sys-switch" id="sysSwitch">
+        <span class="sys-tab kg on" id="sysKaggle"><span class="sd"></span>Kaggle 生图</span>
+      </div>
+      <div class="heartbeat" id="hb"><span class="dot"></span><span id="hbText">心跳 —</span></div>
+      <span id="srvTime">—</span>
+    </div>
+  </header>
+  <div class="sys-hint" id="sysHint">—</div>
+
+  <!-- ========== 当前生图系统面板 ========== -->
+  <div class="card colab-card" id="colabCard" data-sys="colab">
+    <div class="panel-head">
+      <h2>Colab 生图模型 · 运行状态</h2>
+      <span class="badge off" id="colabBadge"><span class="dot"></span><span id="colabBadgeText">连接中…</span></span>
+      <span class="sub" id="colabMeta" style="margin-left:auto">—</span>
+    </div>
+    <div class="colab-grid">
+      <div class="colab-metrics">
+        <div class="cstat"><div class="l">模型</div><div class="n" id="cModel">—</div></div>
+        <div class="cstat"><div class="l">GPU</div><div class="n" id="cGpu">—</div></div>
+        <div class="cstat"><div class="l">精度 · 状态</div><div class="n" id="cVariant">—</div></div>
+        <div class="cstat"><div class="l">显存占用</div><div class="n" id="cVram">—</div></div>
+        <div class="cstat"><div class="l">完成 / 失败</div><div class="n" id="cJobs">—</div></div>
+        <div class="cstat"><div class="l">当前任务</div><div class="n" id="cJob">—</div></div>
+      </div>
+      <div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:6px">Colab 部署 / 运行日志（最新）</div>
+        <div class="colab-logbox" id="colabLog"><div class="ln" style="color:var(--dim)">等待 Colab 日志…</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card colab-card" id="kaggleCard" data-sys="kaggle" style="display:none">
+    <div class="panel-head">
+      <h2>Kaggle 生图系统 · 运行状态</h2>
+      <span class="badge off" id="kgBadge"><span class="dot"></span><span id="kgBadgeText">检查中…</span></span>
+      <span class="sub" id="kgMeta" style="margin-left:auto">—</span>
+    </div>
+    <div class="colab-grid">
+      <div class="colab-metrics">
+        <div class="cstat"><div class="l">凭证</div><div class="n" id="kgCred">—</div></div>
+        <div class="cstat"><div class="l">Kernel</div><div class="n" id="kgKernel">—</div></div>
+        <div class="cstat"><div class="l">内核状态</div><div class="n" id="kgState">—</div></div>
+        <div class="cstat"><div class="l">加速器 · 模型</div><div class="n" id="kgAccel">—</div></div>
+      </div>
+      <div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:6px;display:flex;align-items:center;gap:8px">
+          Kaggle 内核日志（最新）<span id="kgLogLive" style="display:none;font-size:11px;color:var(--ok);border:1px solid var(--ok);border-radius:999px;padding:1px 8px">● 实时</span>
+        </div>
+        <div class="colab-logbox" id="kgLog"><div class="ln" style="color:var(--dim)">等待 Kaggle 日志…</div></div>
+      </div>
+    </div>
+
+    <div class="kg-gpu-title">🖥️ <b>GPU 配置</b> · Kaggle 免费算力（T4 ×2 / 32GB / 每周 30h）</div>
+    <div class="kg-gpu" id="kgGpu">
+      <div class="gi"><div class="l">GPU 型号</div><div class="n" id="kgGpuName">—</div></div>
+      <div class="gi"><div class="l">显存容量</div><div class="n" id="kgGpuVram">—</div></div>
+      <div class="gi"><div class="l">精度</div><div class="n" id="kgGpuPrec">—</div></div>
+      <div class="gi"><div class="l">计算能力</div><div class="n" id="kgGpuCc">—</div></div>
+      <div class="gi"><div class="l">每周配额</div><div class="n" id="kgGpuQuota">—</div></div>
+      <div class="gi"><div class="l">Kernel 类型</div><div class="n" id="kgGpuKernelType">—</div></div>
+      <div class="kg-live">
+        <div class="hd"><span><i class="dot" id="kgLiveDot"></i><b>实时显存占用</b> · 来自最近一次 Kernel 运行</span><span id="kgLiveTime">—</span></div>
+        <div class="kg-memrow"><span class="lab">cuda:0</span><span class="bar"><i id="kgMem0Bar" style="width:0%"></i></span><span class="val" id="kgMem0">— </span></div>
+        <div class="kg-memrow"><span class="lab">cuda:1</span><span class="bar"><i id="kgMem1Bar" style="width:0%"></i></span><span class="val" id="kgMem1">— </span></div>
+        <div class="kg-memrow"><span class="lab">合计</span><span class="bar"><i id="kgMemSumBar" style="width:0%"></i></span><span class="val" id="kgMemSum">— </span></div>
+      </div>
+    </div>
+
+    <div class="kg-prog" id="kgProg">
+      <div class="hd">
+        <span><i class="dot" id="kgProgDot"></i><b>第二册生图进度</b> · <span id="kgProgNote">—</span></span>
+        <span id="kgProgPct">—</span>
+      </div>
+      <div class="track"><i id="kgProgBar" style="width:0%"></i></div>
+      <div class="ft"><span id="kgProgCount">—</span><span id="kgProgTime">—</span></div>
+      <div class="ft" id="kgSyncRow" style="margin-top:4px;border-top:1px dashed rgba(255,255,255,.08);padding-top:5px">
+        <span id="kgSyncInfo">⬇ 拉取进度：—</span><span id="kgSyncTime"></span>
+      </div>
+      <div class="kg-cur" id="kgCur" style="display:none">
+        <div class="khd"><span id="kgCurText">—</span><span id="kgCurPct">—</span></div>
+        <div class="track"><i id="kgCurBar" style="width:0%"></i></div>
+        <div class="kg-dots" id="kgCurDots"></div>
+      </div>
+    </div>
+
+    <div class="kg-sep"></div>
+    <div class="kg-acc-title">🚀 <b>并行生产</b> · 每册独立进度、断点续传；点生图时才选账号，多账号可同时跑不同册<span class="kg-acc-sub" id="kgAccStore"></span></div>
+    <div class="kg-book-map" id="kgBookMap"><div class="kg-acc-empty">加载并行状态…</div></div>
+    <div class="kg-acc-title" style="margin-top:14px">👥 <b>Kaggle 账号池</b> · 点「切换到此账号」设为默认；生图时可为每册单独选账号<span class="kg-acc-sub" id="kgAccStore2"></span></div>
+    <div class="kg-acc-list" id="kgAccList"><div class="kg-acc-empty">加载账号列表…</div></div>
+    <div class="kg-acc-add">
+      <input type="text" class="kg-slug" id="kgNewUser" placeholder="用户名（如 lab_kust）">
+      <input type="text" class="kg-slug" id="kgNewToken" placeholder="API Token：KGAT_…（新版，推荐）">
+      <input type="text" class="kg-slug" id="kgNewKey" placeholder="旧版 API Key（可选，无 token 时填）">
+      <input type="text" class="kg-slug" id="kgNewSlug" placeholder="Kernel：用户名/kernel名（有则填，生图必需）">
+      <input type="text" class="kg-slug" id="kgNewLabel" placeholder="备注名（可选，如「新账号」）">
+      <button class="btn-cyan" onclick="kgAccAdd()">＋ 添加账号</button>
+      <span class="kg-flash" id="kgAccMsg" style="margin:0"></span>
+    </div>
+  </div>
+
+  <!-- ========== 概览 KPI ========== -->
+  <div class="kpis">
+    <div class="kpi"><div class="l" id="kpiColabLabel">批量进度</div><div class="n" id="kpiColab">—</div><div class="s" id="kpiColabSub">—</div></div>
+    <div class="kpi"><div class="l">Kaggle · 第二册</div><div class="n cyan" id="kpiKg">—</div><div class="s" id="kpiKgSub">—</div></div>
+    <div class="kpi"><div class="l">图库</div><div class="n" id="kpiGal">—</div><div class="s" id="kpiGalSub">—</div></div>
+    <div class="kpi"><div class="l">当前模型</div><div class="n accent" id="kpiModel">—</div><div class="s" id="kpiModelSub">—</div></div>
+  </div>
+
+  <!-- ========== 最新生成 ========== -->
+  <div class="card hero">
+    <div class="panel-head">
+      <h2 style="color:var(--acc)">🔴 最新生成 · 实时预览</h2>
+      <span id="heroLiveBadge" style="display:none;font-size:11px;color:var(--ok);border:1px solid var(--ok);border-radius:999px;padding:1px 8px">● 生图中</span>
+      <span class="sub" id="heroMeta" style="margin-left:10px">—</span>
+      <span class="hero-ctl">
+        <button class="tab" onclick="heroStep(-1)" title="上一张">‹</button>
+        <button class="tab" onclick="heroStep(1)" title="下一张">›</button>
+        <label class="toggle"><input type="checkbox" id="heroAuto" checked onchange="heroAutoToggle()"> 自动轮播</label>
+      </span>
+    </div>
+    <div class="hero-row" id="heroRow"><div class="empty">等待新图片…</div></div>
+    <div class="hero-dots" id="heroDots"></div>
+  </div>
+
+  <!-- ========== 批量进度 + 控制 ========== -->
+  <div class="grid-top">
+    <div class="card">
+      <h2>批量生成进度</h2>
+      <div class="prog-head">
+        <div class="pct-big" id="pct">0%</div>
+        <div class="prog-meta"><b id="donePct">0 / 0</b> 个分镜已处理<br>
+            速度 <b id="rate">0</b> 张/小时 · 预计剩余 <b id="eta">—</b></div>
+      </div>
+      <div class="bar"><div class="fill" id="fill"></div></div>
+      <div class="current"><span class="tag" id="curTag">当前</span><span class="line" id="current">—</span></div>
+      <div class="note" id="note">—</div>
+      <div class="stats">
+        <div class="stat"><div class="n c-ok" id="ok">0</div><div class="l">已完成 OK</div></div>
+        <div class="stat"><div class="n c-skip" id="skip">0</div><div class="l">已跳过（断点续传）</div></div>
+        <div class="stat"><div class="n c-fail" id="fail">0</div><div class="l">失败 FAIL</div></div>
+        <div class="stat"><div class="n c-acc" id="elapsed">—</div><div class="l">已用时</div></div>
+        <div class="stat"><div class="n" id="modelStat">—</div><div class="l">当前模型</div></div>
+        <div class="stat"><div class="n" id="specStat">—</div><div class="l">规格</div></div>
+      </div>
+      <div class="books">
+        <h3>分册进度（已生成 / 应生成）</h3>
+        <div class="brow"><span class="bn">NCE1</span><div class="bbar"><div class="bfill" id="bf1"></div></div><span class="bnp" id="bt1">—</span></div>
+        <div class="brow"><span class="bn">NCE2</span><div class="bbar"><div class="bfill" id="bf2"></div></div><span class="bnp" id="bt2">—</span></div>
+        <div class="brow"><span class="bn">NCE3</span><div class="bbar"><div class="bfill" id="bf3"></div></div><span class="bnp" id="bt3">—</span></div>
+      </div>
+    </div>
+
+    <div class="card ctl-wrap">
+      <h2 style="margin-bottom:0">交互控制</h2>
+      <div class="ctl-btns">
+        <button class="primary" id="btnStart" onclick="ctl('start')">▶ 开始 / 断点续传</button>
+        <button id="btnPause" onclick="ctl('pause')">⏸ 暂停</button>
+        <button id="btnResume" onclick="ctl('resume')">▶ 继续</button>
+        <button id="btnStatus" onclick="ctl('status')">ℹ 状态日志</button>
+        <button class="danger" id="btnStop" onclick="ctl('stop')">⏹ 停止（可续传）</button>
+        <button class="warn" id="btnClear" onclick="ctl('clearcontrol')">🧹 清空指令</button>
+      </div>
+      <div class="ctl-hint">
+        所有操作即时生效，写入 <code>control.txt</code> 由生成器轮询执行。<br>
+        <b style="color:var(--muted)">断点续传</b>：停止或中断后再次点「开始」，已生成的分镜自动跳过，不重复消耗额度。<br>
+        <b style="color:var(--muted)">生成进程在后台独立运行</b>，本页只读状态，可随时关闭。
+      </div>
+      <div class="model-box">
+        <div class="model-head"><b>生图模型链</b><span id="curModel">—</span>
+             <span class="auto">失败自动切换下一个</span></div>
+        <div id="modelList"></div>
+        <div class="model-actions">
+          <button id="btnSaveModels" onclick="saveModels()">保存模型链</button>
+          <button id="btnResetModels" onclick="resetModelStates()">重置模型状态</button>
+        </div>
+        <div class="ctl-hint" style="margin-top:8px">
+          勾选即启用，顺序即优先级；生成中改配置会<b style="color:var(--muted)">自动热加载</b>。
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== 实时日志 + 图库 ========== -->
+  <div class="grid-main">
+    <div class="card">
+      <div class="panel-head">
+        <h2>实时日志</h2>
+        <div class="tabs">
+          <button class="tab on" id="tabMain" onclick="setLog('main')">主日志</button>
+          <button class="tab" id="tabRaw" onclick="setLog('raw')">原始输出</button>
+          <label class="toggle"><input type="checkbox" id="autoScroll" checked onchange="if(this.checked)['logbox','capLog','colabLog','kgLog'].forEach(function(id){var b=$(id);if(b)b.scrollTop=b.scrollHeight;})"> 日志自动滚到底</label>
+        </div>
+      </div>
+      <div class="logbox" id="logbox"><div class="ln" style="color:var(--dim)">等待日志…</div></div>
+    </div>
+
+    <div class="card">
+      <div class="panel-head">
+        <h2>已生成图片（最新在前）</h2>
+        <span class="regen-chip" id="regenChip" style="display:none" title="删除的图片会在下次生成时自动重画">🔄 待重生成 <b id="regenCount">0</b></span>
+        <span class="sub" id="imgCount" style="margin-left:auto">—</span>
+      </div>
+      <div class="filters" id="filters">
+        <label class="toggle" style="margin-left:auto"><input type="checkbox" id="showArch" onchange="renderGallery()"> 显示归档旧图</label>
+      </div>
+      <h3 class="book-title">新概念 1 册 <span class="sub" id="imgCountNCE1">—</span></h3>
+      <div class="gallery" id="galleryNCE1"><div class="empty">加载中…</div></div>
+      <h3 class="book-title">新概念 2 册 <span class="sub" id="imgCountNCE2">—</span></h3>
+      <div class="gallery" id="galleryNCE2"><div class="empty">加载中…</div></div>
+    </div>
+  </div>
+
+  <!-- ========== 提示词 ========== -->
+  <div class="grid-mid">
+    <div class="card">
+      <h2>课文提示词准备（电影剧照 · 单人女主）</h2>
+      <div class="kv">
+        <div class="pstat"><div class="n c-acc" id="pTasks">—</div><div class="l">分镜总数</div></div>
+        <div class="pstat"><div class="n c-ok" id="pCaps">—</div><div class="l">对话场景提示词</div></div>
+        <div class="pstat"><div class="n" id="pSheets">—</div><div class="l">课文场景设定表</div></div>
+      </div>
+      <table class="ptable">
+        <thead><tr><th>册别</th><th>句子数</th><th>合并后面板</th><th>提示词</th><th>场景设定表</th></tr></thead>
+        <tbody id="pRows"></tbody>
+      </table>
+      <div class="ptip" id="pTip">—</div>
+    </div>
+
+    <div class="card">
+      <h2>提示词生成日志（LLM · 课文 → 提示词）</h2>
+      <div class="logbox" id="capLog" style="height:238px"><div class="ln" style="color:var(--dim)">等待日志…</div></div>
+    </div>
+  </div>
+
+  <div class="statusbar">
+    <span>后端 <b>http://127.0.0.1:8799</b></span>
+    <span>ComfyUI <b>http://127.0.0.1:8000</b></span>
+    <span>状态 <b>illustrations/progress.json</b></span>
+    <span>日志 <b>illustrations/batch_log.txt</b></span>
+    <span>自动刷新：进度 2s · 日志 3s · 图片 10s · 提示词 8s</span>
+  </div>
+</div>
+
+<div class="lb" id="lb" onclick="closeLb()">
+  <span class="close">×</span>
+  <span class="nav prev" onclick="event.stopPropagation();navLb(-1)">‹</span>
+  <span class="nav next" onclick="event.stopPropagation();navLb(1)">›</span>
+  <img id="lbImg" src="" alt="" onclick="event.stopPropagation()">
+  <div class="cap" id="lbCap"></div>
+  <div class="sub" id="lbSub"></div>
+  <button class="lb-regen" id="lbRegen" style="display:none" onclick="event.stopPropagation();regenLbImage()">🔄 重新生成此图</button>
+  <button class="lb-del" id="lbDel" onclick="event.stopPropagation();deleteLbImage()">🗑 删除此图（下次生成将重画）</button>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+let logFile='main', bookFilter='ALL', imgs=[], lastLogText='', lastCapLog='';
+let modelData={catalog:[],chain:[],states:{}}, modelDirty=false, liveModel='';
+let expected={NCE1:0,NCE2:0,NCE3:0}, byBook={NCE1:0,NCE2:0,NCE3:0};
+let viewList=[], lbIndex=0, lbCur=null;
+const MAX_THUMBS=240;
+
+function fmt(s){s=Number(s)||0;if(s<=0)return '—';
+  const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return (h?h+'h ':'')+m+'m';}
+
+async function api(path,opt){try{const r=await fetch(path,opt);return await r.json();}catch(e){return null;}}
+
+async function ctl(cmd){
+  if(cmd==='start'){
+    const r=await api('/api/start',{method:'POST',body:'start'});
+    flash(r&&r.ok?'ok':'fail', r?r.msg:'请求失败');
+  }else if(cmd==='clearcontrol'){
+    await api('/api/clearcontrol',{method:'POST',body:'x'});
+    await api('/api/control',{method:'POST',body:'status'});
+  }else{
+    await api('/api/control',{method:'POST',body:cmd});
+  }
+  tickState();
+}
+
+function flash(type,msg){
+  const n=$('note'); const old=n.textContent;
+  n.textContent=(type==='ok'?'✔ ':'✖ ')+msg;
+  n.style.color=type==='ok'?'var(--ok)':'var(--fail)';
+  setTimeout(()=>{n.textContent=old;n.style.color='';},2600);
+}
+
+// ---------- 模型链 ----------
+function modelBadge(id){
+  const e=(modelData.states||{})[id];
+  if(!e)return '<span class="mst mst-idle">就绪</span>';
+  if(e.status==='quota')return '<span class="mst mst-quota" title="'+esc(e.note||'')+'">配额耗尽</span>';
+  if(e.status==='waf')return '<span class="mst mst-waf" title="'+esc(e.note||'')+'">风控限流</span>';
+  if(e.status==='dead')return '<span class="mst mst-dead" title="'+esc(e.note||'')+'">不可用</span>';
+  return '<span class="mst mst-ok" title="'+esc(e.note||'')+'">可用</span>';
+}
+
+function updateModelStates(){
+  document.querySelectorAll('#modelList .mrow').forEach(r=>{
+    const el=r.querySelector('.mst');
+    if(el)el.outerHTML=modelBadge(r.dataset.id);
+  });
+  const d=modelData.chain||[];
+  const mid=liveModel||d[0];
+  const c=(modelData.catalog||[]).find(x=>x.id===mid);
+  $('curModel').textContent=mid?('当前 '+(c?c.name:mid)):'—';
+}
+
+function renumber(){
+  let n=0;
+  document.querySelectorAll('#modelList .mrow').forEach(r=>{
+    const cb=r.querySelector('input');
+    r.querySelector('.rank').textContent=(cb.checked&&!cb.disabled)?(++n):'—';
+  });
+}
+
+function renderModels(){
+  const cat=modelData.catalog||[], order=modelData.chain||[];
+  const sorted=cat.slice().sort((a,b)=>{
+    const ia=order.indexOf(a.id), ib=order.indexOf(b.id);
+    return (ia<0?99:ia)-(ib<0?99:ib);
+  });
+  $('modelList').innerHTML=sorted.map(c=>{
+    const on=c.usable&&order.indexOf(c.id)>=0;
+    return '<div class="mrow'+(c.usable?'':' off')+'" data-id="'+c.id+'">'+
+      '<input type="checkbox" '+(on?'checked':'')+(c.usable?'':' disabled')+
+        ' onchange="modelDirty=true;renumber()">'+
+      '<span class="rank">'+(on?(order.indexOf(c.id)+1):'—')+'</span>'+
+      '<span class="mname">'+esc(c.name)+'</span>'+
+      '<span class="mdesc">'+esc(c.desc)+'</span>'+modelBadge(c.id)+
+      (c.usable?'<span class="movecol">'+
+        '<button onclick="moveModel(this,-1)" title="上移">▲</button>'+
+        '<button onclick="moveModel(this,1)" title="下移">▼</button></span>':'')+
+      '</div>';
+  }).join('');
+}
+
+function moveModel(btn,dir){
+  const r=btn.closest('.mrow');
+  const sib=dir<0?r.previousElementSibling:r.nextElementSibling;
+  if(!sib)return;
+  if(dir<0)r.parentNode.insertBefore(r,sib);
+  else r.parentNode.insertBefore(sib,r);
+  modelDirty=true;renumber();
+}
+
+async function saveModels(){
+  const chain=[...document.querySelectorAll('#modelList .mrow')]
+    .filter(r=>{const cb=r.querySelector('input');return cb.checked&&!cb.disabled;})
+    .map(r=>r.dataset.id);
+  if(!chain.length){flash('fail','至少启用一个可用模型');return;}
+  const r=await api('/api/models',{method:'POST',headers:{'Content-Type':'application/json'},
+                                  body:JSON.stringify({chain:chain})});
+  modelDirty=false;
+  flash(r&&r.ok?'ok':'fail', r&&r.ok?('模型链已保存：'+chain.join(' → ')):(r?r.err:'保存失败'));
+  tickModels();tickState();
+}
+
+async function resetModelStates(){
+  const chain=(modelData.chain||['ideogram4']).slice();
+  const r=await api('/api/models',{method:'POST',headers:{'Content-Type':'application/json'},
+                                  body:JSON.stringify({chain:chain,reset:true})});
+  flash(r&&r.ok?'ok':'fail', r&&r.ok?'模型状态已重置，可立即重试':'重置失败');
+  tickModels();tickState();
+}
+
+async function tickModels(){
+  const d=await api('/api/models?t='+Date.now());
+  if(!d)return;
+  modelData=d;
+  if(modelDirty)updateModelStates(); else renderModels();
+}
+
+function setBadge(state,alive){
+  const b=$('badge'),t=$('badgeText');
+  b.className='badge';
+  if(!alive && (state==='running'||state==='paused')){
+    b.classList.add('err');t.textContent='进程已退出（状态未更新）';return;
+  }
+  if(state==='running'){b.classList.add('live');t.textContent='生成中';}
+  else if(state==='paused'){b.classList.add('paused');t.textContent='已暂停';}
+  else if(state==='finished'){b.classList.add('live');t.textContent='已完成';}
+  else if(state==='stopped'){b.classList.add('paused');t.textContent='已停止 · 可续传';}
+  else{b.classList.add('off');t.textContent='未启动';}
+}
+
+function modelName(id){
+  const c=(modelData.catalog||[]).find(x=>x.id===id);
+  return c?c.name:(id||'—');
+}
+
+async function tickState(){
+  const d=await api('/api/state?t='+Date.now());
+  if(!d)return;
+  setBadge(d.state,!!d.gen_alive);
+  $('pct').textContent=(d.percent||0)+'%';
+  $('fill').style.width=(d.percent||0)+'%';
+  $('donePct').textContent=(d.processed||0)+' / '+(d.total||0);
+  $('rate').textContent=d.images_per_hour||0;
+  $('eta').textContent=fmt(d.eta_sec);
+  $('current').textContent=d.current||'—';
+  $('note').textContent=d.note||'—';
+  $('ok').textContent=d.done||0;
+  $('skip').textContent=d.skipped||0;
+  $('fail').textContent=d.failed||0;
+  $('elapsed').textContent=fmt(d.elapsed_sec);
+  if(d.model)liveModel=d.model;
+  const mid=liveModel||(d.model_chain||[])[0];
+  $('modelStat').textContent=mid?modelName(mid).replace(' 开放权重','').replace('ComfyUI · ',''):'—';
+  const isKlein=(mid==='comfy');
+  $('specStat').textContent=isKlein?'FLUX.2 Klein':'Nano Banana';
+  const subEl=$('sub');
+  if(subEl){
+    subEl.textContent=(isKlein?'FLUX.2 Klein 4B · 本地 ComfyUI':'Nano Banana 云端出图')+
+      ' · 短句合并成图 · 电影剧照 · 英文台词字幕';
+  }
+  // 顶部 KPI（Kaggle 交互批次时切到 NCE1 实时进度）
+  const liveNCE1=(d.nsource==='nce1_live');
+  NCE1_LIVE=liveNCE1;
+  const hbBadge=$('heroLiveBadge'); if(hbBadge)hbBadge.style.display=liveNCE1?'inline-block':'none';
+  $('kpiColabLabel').textContent=liveNCE1?'NCE1 本次生图 · 实时':'批量进度';
+  $('kpiColab').textContent=(d.percent||0)+'%';
+  $('kpiColabSub').textContent=liveNCE1
+    ? ((d.done||0)+' / '+(d.total||0)+' 张已落地'+(d.nlast?' · '+d.nlast:''))
+    : ((d.processed||0)+' / '+(d.total||0)+' 个分镜 · 速度 '+(d.images_per_hour||0)+' 张/h');
+  if(liveNCE1){
+    $('kpiColab').classList.add('cyan');
+    $('pct').textContent=(d.percent||0)+'%';
+    $('fill').style.width=(d.percent||0)+'%';
+    $('donePct').textContent=(d.done||0)+' / '+(d.total||0)+' 张';
+    $('current').textContent=d.current||'NCE1 生图';
+  }
+  $('kpiModel').textContent=mid?(isKlein?'FLUX.2 Klein':modelName(mid)):'—';
+  $('kpiModelSub').textContent=isKlein?'ComfyUI · 本地 Colab':'Nano Banana 云端';
+  $('curModel').textContent=mid?('当前 '+modelName(mid)):'—';
+  $('srvTime').textContent=d.server_time||'—';
+
+  const hb=$('hb');
+  if(d.updated_at && d.updated_at!=='--'){
+    const [hh,mm,ss]=d.updated_at.split(':').map(Number);
+    const now=new Date();
+    const upd=new Date(now.getFullYear(),now.getMonth(),now.getDate(),hh,mm,ss);
+    const age=Math.max(0,Math.floor((now-upd)/1000));
+    $('hbText').textContent='心跳 '+age+'s 前';
+    hb.classList.toggle('stale',age>420 && d.state==='running');  // 单张 2K 约 2 分钟，超时才判失联
+  }else{$('hbText').textContent='心跳 —';}
+
+  const running=!!d.gen_alive;
+  $('btnStart').disabled=running;
+  $('btnPause').disabled=!running;
+  $('btnResume').disabled=!running;
+  $('btnStop').disabled=!running;
+  $('btnStatus').disabled=!running;
+}
+
+function setLog(f){
+  logFile=f;
+  $('tabMain').classList.toggle('on',f==='main');
+  $('tabRaw').classList.toggle('on',f==='raw');
+  lastLogText='';tickLog();
+}
+
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function jsq(s){return "'"+String(s==null?'':s).replace(/\\/g,'\\\\').replace(/'/g,"\\'")+"'";}
+
+function renderLogLines(lines){
+  return lines.map(l=>{
+    const m=l.match(/^\[(\d\d:\d\d:\d\d)\]\s*(OK|FAIL|CONTROL|KEY|STATUS|START|COMIC|MODEL|PROGRESS|RETRY)\s*(.*)$/);
+    if(m){return '<div class="ln"><span class="ts">['+m[1]+']</span> <span class="lv-'+m[2]+'">'+m[2]+'</span> '+esc(m[3])+'</div>';}
+    return '<div class="ln">'+esc(l)+'</div>';
+  }).join('');
+}
+
+async function tickLog(){
+  const d=await api('/api/log?file='+logFile+'&lines=200&t='+Date.now());
+  if(!d)return;
+  const lines=d.lines||[];
+  const text=lines.join('\n');
+  if(text===lastLogText)return;
+  lastLogText=text;
+  const box=$('logbox');
+  box.innerHTML=renderLogLines(lines);
+  if($('autoScroll').checked)box.scrollTop=box.scrollHeight;
+}
+
+async function tickPrompts(){
+  const d=await api('/api/prompts?t='+Date.now());
+  if(!d)return;
+  $('pTasks').textContent=d.tasks||0;
+  $('pCaps').textContent=d.captions||0;
+  $('pSheets').textContent=d.sheets||0;
+  const bb=d.by_book||{};
+  const pl=(d.plan||{});
+  const plPanels=pl.panels||{}, plMerged=pl.merged||{};
+  const rows=['NCE1','NCE2','NCE3'].map(b=>{
+    const x=bb[b]||{tasks:0,captions:0,sheets:0};
+    const pn=plPanels[b];
+    const panelTxt=(pn===undefined||pn===null)?x.tasks:(pn+' <span style="color:var(--dim)">(合并 '+ (plMerged[b]||0) +' 组)</span>');
+    return '<tr><td>'+b+'</td><td>'+x.tasks+'</td><td>'+panelTxt+'</td><td>'+x.captions+'</td><td>'+(x.sheets||0)+'</td></tr>';
+  }).join('');
+  $('pRows').innerHTML=rows;
+  const missing=Math.max(0,(d.tasks||0)-(d.captions||0));
+  $('pTip').innerHTML='提示词来源：由 LLM 按课文逐句重写为<b style="color:var(--muted)">电影剧照风格</b>提示词——'+
+    '<b style="color:var(--muted)">每课一位 18-26 岁中国女主角</b>（单人出镜、面带微笑、丰满曲线、修身性感服装，同一课内保持一致）；'+
+    '场景不限课文、由模型自选好看的真实地点；不画手、不露骨。'+
+    (pl.books&&pl.books.length?('<br>合并策略：<b style="color:var(--muted)">NCE1：相邻两句都 ≤'+pl.max_words+' 词时合成一张图；NCE2 / NCE3：按完整句意合并（被逗号断开的半句拼回完整句）</b>'+
+      '（已启用册别：NCE'+pl.books.join(' / NCE')+'），合并面板提示词 '+pl.merge_prompts+' 条。'):'')+
+    (missing?('<br>当前仍有 <b style="color:var(--warn)">'+missing+'</b> 个分镜的提示词尚未生成，生成器会先跳过它们。'):'');
+  const lines=d.caption_log||[];
+  const text=lines.join('\n');
+  if(text!==lastCapLog){
+    lastCapLog=text;
+    const box=$('capLog');
+    box.innerHTML=lines.length?renderLogLines(lines):'<div class="ln" style="color:var(--dim)">暂无日志</div>';
+  }
+  if($('autoScroll').checked){const b=$('capLog');b.scrollTop=b.scrollHeight;}
+}
+
+function setBook(b){
+  bookFilter=b;
+  document.querySelectorAll('#filters .tab').forEach(t=>t.classList.toggle('on',t.dataset.b===b));
+  heroOffset=0;
+  renderGallery();
+}
+
+const HERO_N=8;
+let NCE1_LIVE=false;
+let heroList=[];
+let heroOffset=0;
+let heroNewest='';
+let heroTimer=null;
+
+function heroData(){
+  const showArch=$('showArch')?$('showArch').checked:false;
+  let list=imgs.filter(x=>showArch||x.src==='active');
+  if(bookFilter!=='ALL')list=list.filter(x=>x.book===bookFilter);
+  list.sort((a,b)=>(b.ts||0)-(a.ts||0));
+  return list.slice(0,HERO_N);
+}
+
+function renderHero(){
+  const row=$('heroRow'); if(!row)return;
+  const latest=heroData();
+  if(!latest.length){
+    row.innerHTML='<div class="empty">等待新图片…</div>';
+    $('heroMeta').textContent='—'; $('heroDots').innerHTML=''; heroList=[]; return;
+  }
+  const newest=latest[0].rel;
+  if(newest!==heroNewest){ heroNewest=newest; heroOffset=0; }  // 新图出现：排到最前
+  heroList=latest;
+  const n=heroList.length;
+  const items=[];
+  for(let i=0;i<n;i++){
+    const x=heroList[(i+heroOffset)%n];
+    const url='/media?path='+encodeURIComponent(x.rel);
+    const first=i===0;
+    items.push('<div class="hero-item'+(first?' first':'')+'" onclick="heroOpen('+i+')">'+
+      '<div class="im"><span class="rank">'+(first?'最新':'#'+(i+1))+'</span>'+
+      '<img src="'+url+'" alt=""></div>'+
+      '<div class="txt">'+(x.line?esc(x.line):'<span style="color:var(--dim)">（无课文原句）</span>')+'</div>'+
+      '<div class="meta"><span>'+x.book+' L'+(x.lesson||'?')+' · s'+(x.panel||'?')+'</span><span>'+(x.mtime||'')+'</span></div>'+
+      '</div>');
+  }
+  row.innerHTML=items.join('');
+  $('heroMeta').textContent='最新 '+n+' 张 · 每 4 秒轮播 · 新图自动排最前';
+  let dots='';
+  for(let i=0;i<n;i++)dots+='<i class="'+(i===0?'on':'')+'"></i>';
+  $('heroDots').innerHTML=dots;
+}
+
+function heroStep(d){
+  if(!heroList.length)return;
+  heroOffset=(heroOffset+d+heroList.length)%heroList.length;
+  renderHero();
+}
+
+function heroOpen(i){
+  const x=heroList[(i+heroOffset)%heroList.length];
+  if(!x)return;
+  // 让灯箱直接记住当前图对象；删除/重生成基于 rel，不依赖 viewList 索引
+  lbCur=x;
+  const vi=viewList.findIndex(y=>y.rel===x.rel);
+  if(vi>=0)lbIndex=vi; // 使左右翻页尽量对齐（预览图可能不在 viewList 中）
+  $('lbImg').src='/media?path='+encodeURIComponent(x.rel);
+  $('lbCap').textContent=x.line||'';
+  $('lbSub').textContent=x.book+' · Lesson '+(x.lesson||'?')+' · 分镜 '+(x.panel||'?')+' · '+x.file;
+  syncLbButtons(x);
+  $('lb').classList.add('on');
+}
+
+function syncLbButtons(x){
+  // 删除按钮对所有册通用；重新生成按钮目前仅 NCE2 支持（一次性编排器需显式重画）
+  const rb=$('lbRegen'); if(rb) rb.style.display=(x && x.book==='NCE2')?'':'none';
+}
+
+function heroAutoToggle(){
+  if(heroTimer){clearInterval(heroTimer);heroTimer=null;}
+  if($('heroAuto').checked)heroTimer=setInterval(()=>heroStep(1),4000);
+}
+
+function renderGallery(){
+  const showArch=$('showArch').checked;
+  const all=imgs.filter(x=>showArch||x.src==='active');
+  const specs=[['NCE1','galleryNCE1','imgCountNCE1'],['NCE2','galleryNCE2','imgCountNCE2']];
+  const parts={};
+  let total=0;
+  viewList=[];
+  specs.forEach(function(sp){
+    const bk=sp[0], gid=sp[1], cid=sp[2];
+    const list=all.filter(x=>x.book===bk).sort((a,b)=>(b.ts||0)-(a.ts||0));
+    total+=list.length;
+    const sl=list.slice(0,MAX_THUMBS);
+    parts[bk]={sl:sl, offset:viewList.length, total:list.length};
+    viewList=viewList.concat(sl);
+    $(cid).textContent=list.length+' 张';
+  });
+  $('imgCount').textContent=total+' 张'+(total>MAX_THUMBS*2?(' · 每册显示最新 '+MAX_THUMBS):'');
+  renderHero();
+  specs.forEach(function(sp){
+    const bk=sp[0], gid=sp[1];
+    const g=$(gid), p=parts[bk];
+    if(!p.sl.length){ g.innerHTML='<div class="empty">新概念 '+bk.slice(3)+' 册暂无图片<br>生成后会自动出现在这里</div>'; return; }
+    g.innerHTML=p.sl.map(function(x,i){
+      const idx=p.offset+i;
+      const arch=x.src!=='active'?'<span class="arch">归档</span>':'';
+      const url='/media?path='+encodeURIComponent(x.rel);
+      const line=x.line?esc(x.line):'<span style="color:var(--dim)">（无课文原句）</span>';
+      return '<div class="thumb" onclick="openLb('+idx+')">'+
+        '<div class="im"><img loading="lazy" src="'+url+'" alt="">'+arch+
+        '<div class="lab"><span>'+x.book+' · L'+(x.lesson||'?')+' · 分镜'+(x.panel||'?')+'</span><span>'+(x.mtime||'')+'</span></div></div>'+
+        (x.book==='NCE2'?'<span class="regen" title="重新生成此图" onclick="event.stopPropagation();regenImageByRel('+jsq(x.rel)+')">↻</span>':'')+
+        '<span class="del" title="删除此图（下次生成将重画）" onclick="event.stopPropagation();deleteImageByRel('+jsq(x.rel)+')">×</span>'+
+        '<div class="txt">'+line+'</div>'+
+        '<div class="meta"><span>'+x.file+'</span><span>'+Math.round((x.size||0)/1024)+' KB</span></div></div>';
+    }).join('');
+  });
+}
+
+async function tickImages(){
+  const d=await api('/api/images?t='+Date.now());
+  if(!d)return;
+  byBook=d.by_book||byBook;
+  expected=d.expected||expected;
+  ['1','2','3'].forEach(n=>{
+    const b='NCE'+n, got=byBook[b]||0, exp=expected[b]||0;
+    $('bf'+n).style.width=(exp?Math.min(100,got/exp*100):0)+'%';
+    $('bt'+n).textContent=got+' / '+exp;
+    KG_BOOK_PROGRESS[b]={done:got,total:exp,pct:exp?Math.round(got/exp*100):0};
+  });
+  $('kpiGal').textContent=(byBook.NCE1||0)+(byBook.NCE2||0);
+  $('kpiGalSub').textContent='NCE1 '+(byBook.NCE1||0)+' · NCE2 '+(byBook.NCE2||0);
+  const sig=d.images.map(x=>x.rel).join('|');
+  if(sig===imgs.map(x=>x.rel).join('|'))return;
+  imgs=d.images;renderGallery();
+}
+
+function openLb(i){
+  lbIndex=i;
+  const x=viewList[i]; if(!x)return;
+  lbCur=x;
+  $('lbImg').src='/media?path='+encodeURIComponent(x.rel);
+  $('lbCap').textContent=x.line||'';
+  $('lbSub').textContent=x.book+' · Lesson '+(x.lesson||'?')+' · 分镜 '+(x.panel||'?')+' · '+x.file+(x.src!=='active'?' · 归档':'');
+  syncLbButtons(x);
+  $('lb').classList.add('on');
+}
+function navLb(d){
+  const n=lbIndex+d;
+  if(n<0||n>=viewList.length)return;
+  openLb(n);
+}
+function closeLb(){$('lb').classList.remove('on');$('lbImg').src='';lbCur=null;}
+
+// ---------- 删除图片 / 重新生成 ----------
+async function deleteImageByRel(rel){
+  if(!rel)return;
+  const x=imgs.find(y=>y.rel===rel);
+  const label=x?(x.book+' · Lesson '+(x.lesson||'?')+' · 分镜 '+(x.panel||'?')+' · '+x.file):rel;
+  const nce2=x&&x.book==='NCE2';
+  const tip=nce2
+    ? '删除后会自动加入重画队列并重新生成这张图（可能等待当前批次结束）。'
+    : '删除后，下次运行生成器（断点续传）时会自动重新生成这张图。';
+  if(!confirm('确定删除这张图片吗？\n\n'+label+'\n\n'+tip))return;
+  const r=await api('/api/image/delete',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({rel:rel})});
+  if(!r||!r.ok){flash('fail',r?(r.msg||'删除失败'):'删除失败');return;}
+  flash('ok',nce2?'已删除 · 已加入 NCE2 重画队列':'已删除 · 下次生成将自动重画');
+  // 本地即时移除，避免等到 10s 轮询才刷新
+  imgs=imgs.filter(y=>y.rel!==rel);
+  renderGallery();
+  tickDeleted();tickRegen();
+}
+
+function deleteLbImage(){
+  const x=lbCur||viewList[lbIndex];
+  if(!x){flash('fail','未找到当前图片');return;}
+  const rel=x.rel;
+  closeLb();
+  deleteImageByRel(rel);
+}
+
+async function regenImageByRel(rel){
+  if(!rel)return;
+  const x=imgs.find(y=>y.rel===rel);
+  const label=x?(x.book+' · Lesson '+(x.lesson||'?')+' · 分镜 '+(x.panel||'?')+' · '+x.file):rel;
+  if(!confirm('重新生成会删掉当前这张，再用最新提示词重画。\n\n'+label+'\n\n确定继续吗？'))return;
+  const r=await api('/api/image/regen',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({rel:rel})});
+  if(!r||!r.ok){flash('fail',r?(r.msg||'重新生成失败'):'重新生成失败');return;}
+  flash('ok','已加入重画队列 · '+(r.msg||''));
+  imgs=imgs.filter(y=>y.rel!==rel);
+  renderGallery();
+  tickDeleted();tickRegen();
+}
+function regenLbImage(){
+  const x=lbCur||viewList[lbIndex];
+  if(!x){flash('fail','未找到当前图片');return;}
+  const rel=x.rel;
+  closeLb();
+  regenImageByRel(rel);
+}
+
+async function tickDeleted(){
+  const d=await api('/api/deleted?t='+Date.now());
+  if(!d)return;
+  const n=d.pending||0;
+  const chip=$('regenChip'); if(!chip)return;
+  if(n>0){chip.style.display='';$('regenCount').textContent=n;}
+  else chip.style.display='none';
+  chip.title='已删除 '+(d.total||0)+' 张，其中 '+n+' 张待下次生成重画';
+}
+
+async function tickRegen(){
+  const d=await api('/api/regen/status?t='+Date.now());
+  if(!d)return;
+  window.__regenStatus=d;
+  const chip=$('regenChip');
+  if(chip && d.pending>0){
+    chip.style.display='';
+    chip.title='NCE2 重画队列 '+(d.pending||0)+' 张 · '+(d.running?('重画中 PID '+d.pid):'等待空闲调度');
+  }
+}
+
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape')closeLb();
+  else if($('lb').classList.contains('on')&&e.key==='ArrowLeft')navLb(-1);
+  else if($('lb').classList.contains('on')&&e.key==='ArrowRight')navLb(1);
+  else if((e.key==='Delete'||e.key==='Backspace')&&$('lb').classList.contains('on')){e.preventDefault();deleteLbImage();}
+});
+
+async function tickColab(){
+  const d=await api('/api/colab?t='+Date.now());
+  if(!d)return;
+  const b=$('colabBadge');
+  b.className='badge '+(d.health_ok?'live':'off');
+  $('colabBadgeText').textContent=d.health_ok?'在线':'离线';
+  const s=d.status||{};
+  $('cModel').textContent=s.model||'—';
+  const g=s.gpu||{};
+  $('cGpu').textContent=g.name||'—';
+  const stText=s.state==='ready'?'就绪':s.state==='busy'?'生成中':(s.state||'—');
+  $('cVariant').textContent=(s.variant?s.variant+' · ':'')+stText;
+  $('cVram').textContent=g.name?((g.vram_used_mb||0)+' / '+(g.vram_total_mb||0)+' MB'):'—';
+  $('cJobs').textContent=(s.jobs_done||0)+' / '+(s.jobs_failed||0);
+  const cj=s.current_job;
+  if(cj){const p=Math.round((cj.progress||0)*100);$('cJob').textContent=(cj.step||0)+'/'+(cj.steps||'?')+' 步 · '+p+'%';}
+  else{$('cJob').textContent=s.state==='busy'?'处理中…':'空闲';}
+  $('colabMeta').textContent='ComfyUI · FLUX.2 Klein · 无隧道直连（colab exec）';
+  const lines=d.deploy_log||[];
+  const text=lines.join('\n');
+  const box=$('colabLog');
+  if(text!==(box.dataset.txt||'')){
+    box.dataset.txt=text;
+    box.innerHTML=lines.length?lines.map(l=>'<div class="ln">'+esc(l)+'</div>').join('')
+      :'<div class="ln" style="color:var(--dim)">暂无日志</div>';
+  }
+  if($('autoScroll').checked)box.scrollTop=box.scrollHeight;
+}
+
+/* ================= 生图系统：仅 Kaggle（Colab 已停用） ================= */
+var ACTIVE_SYS = 'kaggle';
+var SYS_HINTS = {
+  kaggle: 'Kaggle 生图系统 · Kernel 云端 · FLUX.2 Klein 4B · T4 ×2 / 32GB · 多账号轮转 · 配置与运行状态（出图与作品见下方图库）'
+};
+
+function applySystemUI(){
+  $('colabCard').style.display = 'none';
+  $('kaggleCard').style.display = '';
+  $('sysHint').textContent = SYS_HINTS.kaggle;
+  tickKaggle(true);
+}
+
+async function loadSystem(){
+  // 后端已锁定为 kaggle；这里仅确保 UI 一致
+  ACTIVE_SYS = 'kaggle';
+  applySystemUI();
+}
+
+async function tickKaggle(force){
+  var d = await api('/api/kaggle' + (force ? '?force=1&t=' : '?t=') + Date.now());
+  var b = $('kgBadge');
+  if(!d || d.error){
+    b.className='badge off'; $('kgBadgeText').textContent='异常';
+    $('kgMeta').textContent = (d && d.error) ? d.error : '连接失败';
+    $('kpiKg').textContent='—'; $('kpiKgSub').textContent='连接异常';
+    return;
+  }
+  var cs = d.credentials || {};
+  var k = d.kernel || {};
+  var cfg = d.config || {};
+  var ok = !!(cs.configured && k.status && k.status !== 'not_configured' && k.status !== 'error');
+  b.className = 'badge ' + (ok ? 'live' : 'off');
+  $('kgBadgeText').textContent = ok ? '在线' : (cs.configured ? '待配置 Kernel' : '缺凭证');
+  var accelLbl = (cfg.accelerator === 'NvidiaTeslaT4') ? 'T4 ×2' : (cfg.accelerator || 'T4');
+  $('kgMeta').textContent = 'Kaggle Kernel · ' + accelLbl + ' · 轮询 ' + (cfg.poll_interval_sec || 15) + 's';
+  $('kgCred').textContent = cs.configured ? (cs.username || '已配置') : '未配置';
+  $('kgKernel').textContent = cfg.kernel_slug || '未设置';
+  var kst = k.status || '未配置';
+  var kstMap = {complete:'已完成', completed:'已完成', running:'云端运行中', queued:'排队中', error:'出错', failed:'失败', cancelled:'已取消', not_configured:'未配置'};
+  $('kgState').textContent = (kstMap[kst] || kst) + (k.failureMessage ? ' · ' + String(k.failureMessage).slice(0,40) : '');
+  $('kgAccel').textContent = accelLbl + ' · ' + String(cfg.model || 'FLUX.2 Klein 4B').replace(' (diffusers, bf16)','');
+  // GPU 配置
+  var g = d.gpu || {};
+  $('kgGpuName').textContent = g.name || (g.accelerator === 'NvidiaTeslaT4' ? 'NVIDIA Tesla T4 ×2' : (g.accelerator ? g.accelerator.replace(/^Nvidia/, 'NVIDIA ') : '—'));
+  $('kgGpuVram').innerHTML = g.vram ? g.vram.replace(' ', ' <small>') + '</small>' : '—';
+  $('kgGpuPrec').textContent = g.precision ? g.precision.toUpperCase() : '—';
+  $('kgGpuCc').textContent = g.compute_capability || '—';
+  $('kgGpuQuota').textContent = g.quota_weekly || '—';
+  $('kgGpuKernelType').textContent = g.kernel_type || '—';
+  // 实时显存占用（来自最近一次 kernel 日志的 mem after load 行）
+  var CAP = 15.6;
+  var lm = g.live_mem || null;
+  function setBar(barId, valId, gb){
+    var bar = $(barId), val = $(valId);
+    if(gb==null){ bar.style.width='0%'; bar.className=''; val.textContent='—'; return; }
+    var pct = Math.min(100, Math.round(gb/CAP*100));
+    bar.style.width = pct + '%';
+    bar.className = pct>=90?'hot':(pct>=70?'warn':'');
+    val.textContent = gb.toFixed(1)+' GB · '+pct+'%';
+  }
+  if(lm && (lm.cuda0!=null || lm.cuda1!=null)){
+    $('kgLiveDot').classList.add('on');
+    setBar('kgMem0Bar','kgMem0', lm.cuda0);
+    setBar('kgMem1Bar','kgMem1', lm.cuda1);
+    setBar('kgMemSumBar','kgMemSum', (lm.cuda0||0)+(lm.cuda1||0));
+  } else {
+    $('kgLiveDot').classList.remove('on');
+    setBar('kgMem0Bar','kgMem0', null);
+    setBar('kgMem1Bar','kgMem1', null);
+    setBar('kgMemSumBar','kgMemSum', null);
+  }
+  $('kgLiveTime').textContent = (k.status==='running'||k.status==='queued') ? '本次运行中' : (lm?'最近运行':'待运行');
+  // 第二册按课生图进度（progress.json 状态 + nce2 实际落地数）
+  var np = d.nce2_progress || null;
+  if(np && np.total){
+    var npct = Math.min(100, Math.max(0, Math.round(np.done/np.total*1000)/10));
+    $('kgProgBar').style.width = npct + '%';
+    $('kgProgPct').textContent = npct + '%';
+    $('kgProgCount').textContent = '已落地 ' + np.done + ' / ' + np.total + ' 张 · 剩 ' + np.remaining + ' 张';
+    $('kgProgNote').textContent = np.note || np.state || '—';
+    $('kgProgTime').textContent = np.updated_at ? ('更新 ' + np.updated_at) : '';
+    $('kgProgDot').classList.toggle('on', np.state === 'running');
+    // 拉取进度：云端已出 / 本地已拉取 / 待拉取
+    var sy = np.sync || null;
+    if(sy && sy.cloud_done !== undefined){
+      var pend = sy.pending || 0;
+      var ltag = sy.lesson ? ('L'+(sy.lesson<10?'0':'')+sy.lesson+' ') : '';
+      $('kgSyncInfo').innerHTML = '⬇ 拉取 ['+ltag+'本课]：云端已出 <b style="color:#7fe3ec">'+sy.cloud_done+'</b> · 已取 <b style="color:#38d9a9">'+(sy.pulled||0)+'</b> · 待取 <b style="color:'+(pend>0?'#f6c85f':'#9fd6dc')+'">'+pend+'</b>';
+      $('kgSyncTime').textContent = sy.last_sync ? ('同步 '+sy.last_sync) : '';
+    } else {
+      $('kgSyncInfo').textContent = '⬇ 拉取进度：—';
+      $('kgSyncTime').textContent = '';
+    }
+    $('kpiKg').textContent = npct + '%';
+    $('kpiKgSub').textContent = np.done + ' / ' + np.total + ' 张 · 剩 ' + np.remaining;
+    // 当前课批次：每张图进度（估算）+ 小格子
+    var cur = np.current || null;
+    if(cur && cur.batch){
+      $('kgCur').style.display = '';
+      var cd = cur.est_done || 0;
+      var cph = cur.phase || '';
+      var ctxt;
+      var ltag = cur.lesson > 0 ? ('Lesson ' + cur.lesson) : '本批次';
+      if(cph === 'queued') ctxt = '当前 ' + ltag + ' · 排队中（' + cur.batch + ' 张）';
+      else if(cph === 'running') ctxt = cur.exact
+        ? ('当前 ' + ltag + ' · 已完成 ' + cd + ' / ' + cur.batch + ' 张（实时）')
+        : ('当前 ' + ltag + ' · 正在生成第 ' + Math.min(cur.batch, cd + 1) + ' / ' + cur.batch + ' 张（按用时估算）');
+      else ctxt = '当前 ' + ltag + ' · 准备提交 ' + cur.batch + ' 张…';
+      $('kgCurText').textContent = ctxt;
+      var cpct = cur.batch ? Math.round(cd * 100 / cur.batch) : 0;
+      $('kgCurPct').textContent = cpct + '%';
+      $('kgCurBar').style.width = cpct + '%';
+      var dots = '';
+      for(var i = 0; i < cur.batch; i++){
+        dots += '<i class="' + (i < cd ? 'd' : (i === cd && cph === 'running' ? 'c' : '')) + '"></i>';
+      }
+      $('kgCurDots').innerHTML = dots;
+    } else {
+      $('kgCur').style.display = 'none';
+    }
+  } else {
+    $('kgProgBar').style.width = '0%';
+    $('kgProgPct').textContent = '—';
+    $('kgProgCount').textContent = '—';
+    $('kgProgNote').textContent = '暂无进度';
+    $('kgProgTime').textContent = '';
+    $('kgProgDot').classList.remove('on');
+    $('kgSyncInfo').textContent = '⬇ 拉取进度：—'; $('kgSyncTime').textContent = '';
+    $('kpiKg').textContent = '—'; $('kpiKgSub').textContent = '暂无进度';
+    $('kgCur').style.display = 'none';
+  }
+  if(!$('kgSlug').value && cfg.kernel_slug) $('kgSlug').value = cfg.kernel_slug;
+  var lines = d.logs || [];
+  var live = !!d.logs_live;
+  if($('kgLogLive')) $('kgLogLive').style.display = live ? '' : 'none';
+  var text = (live?'L1|':'L0|') + lines.join('\n');
+  var box = $('kgLog');
+  if(text !== (box.dataset.txt || '')){
+    box.dataset.txt = text;
+    box.innerHTML = lines.length ? lines.map(function(l){ return '<div class="ln">' + esc(l) + '</div>'; }).join('') : '<div class="ln" style="color:var(--dim)">暂无日志</div>';
+  }
+  if($('autoScroll') && $('autoScroll').checked)box.scrollTop = box.scrollHeight;
+}
+
+async function kgSetup(){
+  var slug = ($('kgSlug').value || '').trim();
+  if(!slug || slug.indexOf('/') < 0){ $('kgCfgMsg').textContent = '请填 用户名/kernel名'; return; }
+  var r = await api('/api/kaggle/setup', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug: slug})});
+  $('kgCfgMsg').textContent = (r && r.ok) ? ('已设置：' + slug) : ('失败：' + ((r && r.err) || '未知错误'));
+  tickKaggle(true);
+}
+
+async function kgFetchToken(){
+  $('kgCfgMsg').textContent = '正在扫描下载目录…';
+  var r = await api('/api/kaggle/fetch-token', {method:'POST',body:'x'});
+  $('kgCfgMsg').textContent = (r && r.ok) ? ('已安装 kaggle.json：' + (r.username || '')) : ('失败：' + ((r && r.err) || '未知错误'));
+  tickKaggle(true);
+}
+
+/* ================= Kaggle 多账号 ================= */
+function kgAccFlash(msg){ var e=$('kgAccMsg'); if(e) e.textContent=msg; }
+
+var KG_BOOK_PROGRESS = {NCE1:null, NCE2:null, NCE3:null};  // 由 tickImages 填充 {done,total,pct}
+var KG_PARALLEL = null;       // 并行状态缓存 {books:[...], accounts:[...]}
+var KG_RUN_SEL = {NCE1:'', NCE2:'', NCE3:''};  // 每册当前选中的账号（UI 状态，切换账号卡片不重置）
+
+async function kgAccLoad(){
+  var d = await api('/api/kaggle/accounts?t='+Date.now());
+  var box = $('kgAccList');
+  if(!d || !d.accounts){ box.innerHTML='<div class="kg-acc-empty">账号列表加载失败</div>'; return; }
+  if(d.store){ $('kgAccStore').textContent = '凭证库：' + d.store; $('kgAccStore2').textContent = '共 '+d.accounts.length+' 个账号'; }
+  KG_ACCOUNTS = d.accounts;
+  // 账号卡片（不再绑定册书）
+  if(!d.accounts.length){ box.innerHTML='<div class="kg-acc-empty">暂无账号，请在下方添加</div>'; return; }
+  box.innerHTML = d.accounts.map(function(a){
+    var initial = (a.username||'?').slice(0,1).toUpperCase();
+    var badge = a.active
+      ? '<span class="tag on">● 当前使用</span>'
+      : '<span class="tag off">未启用</span>';
+    var cred = a.has_token ? ('API Token ' + a.token_mask) : (a.has_key ? '旧版 Key' : '无凭证');
+    var slug = a.kernel_slug || '未设置 kernel';
+    return '<div class="kg-acc'+(a.active?' active':'')+'">'
+      + '<div class="top"><div class="av">'+esc(initial)+'</div>'
+      + '<div><div class="nm">'+esc(a.label||a.username)+'</div><div class="sm">@'+esc(a.username)+'</div></div>'
+      + badge+'</div>'
+      + '<div class="row"><span class="k">凭证</span><span class="v">'+esc(cred)+'</span></div>'
+      + '<div class="row"><span class="k">Kernel</span><span class="v">'+esc(slug)+'</span></div>'
+      + '<div class="acts">'
+      + (a.active ? '<button disabled>使用中</button>' : '<button onclick="kgAccSwitch(\''+esc(a.id)+'\')">✓ 切换到此账号</button>')
+      + '<button class="ghost" onclick="kgAccVerify(\''+esc(a.id)+'\')">🔍 验证凭证</button>'
+      + '<button class="danger" onclick="kgAccRemove(\''+esc(a.id)+'\',\''+esc(a.label||a.username)+'\')">删除</button>'
+      + '</div></div>';
+  }).join('');
+  kgParallelTick();
+}
+var KG_ACCOUNTS = [];
+
+async function kgParallelTick(){
+  var d = await api('/api/kaggle/parallel/status?t='+Date.now());
+  if(!d || !d.books) return;
+  KG_PARALLEL = d;
+  var accs = d.accounts || [];
+  $('kgBookMap').innerHTML = d.books.map(function(b){
+    var done=b.done||0, total=b.total||0, pct=total?Math.round(done/total*100):0;
+    var running=!!b.running;
+    var tag = running
+      ? '<span class="tag on">● 生成中</span>'
+      : (done>=total && total>0 ? '<span class="tag on">✓ 已完成</span>' : '<span class="tag off">待生成</span>');
+    // 账号下拉：优先保留已选，否则用该册上次运行账号，否则默认当前账号
+    var picked = KG_RUN_SEL[b.book] || b.account || (accs.find(function(a){return a.active;})||{}).id || '';
+    KG_RUN_SEL[b.book] = picked;
+    var opts = accs.map(function(a){
+      return '<option value="'+esc(a.id)+'"'+(a.id===picked?' selected':'')+'>@'+esc(a.username)+(a.kernel_slug?'':' (无kernel)')+'</option>';
+    }).join('');
+    if(!accs.length) opts='<option value="">（无账号）</option>';
+    var ctl = running
+      ? '<button class="runbtn stop" onclick="kgParallelStop(\''+b.book+'\')">■ 停止</button>'
+      : '<button class="runbtn go" onclick="kgParallelStart(\''+b.book+'\')">▶ 从断点生图</button>';
+    return '<div class="kg-book'+(running?' assigned':'')+'" data-bk="'+b.book+'">'+tag
+      + '<div class="bk">'+b.book+'</div>'
+      + '<div class="who">'+done+' <span style="font-size:11px;color:#7fb9c0">/ '+total+' 张</span></div>'
+      + '<div class="track"><i style="width:'+pct+'%"></i></div>'
+      + '<div class="pg">'+pct+'% · 剩余 '+(b.remaining||0)+' 张'+(b.note?(' · '+esc(b.note.slice(0,24))):'')+'</div>'
+      + '<div class="ctl"><select class="kg-run-acc" onchange="KG_RUN_SEL[\''+b.book+'\']=this.value"'
+      + (running?' disabled':'')+'>'+opts+'</select>'+ctl+'</div>'
+      + '<div class="kern">'+(b.kernel_slug?esc(b.kernel_slug):'该账号未配置 kernel')+'</div>'
+      + '</div>';
+  }).join('');
+}
+
+async function kgParallelStart(book){
+  var acct = KG_RUN_SEL[book] || '';
+  if(!acct){ kgAccFlash('请先在 '+book+' 卡片里选一个账号'); return; }
+  kgAccFlash('正在启动 '+book+'（@'+acct+'）…');
+  var r = await api('/api/kaggle/parallel/start',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({book:book,account:acct})});
+  kgAccFlash((r && r.ok) ? ('✓ '+book+' 已从 '+r.done+'/'+r.total+' 续传 (PID '+r.pid+')') : ('失败：'+((r && r.err)||'未知错误')));
+  await kgParallelTick();
+}
+
+async function kgParallelStop(book){
+  kgAccFlash('正在停止 '+book+'…');
+  var r = await api('/api/kaggle/parallel/stop',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({book:book})});
+  kgAccFlash((r && r.ok) ? ('✓ '+(r.msg||'已停止')) : ('失败：'+((r && r.err)||'未知错误')));
+  await kgParallelTick();
+}
+
+async function kgAccSwitch(id){
+  kgAccFlash('正在切换…');
+  var r = await api('/api/kaggle/account/switch',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:id})});
+  kgAccFlash((r && r.ok) ? ('✓ '+r.msg) : ('失败：'+((r && r.err)||'未知错误')));
+  await kgAccLoad(); tickKaggle(true);
+}
+
+async function kgAccVerify(id){
+  kgAccFlash('正在验证 '+id+' …');
+  var r = await api('/api/kaggle/account/verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:id})});
+  kgAccFlash((r && r.ok) ? ('✓ '+id+'：'+(r.msg||'凭证有效')) : ('✗ '+id+'：'+((r && r.err)||'凭证无效')));
+}
+
+async function kgAccRemove(id, label){
+  if(!window.confirm('确定删除账号「'+label+'」？此操作不可撤销。')) return;
+  kgAccFlash('正在删除…');
+  var r = await api('/api/kaggle/account/remove',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:id})});
+  kgAccFlash((r && r.ok) ? ('已删除：'+label) : ('失败：'+((r && r.err)||'未知错误')));
+  await kgAccLoad(); tickKaggle(true);
+}
+
+async function kgAccAdd(){
+  var u = ($('kgNewUser').value||'').trim();
+  var tok = ($('kgNewToken').value||'').trim();
+  var key = ($('kgNewKey').value||'').trim();
+  var slug = ($('kgNewSlug').value||'').trim();
+  var label = ($('kgNewLabel').value||'').trim();
+  if(!u){ kgAccFlash('请填用户名'); return; }
+  if(!tok && !key){ kgAccFlash('请填 API Token 或旧版 Key'); return; }
+  kgAccFlash('正在添加…');
+  var r = await api('/api/kaggle/account/add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,token:tok,key:key,kernel_slug:slug,label:label})});
+  if(r && r.ok){
+    kgAccFlash('✓ 已添加 '+u+'（共 '+r.count+' 个账号）'+(slug?'':'，未填 kernel 生图时会被拒绝')+'，点「切换到此账号」设为默认');
+    ['kgNewUser','kgNewToken','kgNewKey','kgNewSlug','kgNewLabel'].forEach(function(id){ $(id).value=''; });
+  } else {
+    kgAccFlash('失败：'+((r && r.err)||'未知错误'));
+  }
+  await kgAccLoad();
+}
+
+loadSystem();
+tickState();tickLog();tickImages();tickModels();tickPrompts();tickKaggle(false);tickDeleted();tickRegen();kgAccLoad();
+heroAutoToggle();
+setInterval(tickState,2000);
+setInterval(tickLog,3000);
+setInterval(tickImages,10000);
+setInterval(function(){ if(ACTIVE_SYS==='kaggle') kgParallelTick(); },8000);
+setInterval(tickDeleted,10000);
+setInterval(tickRegen,10000);
+setInterval(tickModels,5000);
+setInterval(tickPrompts,8000);
+setInterval(function(){ if(ACTIVE_SYS === 'kaggle') tickKaggle(false); }, 9000);
+setInterval(async()=>{await api('/api/ping');},15000);
+</script>
+</body>
+</html>

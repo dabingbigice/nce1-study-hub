@@ -10,6 +10,7 @@
   const STAGE_NOTES = Book ? (Book.data("STAGE_NOTES") || {}) : (window.NCE1_STAGE_NOTES || {});
   const GRAMMAR_NOTES = Book ? (Book.data("GRAMMAR_NOTES") || {}) : (window.NCE1_GRAMMAR_NOTES || {});
   const WORDS = Book ? (Book.data("WORDS") || {}) : (window.NCE1_WORDS || {});
+  const WORD_NOTES = window.NCE_WORD_NOTES || {};
   const Storage = window.NCEStorage;
 
   /* ------------------------------------------------------------------------
@@ -2505,13 +2506,15 @@
     }
     const exCount = items.filter((it) => it.ex).length;
     const oralCount = items.filter((it) => it.exSrc === "oral").length;
+    const noteCount = items.filter((it) => WORD_NOTES[it.w.toLowerCase()]).length;
     if (dom.wordsDesc) {
-      dom.wordsDesc.textContent = `本课官方新词 ${items.length} 个，${exCount} 个带口语例句；点喇叭听单词发音，点例句跟着读。`;
+      dom.wordsDesc.textContent = `本课官方新词 ${items.length} 个，${exCount} 个带口语例句${noteCount ? `，${noteCount} 个附地道口语解说` : ""}；点喇叭听单词发音，点例句跟着读。`;
     }
     if (dom.wordsStats) {
       dom.wordsStats.innerHTML =
         `<span class="words-stat">本课新词 <strong>${items.length}</strong> 个</span>` +
         `<span class="words-stat">口语例句 <strong>${exCount}</strong> 句${oralCount ? `（常用词 ${oralCount}）` : ""}</span>` +
+        (noteCount ? `<span class="words-stat">地道口语解说 <strong>${noteCount}</strong> 个</span>` : "") +
         `<span class="words-stat">英音 / 美音可切换</span>` +
         `<span class="words-stat">遮住释义后可点击卡片自测</span>`;
     }
@@ -2521,6 +2524,15 @@
       li.className = "word-card";
       li.dataset.index = String(idx);
       const badge = entry.exSrc === "oral" ? "口语例句" : "课文原句";
+      const note = WORD_NOTES[entry.w.toLowerCase()];
+      let noteHtml = "";
+      if (note) {
+        const noteParts = [];
+        if (note.sp) noteParts.push(`<div class="word-note word-note-sp"><span class="word-note-tag">地道口语</span><p>${escapeHtml(note.sp)}</p></div>`);
+        if (note.tip) noteParts.push(`<div class="word-note word-note-tip"><span class="word-note-tag">口语注意</span><p>${escapeHtml(note.tip)}</p></div>`);
+        if (note.story) noteParts.push(`<div class="word-note word-note-story"><span class="word-note-tag">背景故事</span><p>${escapeHtml(note.story)}</p></div>`);
+        if (noteParts.length) noteHtml = `<div class="word-notes">${noteParts.join("")}</div>`;
+      }
       const exHtml = entry.ex
         ? `<div class="word-example">` +
             `<div class="word-example-head">` +
@@ -2541,7 +2553,8 @@
           `<button type="button" class="word-play-btn" aria-label="朗读单词 ${escapeHtml(entry.w)}" title="听单词发音">${WORD_SPEAK_ICON}</button>` +
         `</div>` +
         `<div class="word-cn">${escapeHtml(entry.cn || "")}</div>` +
-        exHtml;
+        exHtml +
+        noteHtml;
       li.querySelector(".word-play-btn").addEventListener("click", (e) => {
         e.stopPropagation();
         playWord(idx, { chain: false });

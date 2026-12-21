@@ -248,6 +248,65 @@
   max-width: 100%;
 }
 
+/* 遮住释义自测时，中文口语解说也会泄露词义，一并收起；点击卡片单独揭示 */
+.words-panel.is-hiding-cn .word-card:not(.is-cn-shown) .word-notes {
+  display: none;
+}
+
+/* —— 口语解说：地道口语 / 口语注意 / 背景故事 —— */
+.word-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 2px;
+  padding-top: 10px;
+  border-top: 1px dashed color-mix(in oklab, var(--border-color) 75%, transparent);
+}
+
+.word-note {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 10px 9px;
+  border-radius: var(--radius-sm);
+  border-left: 3px solid var(--accent);
+  background: color-mix(in oklab, var(--accent-soft) 62%, transparent);
+}
+
+.word-note-tip {
+  border-left-color: color-mix(in oklab, var(--danger) 70%, var(--border-color));
+  background: color-mix(in oklab, var(--danger-soft) 64%, transparent);
+}
+
+.word-note-story {
+  border-left-color: color-mix(in oklab, var(--success) 70%, var(--border-color));
+  background: color-mix(in oklab, var(--success-soft) 64%, transparent);
+}
+
+.word-note-tag {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--accent);
+}
+
+.word-note-tip .word-note-tag {
+  color: color-mix(in oklab, var(--danger) 78%, var(--text-primary));
+}
+
+.word-note-story .word-note-tag {
+  color: color-mix(in oklab, var(--success) 78%, var(--text-primary));
+}
+
+.word-note p {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.68;
+  font-weight: 500;
+  color: light-dark(#0b0d10, #ece9e2);
+  overflow-wrap: anywhere;
+}
+
 .words-empty {
   grid-column: 1 / -1;
   padding: 28px;

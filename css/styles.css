@@ -1638,6 +1638,14 @@ html.has-lesson-scene #studio-player .ctrl-label {
   color: var(--accent-contrast);
 }
 
+/* 显示答案开关：显示中时用描边强调，避免和“批改答案”的主按钮抢视觉 */
+#translation-reveal-btn[aria-pressed="true"] {
+  background: color-mix(in oklab, var(--accent) 18%, transparent);
+  border-color: color-mix(in oklab, var(--accent) 62%, transparent);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 32%, transparent);
+}
+
 /* 进度：紧凑计数，标题右侧 */
 .translation-progress {
   display: inline-flex;
@@ -1723,6 +1731,9 @@ html.has-lesson-scene #studio-player .ctrl-label {
 }
 .translation-textarea::placeholder { color: color-mix(in oklab, var(--text-primary) 32%, transparent); font-weight: 500; }
 .translation-textarea:hover { border-bottom-color: color-mix(in oklab, var(--accent) 50%, transparent); }
+/* 显示答案期间只读预览：避免误触把用户原译文覆盖掉 */
+.translation-textarea[readonly] { cursor: default; }
+.translation-textarea[readonly]:hover { border-bottom-color: color-mix(in oklab, var(--text-primary) 16%, transparent); }
 .translation-textarea:focus {
   outline: none;
   border-bottom-color: var(--accent);
@@ -1760,6 +1771,8 @@ html.has-lesson-scene #studio-player .ctrl-label {
 }
 .translation-row.is-correct .translation-num { color: var(--success); }
 .translation-row.is-wrong .translation-num { color: var(--danger); }
+/* 显示答案预览：中性强调色，和“正确/错误”区分开 */
+.translation-row.is-revealed .translation-num { color: var(--accent); }
 
 .translation-body {
   min-width: 0;
@@ -1781,6 +1794,7 @@ html.has-lesson-scene #studio-player .ctrl-label {
 }
 .translation-row.is-correct .fb-tag { background: var(--success); }
 .translation-row.is-wrong .fb-tag { background: var(--danger); }
+.translation-row.is-revealed .fb-tag { background: var(--accent); }
 .fb-answer {
   color: var(--text-primary);
   font-family: var(--font-serif);

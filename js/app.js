@@ -75,6 +75,7 @@
 
     // 中英笔译数据（全文模式：一句中文一段，整篇英文连续输入）
     translationItems: [],
+    translationResults: [],   // 最近一次批改的逐句结果（显示答案时用于还原）
     translationHistoryOpen: false,
     translationHistoryPage: 0,
 
@@ -2071,8 +2072,54 @@
   /* ------------------------------------------------------------------------
      中英笔译训练引擎（全文翻译模式）
      - 上方连续展示中文全文，下方一个连续英文输入框，整篇对照着翻译
-     - 批改时按句切分比对、逐句给结果，可反复修改重新提交
+     - 批改时按词序列对齐逐句判定，可反复修改重新提交
+     - “显示答案”是开关：再点一次完整还原用户译文与批改结果
      ------------------------------------------------------------------------ */
+  // 显示答案切换状态：显示前快照草稿与批改结果，再点一次完整还原
+  let translationRevealed = false;
+  let translationRevealSnapshot = null;
+
+  function setTranslationRevealLabel(revealed) {
+    if (!dom.translationRevealBtn) return;
+    dom.translationRevealBtn.textContent = revealed ? "隐藏答案" : "显示答案";
+    dom.translationRevealBtn.setAttribute("aria-pressed", revealed ? "true" : "false");
+  }
+
+  function exitTranslationReveal() {
+    if (!translationRevealed) return;
+    translationRevealed = false;
+    const snap = translationRevealSnapshot;
+    translationRevealSnapshot = null;
+    setTranslationRevealLabel(false);
+    if (!snap) return;
+    dom.translationInput.value = snap.value;
+    dom.translationInput.readOnly = false;
+    renderTranslationResult(snap.results || []);
+    if (dom.translationScoreBanner) {
+      dom.translationScoreBanner.textContent = snap.bannerText;
+      dom.translationScoreBanner.hidden = snap.bannerHidden;
+      dom.translationScoreBanner.classList.toggle("is-empty", snap.bannerEmpty);
+    }
+    autoSizeTranslation();
+    updateTranslationProgress();
+  }
+
+  function handleTranslationInput() {
+    // 显示答案期间用户开始改写：退出显示状态，保留正在输入的内容，清掉参考答案预览
+    if (translationRevealed) {
+      translationRevealed = false;
+      translationRevealSnapshot = null;
+      setTranslationRevealLabel(false);
+      dom.translationInput.readOnly = false;
+      state.translationResults = [];
+      dom.translationList.innerHTML = "";
+      if (dom.translationScoreBanner) dom.translationScoreBanner.hidden = true;
+    }
+    updateTranslationProgress();
+    saveTranslationDrafts();
+    autoSizeTranslation();
+  }
+
   function translationBookKey() {
     return (Book && Book.getBook ? Book.getBook().key : "NCE1").toLowerCase();
   }
@@ -2139,16 +2186,113 @@
       .trim();
   }
 
-  // 把用户输入的整段英文按句切分（换行优先，其次句末标点）
-  function splitTranslationInput(text) {
-    const parts = [];
-    const lines = String(text || "").split(/\n+/).map((s) => s.trim()).filter(Boolean);
-    for (const line of lines) {
-      const segs = line.split(/(?<=[.!?])\s+/).map((s) => s.trim()).filter(Boolean);
-      if (segs.length) parts.push(...segs);
-      else parts.push(line);
+  // 把文本切成小写词序列，并保留每个词在原文中的位置（用于回取用户写的那一句）
+  function translationTokenSpans(text) {
+    const src = String(text || "").replace(/’/g, "'");
+    const spans = [];
+    const re = /[A-Za-z0-9]+(?:'[A-Za-z]+)*/g;
+    let m;
+    while ((m = re.exec(src)) !== null) {
+      spans.push({ tok: m[0].toLowerCase(), start: m.index, end: m.index + m[0].length });
     }
-    return parts;
+    return spans;
+  }
+
+  // 在用户词序列中从 from 起向后找 ref 词序列；limit 限制回看范围，避免把远处重复短语误当本句
+  function findTranslationRun(user, ref, from, limit) {
+    const last = Math.min(user.length - ref.length, from + limit);
+    for (let p = from; p <= last; p++) {
+      let hit = true;
+      for (let k = 0; k < ref.length; k++) {
+        if (user[p + k] !== ref[k]) { hit = false; break; }
+      }
+      if (hit) return p;
+    }
+    return -1;
+  }
+
+  // 逐句判定：按顺序在用户译文里找每句的参考词序列。
+  // 用户怎么断句、有没有 Mr./Dr. 缩写点都不影响结果；一句译错或漏写只影响这一句，
+  // 不会再像旧的“按标点切分 + 按序号比对”那样让后面整篇跟着错位。
+  function gradeTranslation(text, items) {
+    const userTokens = translationTokenSpans(text);
+    const userWords = userTokens.map((t) => t.tok);
+    const refRuns = items.map((item) => translationTokenSpans(item.answer).map((t) => t.tok));
+
+    const results = new Array(items.length);
+    const firstUser = new Array(items.length).fill(-1);
+    const lastUser = new Array(items.length).fill(-1);
+    let cursor = 0;
+
+    items.forEach((item, i) => {
+      const ref = refRuns[i];
+      let ok = false;
+      if (ref.length) {
+        const limit = Math.max(ref.length * 2 + 20, 60);
+        const p = findTranslationRun(userWords, ref, cursor, limit);
+        if (p >= 0) {
+          // 先标记精确命中；相邻命中之间的多余词在下方归给前一句，
+          // 不能因为上一句有误就把下一句也判错。
+          ok = true;
+          firstUser[i] = p;
+          lastUser[i] = p + ref.length - 1;
+          cursor = p + ref.length;
+        }
+      }
+      results[i] = { ok, answer: item.answer };
+    });
+
+    // 向右找下一个命中的句子；未命中的部分用相邻边界定位，不用标点切分。
+    const nextStart = new Array(items.length).fill(userWords.length);
+    let next = userWords.length;
+    for (let i = items.length - 1; i >= 0; i--) {
+      nextStart[i] = next;
+      if (firstUser[i] >= 0) next = firstUser[i];
+    }
+
+    // 先确认每句归属，再统计正确数与错误记录。不可在累计分数后才追溯修改前一句。
+    let prevEnd = -1;
+    let lastMatched = -1;
+    const spans = items.map((item, i) => {
+      const ownFirst = firstUser[i];
+      const ownLast = lastUser[i];
+      const start = ownFirst >= 0 ? ownFirst : prevEnd + 1;
+      const end = ownLast >= 0 ? ownLast : nextStart[i] - 1;
+      const hasText = userWords.length > 0 && start >= 0 && end >= start && start < userWords.length;
+      if (ownFirst >= 0) {
+        const extra = ownFirst - (prevEnd + 1);
+        // 相邻两个已命中句之间的多余词归给前句；若中间有未命中句则留给它。
+        if (extra > 0 && i === 0) results[i].ok = false;
+        else if (extra > 0 && i === lastMatched + 1 && lastMatched >= 0) results[lastMatched].ok = false;
+        lastMatched = i;
+      }
+      if (ownLast >= 0) prevEnd = ownLast;
+      else if (hasText) prevEnd = end;
+      return { start, end, hasText };
+    });
+    // 最后一个命中句之后多写的词，属于该句；不能获得满分。
+    if (lastMatched === items.length - 1 && prevEnd < userWords.length - 1) {
+      results[lastMatched].ok = false;
+    }
+
+    const errors = [];
+    let correct = 0;
+    let attempted = 0;
+    items.forEach((item, i) => {
+      const { start, end, hasText } = spans[i];
+      if (hasText) attempted++;
+      if (results[i].ok) correct++;
+      else if (hasText) {
+        const snippet = String(text || "").slice(userTokens[start].start, userTokens[end].end).trim();
+        if (snippet) errors.push({
+          cn: item.cn,
+          user: snippet,
+          answer: item.answer,
+          type: classifyTranslationError(snippet, item.answer)
+        });
+      }
+    });
+    return { results, errors, correct, attempted, total: items.length };
   }
 
   // 错误分类：单词高度重叠但整体不对 → 语法错误；否则 → 用词/翻译错误
@@ -2330,6 +2474,11 @@
     state.translationItems = [];
     state.translationHistoryOpen = false;
     state.translationHistoryPage = 0;
+    translationRevealed = false;
+    translationRevealSnapshot = null;
+    state.translationResults = [];
+    setTranslationRevealLabel(false);
+    dom.translationInput.readOnly = false;
     dom.translationSource.innerHTML = "";
     dom.translationList.innerHTML = "";
     if (dom.translationScoreBanner) dom.translationScoreBanner.hidden = true;
@@ -2378,7 +2527,8 @@
     const fragment = document.createDocumentFragment();
     results.forEach((r, i) => {
       const li = document.createElement("li");
-      li.className = "translation-row" + (r.ok ? " is-correct" : " is-wrong");
+      const revealed = r.revealed === true;
+      li.className = "translation-row" + (revealed ? " is-revealed" : (r.ok ? " is-correct" : " is-wrong"));
 
       const num = document.createElement("span");
       num.className = "translation-num";
@@ -2390,7 +2540,7 @@
 
       const tag = document.createElement("span");
       tag.className = "fb-tag";
-      tag.textContent = r.ok ? "正确" : "参考";
+      tag.textContent = revealed ? "答案" : (r.ok ? "正确" : "参考");
 
       body.appendChild(tag);
 
@@ -2411,44 +2561,25 @@
 
   function checkTranslationAnswers() {
     if (!state.translationItems.length) return;
-    const parts = splitTranslationInput(dom.translationInput.value);
-    const results = [];
-    const errors = [];
-    let correct = 0;
+    // 显示答案状态下批改：先还原用户原译文，避免“看一眼答案就满分”
+    if (translationRevealed) exitTranslationReveal();
 
-    state.translationItems.forEach((item, i) => {
-      const userVal = normalizeTranslation(parts[i] || "");
-      const ans = normalizeTranslation(item.answer);
-      const ok = userVal && userVal === ans;
-      if (ok) {
-        correct++;
-      } else if (userVal) {
-        // 记录翻译错误（含类型：语法 / 用词）
-        errors.push({
-          cn: item.cn,
-          user: String(parts[i] || "").trim(),
-          answer: item.answer,
-          type: classifyTranslationError(parts[i] || "", item.answer)
-        });
-      }
-      results.push({ ok, answer: item.answer });
-    });
+    const grade = gradeTranslation(dom.translationInput.value, state.translationItems);
+    state.translationResults = grade.results;
+    renderTranslationResult(grade.results);
+    if (grade.errors.length) recordTranslationErrors(grade.errors);
 
-    renderTranslationResult(results);
-    if (errors.length) recordTranslationErrors(errors);
-
-    const answered = parts.length;
-    const total = state.translationItems.length;
+    const total = grade.total;
     if (dom.translationScoreBanner) {
-      if (!answered) {
+      if (!grade.attempted) {
         dom.translationScoreBanner.textContent = "先翻译再批改";
         dom.translationScoreBanner.classList.add("is-empty");
-      } else if (answered < total) {
-        dom.translationScoreBanner.textContent = `正确 ${correct} / ${answered} · 还差 ${total - answered} 句`;
+      } else if (grade.attempted < total) {
+        dom.translationScoreBanner.textContent = `正确 ${grade.correct} / ${total} · 还差 ${total - grade.attempted} 句`;
         dom.translationScoreBanner.classList.remove("is-empty");
       } else {
-        const pct = Math.round((correct / total) * 100);
-        dom.translationScoreBanner.textContent = `正确 ${correct} / ${total} · ${pct}%`;
+        const pct = Math.round((grade.correct / total) * 100);
+        dom.translationScoreBanner.textContent = `正确 ${grade.correct} / ${total} · ${pct}%`;
         dom.translationScoreBanner.classList.remove("is-empty");
       }
       dom.translationScoreBanner.hidden = false;
@@ -2457,6 +2588,24 @@
   }
 
   function revealTranslationAnswers() {
+    if (translationRevealed) {
+      // 再点一次：还原到显示前的用户译文与批改结果
+      exitTranslationReveal();
+      saveTranslationDrafts();
+      announce("已隐藏参考答案");
+      return;
+    }
+    if (!state.translationItems.length) return;
+
+    // 快照用户草稿与当前批改结果，退出显示时原样还原
+    translationRevealSnapshot = {
+      value: dom.translationInput.value,
+      results: state.translationResults.slice(),
+      bannerText: dom.translationScoreBanner ? dom.translationScoreBanner.textContent : "",
+      bannerHidden: dom.translationScoreBanner ? dom.translationScoreBanner.hidden : true,
+      bannerEmpty: dom.translationScoreBanner ? dom.translationScoreBanner.classList.contains("is-empty") : false
+    };
+
     // 每句自带句末标点（. ! ?）时不再额外追加，避免出现 “Excuse me!.” 这类重复标点
     const full = state.translationItems
       .map((it) => {
@@ -2467,14 +2616,30 @@
       .filter(Boolean)
       .join(" ");
     dom.translationInput.value = full;
+    dom.translationInput.readOnly = true;  // 显示期间禁止改写，避免误触覆盖用户原译文
+    translationRevealed = true;
+    setTranslationRevealLabel(true);
     autoSizeTranslation();
     updateTranslationProgress();
-    saveTranslationDrafts();
-    renderTranslationResult(state.translationItems.map((it) => ({ ok: true, answer: it.answer })));
+    // 只做预览：标“答案”、不计分，也不写入草稿
+    renderTranslationResult(state.translationItems.map((it) => ({ ok: false, answer: it.answer, revealed: true })));
+    if (dom.translationScoreBanner) {
+      dom.translationScoreBanner.textContent = `参考答案已显示 · 共 ${state.translationItems.length} 句，点「隐藏答案」返回你的译文`;
+      dom.translationScoreBanner.classList.remove("is-empty");
+      dom.translationScoreBanner.hidden = false;
+    }
+    announce("已显示参考答案，再点一次可隐藏");
   }
 
   function resetTranslation() {
+    if (translationRevealed) {
+      translationRevealed = false;
+      translationRevealSnapshot = null;
+      setTranslationRevealLabel(false);
+    }
+    dom.translationInput.readOnly = false;
     dom.translationInput.value = "";
+    state.translationResults = [];
     autoSizeTranslation();
     dom.translationList.innerHTML = "";
     if (dom.translationScoreBanner) dom.translationScoreBanner.hidden = true;
@@ -4111,11 +4276,7 @@
     if (dom.translationResetBtn) dom.translationResetBtn.addEventListener("click", resetTranslation);
     if (dom.translationHistoryToggle) dom.translationHistoryToggle.addEventListener("click", toggleTranslationHistory);
     if (dom.translationInput) {
-      dom.translationInput.addEventListener("input", () => {
-        updateTranslationProgress();
-        saveTranslationDrafts();
-        autoSizeTranslation();
-      });
+      dom.translationInput.addEventListener("input", handleTranslationInput);
     }
     // 课文原文显示模式（纯英文 / 中英对照）
     if (dom.origViewChips) {

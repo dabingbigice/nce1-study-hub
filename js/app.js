@@ -641,6 +641,10 @@
   }
 
   function setupTabs() {
+    const sidebarNav = document.querySelector(".sidebar-nav");
+    if (sidebarNav && BOOK && BOOK.name) {
+      sidebarNav.setAttribute("aria-label", `${BOOK.name}课程目录`);
+    }
     const hasCulture = Object.keys(CULTURE).length > 0;
     if (dom.cultureTab) {
       dom.cultureTab.hidden = !hasCulture;

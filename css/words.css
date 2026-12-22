@@ -105,8 +105,10 @@
   gap: 8px;
   padding: 14px 16px 15px;
   border-radius: var(--radius-md);
-  background: transparent;
-  border: 1px solid var(--border-color);
+  background: color-mix(in oklab, var(--bg-surface) 76%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid color-mix(in oklab, var(--border-color) 86%, transparent);
   transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
 }
 
@@ -314,22 +316,22 @@
   padding: 8px 10px 9px;
   border-radius: var(--radius-sm);
   border-left: 3px solid var(--accent);
-  background: color-mix(in oklab, var(--accent-soft) 62%, transparent);
+  background: color-mix(in oklab, var(--bg-surface) 62%, var(--accent-soft));
 }
 
 .word-note-tip {
   border-left-color: color-mix(in oklab, var(--danger) 70%, var(--border-color));
-  background: color-mix(in oklab, var(--danger-soft) 64%, transparent);
+  background: color-mix(in oklab, var(--bg-surface) 62%, var(--danger-soft));
 }
 
 .word-note-fix {
   border-left-color: color-mix(in oklab, #d97706 78%, var(--border-color));
-  background: color-mix(in oklab, #f59e0b 14%, transparent);
+  background: color-mix(in oklab, var(--bg-surface) 68%, #f59e0b 18%);
 }
 
 .word-note-story {
   border-left-color: color-mix(in oklab, var(--success) 70%, var(--border-color));
-  background: color-mix(in oklab, var(--success-soft) 64%, transparent);
+  background: color-mix(in oklab, var(--bg-surface) 62%, var(--success-soft));
 }
 
 .word-note-tag {

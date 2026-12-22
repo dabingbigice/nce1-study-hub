@@ -80,6 +80,8 @@
     // 课文新词（口语优先）
     wordsItems: [],
     wordsHideCn: false,
+    wordsFilter: "all",
+    wordsRenderedUnit: null,
     wordsPlayingIndex: -1,
     wordsPlayAll: false,
 
@@ -324,6 +326,8 @@
     wordsPanel: $("words-panel"),
     wordsDesc: $("words-desc"),
     wordsStats: $("words-stats"),
+    wordsFilters: $("words-filters"),
+    wordsFilterBtns: Array.from(document.querySelectorAll("#words-filters [data-words-filter]")),
     wordsList: $("words-list"),
     wordsPlayAllBtn: $("words-play-all-btn"),
     wordsHideCnBtn: $("words-hide-cn-btn"),
@@ -940,43 +944,62 @@
 
   /* ------------------------------------------------------------------------
      B 站配套课程入口：按课号跳到该课的第一个分 P（一课多节时取最前面一节）
+     第二册分上下两个合集，按课号自动选择对应 BV。
      ------------------------------------------------------------------------ */
+  function resolveBiliCourse(bookCfg, lessonNo) {
+    if (!bookCfg) return null;
+    if (bookCfg.courses) {
+      for (const course of bookCfg.courses) {
+        if (course.pages && course.pages[lessonNo]) {
+          return { course: course, page: course.pages[lessonNo] };
+        }
+      }
+      return null;
+    }
+    if (bookCfg.pages && bookCfg.pages[lessonNo]) {
+      return { course: bookCfg, page: bookCfg.pages[lessonNo] };
+    }
+    return null;
+  }
+
   function updateBiliCourseBtn(unit) {
     const btn = dom.biliCourseBtn;
     if (!btn) return;
-    const cfg = (window.NCE_BILIBILI || {})[BOOK.key];
-    const page = cfg && cfg.pages ? cfg.pages[unit.odd] : null;
-    if (!page) {
+    const bookCfg = (window.NCE_BILIBILI || {})[BOOK.key];
+    const resolved = resolveBiliCourse(bookCfg, unit.odd);
+    if (!resolved) {
       btn.hidden = true;
       btn.removeAttribute("href");
       btn.removeAttribute("title");
       return;
     }
-    const rawPart = (cfg.parts && cfg.parts[unit.odd]) || "";
-    // 按钮文案按要求把「单词」显示为「语法」；合并分 P 中重复的标签只保留一次
+    const course = resolved.course;
+    const page = resolved.page;
+    const rawPart = (course.parts && course.parts[unit.odd]) || "";
+    // 按钮文案按要求把含「单词」的分 P 标签显示为「语法」；合并分 P 中重复的标签只保留一次
     const partTokens = rawPart
-      .replace(/^\d{3}(?:\s*[+ ]\s*\d{3})?\s*/, "")
+      .replace(/^L?\d{3}(?:\s*[+ ]\s*\d{3})?\s*/, "")
       .trim()
       .split(/\s+/)
       .filter(Boolean);
     const seenParts = new Set();
     const displayParts = [];
     for (const token of partTokens) {
-      const label = token === "单词" ? "语法" : token;
+      const label = token.includes("单词") ? "语法" : token;
       if (!seenParts.has(label)) {
         seenParts.add(label);
         displayParts.push(label);
       }
     }
     const partLabel = displayParts.join(" ") || "合辑";
-    const sep = cfg.url.indexOf("?") === -1 ? "?" : "&";
-    btn.href = cfg.url + sep + "p=" + page;
+    const sep = course.url.indexOf("?") === -1 ? "?" : "&";
+    btn.href = course.url + sep + "p=" + page;
     btn.hidden = false;
     if (dom.biliCourseBtnMeta) {
       dom.biliCourseBtnMeta.textContent = "Lesson " + unit.odd + " · " + partLabel;
     }
     btn.setAttribute("aria-label", "在 B 站观看第 " + unit.odd + " 课视频（" + partLabel + "），新标签页打开");
-    btn.title = cfg.title + " · 第 " + unit.odd + " 课";
+    btn.title = (course.title || bookCfg.title || "B 站配套课程") + " · 第 " + unit.odd + " 课";
   }
 
   function updateLessonStatusUI() {
@@ -2571,9 +2594,32 @@
     announce(state.wordsHideCn ? "已遮住中文释义，点击单词卡片可单独揭示" : "已显示中文释义");
   }
 
+  function applyWordsFilter() {
+    const mode = state.wordsFilter || "all";
+    for (const btn of dom.wordsFilterBtns) {
+      btn.setAttribute("aria-pressed", String(btn.dataset.wordsFilter === mode));
+    }
+    if (!dom.wordsList) return;
+    dom.wordsList.querySelectorAll(".word-card").forEach((el) => {
+      if (mode === "all") {
+        el.hidden = false;
+      } else if (mode === "note") {
+        el.hidden = el.dataset.hasNote !== "1";
+      } else if (mode === "fix") {
+        el.hidden = el.dataset.hasFix !== "1";
+      } else if (mode === "story") {
+        el.hidden = el.dataset.hasStory !== "1";
+      }
+    });
+  }
+
   function renderWords() {
     if (!dom.wordsList) return;
     stopWordAudio();
+    if (state.wordsRenderedUnit !== state.currentUnitId) {
+      state.wordsRenderedUnit = state.currentUnitId;
+      state.wordsFilter = "all";
+    }
     const items = WORDS[state.currentUnitId] || [];
     state.wordsItems = items;
     dom.wordsList.innerHTML = "";
@@ -2582,22 +2628,45 @@
     if (!items.length) {
       if (dom.wordsDesc) dom.wordsDesc.textContent = "本课暂无新词数据。";
       if (dom.wordsStats) dom.wordsStats.innerHTML = "";
+      if (dom.wordsFilters) dom.wordsFilters.hidden = true;
       dom.wordsList.innerHTML = '<li class="words-empty">本课暂无新词数据</li>';
       return;
     }
+    const getNote = (w) => WORD_NOTES[String(w || "").trim().toLowerCase()];
     const exCount = items.filter((it) => it.ex).length;
     const oralCount = items.filter((it) => it.exSrc === "oral").length;
-    const noteCount = items.filter((it) => WORD_NOTES[it.w.toLowerCase()]).length;
+    const noteCount = items.filter((it) => getNote(it.w)).length;
+    const fixCount = items.filter((it) => { const n = getNote(it.w); return n && n.fix; }).length;
+    const storyCount = items.filter((it) => { const n = getNote(it.w); return n && n.story; }).length;
     if (dom.wordsDesc) {
-      dom.wordsDesc.textContent = `本课官方新词 ${items.length} 个，${exCount} 个带口语例句${noteCount ? `，${noteCount} 个附地道口语解说` : ""}；点喇叭听单词发音，点例句跟着读。`;
+      const extras = [];
+      if (noteCount) extras.push(`${noteCount} 个附地道口语解说`);
+      if (fixCount) extras.push(`${fixCount} 个标出中式英语避坑`);
+      if (storyCount) extras.push(`${storyCount} 个带文化背景故事`);
+      dom.wordsDesc.textContent = `本课官方新词 ${items.length} 个，${exCount} 个带口语例句${extras.length ? `，${extras.join("，")}` : ""}；点喇叭听单词发音，点例句跟着读。`;
     }
     if (dom.wordsStats) {
       dom.wordsStats.innerHTML =
         `<span class="words-stat">本课新词 <strong>${items.length}</strong> 个</span>` +
         `<span class="words-stat">口语例句 <strong>${exCount}</strong> 句${oralCount ? `（常用词 ${oralCount}）` : ""}</span>` +
-        (noteCount ? `<span class="words-stat">地道口语解说 <strong>${noteCount}</strong> 个</span>` : "") +
-        `<span class="words-stat">英音 / 美音可切换</span>` +
-        `<span class="words-stat">遮住释义后可点击卡片自测</span>`;
+        (noteCount ? `<span class="words-stat">地道解说 <strong>${noteCount}</strong> 个</span>` : "") +
+        (fixCount ? `<span class="words-stat">避坑中式 <strong>${fixCount}</strong> 个</span>` : "") +
+        (storyCount ? `<span class="words-stat">背景故事 <strong>${storyCount}</strong> 个</span>` : "") +
+        `<span class="words-stat">英音 / 美音可切换</span>`;
+    }
+    if (dom.wordsFilters) {
+      const counts = { all: items.length, note: noteCount, fix: fixCount, story: storyCount };
+      const labels = { all: "全部", note: "地道解说", fix: "避坑中式", story: "背景故事" };
+      dom.wordsFilters.hidden = noteCount === 0;
+      for (const btn of dom.wordsFilterBtns) {
+        const key = btn.dataset.wordsFilter;
+        const n = counts[key] || 0;
+        btn.textContent = `${labels[key] || key} (${n})`;
+        btn.disabled = key !== "all" && n === 0;
+      }
+      if (state.wordsFilter !== "all" && (counts[state.wordsFilter] || 0) === 0) {
+        state.wordsFilter = "all";
+      }
     }
     const frag = document.createDocumentFragment();
     items.forEach((entry, idx) => {
@@ -2605,11 +2674,15 @@
       li.className = "word-card";
       li.dataset.index = String(idx);
       const badge = entry.exSrc === "oral" ? "口语例句" : "课文原句";
-      const note = WORD_NOTES[entry.w.toLowerCase()];
+      const note = getNote(entry.w);
+      li.dataset.hasNote = note ? "1" : "0";
+      li.dataset.hasFix = note && note.fix ? "1" : "0";
+      li.dataset.hasStory = note && note.story ? "1" : "0";
       let noteHtml = "";
       if (note) {
         const noteParts = [];
         if (note.sp) noteParts.push(`<div class="word-note word-note-sp"><span class="word-note-tag">地道口语</span><p>${escapeHtml(note.sp)}</p></div>`);
+        if (note.fix) noteParts.push(`<div class="word-note word-note-fix"><span class="word-note-tag">避坑中式</span><p>${escapeHtml(note.fix)}</p></div>`);
         if (note.tip) noteParts.push(`<div class="word-note word-note-tip"><span class="word-note-tag">口语注意</span><p>${escapeHtml(note.tip)}</p></div>`);
         if (note.story) noteParts.push(`<div class="word-note word-note-story"><span class="word-note-tag">背景故事</span><p>${escapeHtml(note.story)}</p></div>`);
         if (noteParts.length) noteHtml = `<div class="word-notes">${noteParts.join("")}</div>`;
@@ -2653,6 +2726,7 @@
       frag.appendChild(li);
     });
     dom.wordsList.appendChild(frag);
+    applyWordsFilter();
   }
 
   function syncAccentButtons() {
@@ -3647,6 +3721,15 @@
     }
     if (dom.wordsPlayAllBtn) dom.wordsPlayAllBtn.addEventListener("click", togglePlayAllWords);
     if (dom.wordsHideCnBtn) dom.wordsHideCnBtn.addEventListener("click", toggleWordsHideCn);
+    for (const btn of dom.wordsFilterBtns) {
+      btn.addEventListener("click", () => {
+        if (btn.disabled) return;
+        state.wordsFilter = btn.dataset.wordsFilter || "all";
+        applyWordsFilter();
+        const visible = dom.wordsList ? dom.wordsList.querySelectorAll(".word-card:not([hidden])").length : 0;
+        announce(`已筛选为${btn.textContent}，共 ${visible} 个单词`);
+      });
+    }
 
     // 播放器控制
     dom.playPauseBtn.addEventListener("click", togglePlayPause);

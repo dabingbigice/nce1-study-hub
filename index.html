@@ -17,7 +17,7 @@
   </script>
   <title>Lesson 1 &amp; 2 Excuse me! | 新概念英语1 · 精听学习工坊</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%236d5efc'/%3E%3Ctext x='32' y='42' font-family='Arial,Helvetica,sans-serif' font-size='26' font-weight='700' text-anchor='middle' fill='%23fff'%3ENCE%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="css/styles.css?v=20261222c">
+  <link rel="stylesheet" href="css/styles.css?v=20261222e">
   <link rel="stylesheet" href="css/themes.css">
   <link rel="stylesheet" href="css/themes-extra.css">
   <link rel="stylesheet" href="css/themes-pro.css">
@@ -58,9 +58,11 @@
           <span class="brand-sub" id="brand-sub">First Things First · 144 课双课学习台</span>
         </div>
       </div>
-      <button type="button" id="book-switch-btn" class="book-switch-btn" aria-label="切换教材册别" title="切换教材册别（第一 / 二 / 三册循环）">
-        <span class="book-switch-prefix">切换到 </span><span id="book-switch-label">NCE·2</span>
-      </button>
+      <div class="book-switch-group" id="book-switch-group" role="group" aria-label="切换教材册别">
+        <button type="button" class="book-switch-btn" data-book="1" aria-pressed="false" title="切换到新概念英语 1（需要密码）">一册</button>
+        <button type="button" class="book-switch-btn" data-book="2" aria-pressed="true" title="切换到新概念英语 2">二册</button>
+        <button type="button" class="book-switch-btn" data-book="3" aria-pressed="false" title="切换到新概念英语 3">三册</button>
+      </div>
       <button type="button" id="sidebar-collapse-btn" class="immersive-toggle desktop-only" aria-pressed="false" aria-controls="lesson-sidebar" aria-label="收起课程目录" title="收起课程目录，只看课文内容">
         <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9.5 4v16"/><path d="M15.5 9.5l-2.5 2.5 2.5 2.5"/>
@@ -583,6 +585,34 @@
   </div>
 
   <!-- Modal Dialog: Stage Grammar Review -->
+  <!-- Book 1 password gate -->
+  <dialog id="book-password-dialog" aria-labelledby="book-password-title">
+    <div class="dialog-shell dialog-shell-sm">
+      <div class="dialog-header">
+        <h1 id="book-password-title">切换到新概念 1 册</h1>
+        <form method="dialog">
+          <button type="submit" class="icon-btn" aria-label="关闭密码窗口">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 6 6 18M6 6l12 12"/>
+            </svg>
+          </button>
+        </form>
+      </div>
+      <div class="dialog-body">
+        <p class="book-password-hint">切换到第一册需要输入密码。</p>
+        <label class="book-password-label" for="book-password-input">密码</label>
+        <input type="password" id="book-password-input" class="book-password-input" autocomplete="off" placeholder="请输入密码" aria-describedby="book-password-error">
+        <p id="book-password-error" class="book-password-error" role="alert" hidden>密码错误，请重试。</p>
+      </div>
+      <div class="dialog-footer">
+        <form method="dialog">
+          <button type="submit" class="btn btn-soft">取消</button>
+        </form>
+        <button type="button" id="book-password-confirm" class="btn btn-primary">确认切换</button>
+      </div>
+    </div>
+  </dialog>
+
   <dialog id="review-dialog" closedby="any" aria-labelledby="review-dialog-title">
     <div class="dialog-shell">
       <div class="dialog-header">
@@ -1349,7 +1379,7 @@
   <script defer src="js/storage.js"></script>
   <script defer src="js/cinema-map.js"></script>
   <script defer src="js/bilibili-map.js"></script>
-  <script defer src="js/app.js?v=20261222c"></script>
+  <script defer src="js/app.js?v=20261222f"></script>
   <script defer src="js/theme-fx.js"></script>
   <script defer src="js/themes-pro.js"></script>
 </body>

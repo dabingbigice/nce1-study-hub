@@ -150,8 +150,7 @@
     brandMark: $("brand-mark"),
     brandName: $("brand-name"),
     brandSub: $("brand-sub"),
-    bookSwitchBtn: $("book-switch-btn"),
-    bookSwitchLabel: $("book-switch-label"),
+    bookSwitchBtns: Array.from(document.querySelectorAll("#book-switch-group [data-book]")),
     statTotal: $("stat-total"),
     statAudioTotal: $("stat-audio-total"),
     statUnitLabel: $("stat-unit-label"),
@@ -374,15 +373,24 @@
     if (dom.statTotal) dom.statTotal.textContent = String(BOOK.totalUnits);
     if (dom.statAudioTotal) dom.statAudioTotal.textContent = String(BOOK.totalUnits);
     if (dom.statUnitLabel) dom.statUnitLabel.textContent = BOOK.unitLabel;
-    if (dom.bookSwitchLabel) {
-      var target = Book ? Book.BOOKS[Book.nextBookId()] : null;
-      dom.bookSwitchLabel.textContent = target ? target.mark : "切换册别";
-      if (dom.bookSwitchBtn) {
-        dom.bookSwitchBtn.title = target
-          ? `切换到 ${target.name}（第一 / 二 / 三册循环）`
-          : "切换教材册别（第一 / 二 / 三册循环）";
-      }
+    var currentId = Book ? Book.getBookId() : 1;
+    for (const btn of dom.bookSwitchBtns) {
+      const isCurrent = Number(btn.dataset.book) === currentId;
+      btn.setAttribute("aria-pressed", String(isCurrent));
+      btn.classList.toggle("is-active", isCurrent);
     }
+  }
+
+  function openBookPasswordDialog() {
+    const dlg = document.getElementById("book-password-dialog");
+    if (!dlg) return;
+    const input = document.getElementById("book-password-input");
+    const err = document.getElementById("book-password-error");
+    if (input) input.value = "";
+    if (err) { err.textContent = "密码错误，请重试。"; err.hidden = true; }
+    if (typeof dlg.showModal === "function") dlg.showModal();
+    else dlg.setAttribute("open", "");
+    if (input) setTimeout(() => input.focus(), 0);
   }
 
   function announce(msg) {
@@ -2105,16 +2113,16 @@
   }
 
   function handleTranslationInput() {
-    // 显示答案期间用户开始改写：退出显示状态，保留正在输入的内容，清掉参考答案预览
+    // 任何改写都会使上次批改失效；显示答案期间的输入同样退出预览模式。
     if (translationRevealed) {
       translationRevealed = false;
       translationRevealSnapshot = null;
       setTranslationRevealLabel(false);
       dom.translationInput.readOnly = false;
-      state.translationResults = [];
-      dom.translationList.innerHTML = "";
-      if (dom.translationScoreBanner) dom.translationScoreBanner.hidden = true;
     }
+    state.translationResults = [];
+    dom.translationList.innerHTML = "";
+    if (dom.translationScoreBanner) dom.translationScoreBanner.hidden = true;
     updateTranslationProgress();
     saveTranslationDrafts();
     autoSizeTranslation();
@@ -2253,26 +2261,42 @@
     // 先确认每句归属，再统计正确数与错误记录。不可在累计分数后才追溯修改前一句。
     let prevEnd = -1;
     let lastMatched = -1;
-    const spans = items.map((item, i) => {
+    const spans = [];
+    items.forEach((item, i) => {
       const ownFirst = firstUser[i];
       const ownLast = lastUser[i];
-      const start = ownFirst >= 0 ? ownFirst : prevEnd + 1;
+      let start = ownFirst >= 0 ? ownFirst : prevEnd + 1;
       const end = ownLast >= 0 ? ownLast : nextStart[i] - 1;
-      const hasText = userWords.length > 0 && start >= 0 && end >= start && start < userWords.length;
       if (ownFirst >= 0) {
         const extra = ownFirst - (prevEnd + 1);
-        // 相邻两个已命中句之间的多余词归给前句；若中间有未命中句则留给它。
-        if (extra > 0 && i === 0) results[i].ok = false;
-        else if (extra > 0 && i === lastMatched + 1 && lastMatched >= 0) results[lastMatched].ok = false;
+        // 多余词不仅影响分数，也必须纳入对应句的错误记录。
+        if (extra > 0 && i === 0) {
+          results[i].ok = false;
+          start = 0;
+        } else if (extra > 0 && i === lastMatched + 1 && lastMatched >= 0) {
+          results[lastMatched].ok = false;
+          spans[lastMatched].end = ownFirst - 1;
+        }
         lastMatched = i;
       }
+      const hasText = userWords.length > 0 && start >= 0 && end >= start && start < userWords.length;
       if (ownLast >= 0) prevEnd = ownLast;
       else if (hasText) prevEnd = end;
-      return { start, end, hasText };
+      spans.push({ start, end, hasText });
     });
-    // 最后一个命中句之后多写的词，属于该句；不能获得满分。
+    // 最后一个命中句之后多写的词也属于该句；既扣分又记录完整输入。
     if (lastMatched === items.length - 1 && prevEnd < userWords.length - 1) {
       results[lastMatched].ok = false;
+      spans[lastMatched].end = userWords.length - 1;
+    }
+    // 未命中最后几句时，残留文本由最后一条未命中句接收，不能丢失也不连坐前句。
+    if (lastMatched < items.length - 1 && prevEnd < userWords.length - 1) {
+      for (let i = items.length - 1; i > lastMatched; i--) {
+        if (spans[i].hasText) {
+          spans[i].end = userWords.length - 1;
+          break;
+        }
+      }
     }
 
     const errors = [];
@@ -2280,6 +2304,7 @@
     let attempted = 0;
     items.forEach((item, i) => {
       const { start, end, hasText } = spans[i];
+      results[i].unattempted = !hasText && !results[i].ok;
       if (hasText) attempted++;
       if (results[i].ok) correct++;
       else if (hasText) {
@@ -2540,11 +2565,11 @@
 
       const tag = document.createElement("span");
       tag.className = "fb-tag";
-      tag.textContent = revealed ? "答案" : (r.ok ? "正确" : "参考");
+      tag.textContent = revealed ? "答案" : (r.ok ? "正确" : (r.unattempted ? "未作答" : "参考"));
 
       body.appendChild(tag);
 
-      if (!r.ok) {
+      if (!r.ok && !r.unattempted) {
         const ans = document.createElement("span");
         ans.className = "fb-answer";
         ans.lang = "en";
@@ -2566,7 +2591,9 @@
 
     const grade = gradeTranslation(dom.translationInput.value, state.translationItems);
     state.translationResults = grade.results;
-    renderTranslationResult(grade.results);
+    // 空白输入时不透露全课参考答案；未写的句子只标记“未作答”。
+    if (grade.attempted) renderTranslationResult(grade.results);
+    else dom.translationList.innerHTML = "";
     if (grade.errors.length) recordTranslationErrors(grade.errors);
 
     const total = grade.total;
@@ -2575,7 +2602,7 @@
         dom.translationScoreBanner.textContent = "先翻译再批改";
         dom.translationScoreBanner.classList.add("is-empty");
       } else if (grade.attempted < total) {
-        dom.translationScoreBanner.textContent = `正确 ${grade.correct} / ${total} · 还差 ${total - grade.attempted} 句`;
+        dom.translationScoreBanner.textContent = `正确 ${grade.correct} / ${total} · 按参考词序识别 ${grade.attempted} 句（错译/漏译可能未识别）`;
         dom.translationScoreBanner.classList.remove("is-empty");
       } else {
         const pct = Math.round((grade.correct / total) * 100);
@@ -4113,12 +4140,51 @@
       announce(`本课状态已更新为：${dom.lessonStatusLabel.textContent}`);
     });
 
-    dom.bookSwitchBtn.addEventListener("click", () => {
+    function switchBookTo(id) {
       if (!Book) return;
+      const target = Book.BOOKS[id];
+      if (!target) return;
+      if (Book.getBookId() === id) return; // 已在该册
       closeMobileSidebar();
-      Book.setBook(Book.nextBookId());
+      if (id === 1 && localStorage.getItem("nce-book1-unlocked") !== "1") {
+        openBookPasswordDialog();
+        return;
+      }
+      Book.setBook(id);
       location.reload();
-    });
+    }
+    for (const btn of dom.bookSwitchBtns) {
+      btn.addEventListener("click", () => switchBookTo(Number(btn.dataset.book)));
+    }
+    const pwConfirm = document.getElementById("book-password-confirm");
+    const pwInput = document.getElementById("book-password-input");
+    const pwDialog = document.getElementById("book-password-dialog");
+    const pwError = document.getElementById("book-password-error");
+    if (pwConfirm) {
+      pwConfirm.addEventListener("click", () => {
+        const val = (pwInput && pwInput.value || "").trim();
+        if (val === "dabing123") {
+          try { localStorage.setItem("nce-book1-unlocked", "1"); } catch (e) {}
+          if (pwDialog && typeof pwDialog.close === "function") pwDialog.close();
+          Book.setBook(1);
+          location.reload();
+        } else {
+          if (pwError) {
+            pwError.textContent = "密码错误，请重试。";
+            pwError.hidden = false;
+          }
+          if (pwInput) { pwInput.value = ""; pwInput.focus(); }
+        }
+      });
+    }
+    if (pwInput) {
+      pwInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && pwConfirm) {
+          e.preventDefault();
+          pwConfirm.click();
+        }
+      });
+    }
 
     dom.prevLessonBtn.addEventListener("click", () => {
       if (state.currentUnitId > 1) loadUnit(state.currentUnitId - 1, true);

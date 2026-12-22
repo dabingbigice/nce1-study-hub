@@ -37,9 +37,9 @@
 
   var ORDER = [1, 2, 3];
 
-  var current = 1;
+  var current = 2;
   try {
-    var saved = parseInt(global.localStorage.getItem("nce-study-book") || "1", 10);
+    var saved = parseInt(global.localStorage.getItem("nce-study-book") || "2", 10);
     if (ORDER.indexOf(saved) !== -1) current = saved;
   } catch (e) {}
 

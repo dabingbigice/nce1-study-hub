@@ -2643,8 +2643,6 @@
         el.hidden = el.dataset.hasNote !== "1";
       } else if (mode === "fix") {
         el.hidden = el.dataset.hasFix !== "1";
-      } else if (mode === "story") {
-        el.hidden = el.dataset.hasStory !== "1";
       }
     });
   }
@@ -2673,12 +2671,10 @@
     const oralCount = items.filter((it) => it.exSrc === "oral").length;
     const noteCount = items.filter((it) => getNote(it.w)).length;
     const fixCount = items.filter((it) => { const n = getNote(it.w); return n && n.fix; }).length;
-    const storyCount = items.filter((it) => { const n = getNote(it.w); return n && n.story; }).length;
     if (dom.wordsDesc) {
       const extras = [];
       if (noteCount) extras.push(`${noteCount} 个附地道口语解说`);
       if (fixCount) extras.push(`${fixCount} 个标出中式英语避坑`);
-      if (storyCount) extras.push(`${storyCount} 个带文化背景故事`);
       dom.wordsDesc.textContent = `本课官方新词 ${items.length} 个，${exCount} 个带口语例句${extras.length ? `，${extras.join("，")}` : ""}；点喇叭听单词发音，点例句跟着读。`;
     }
     if (dom.wordsStats) {
@@ -2687,12 +2683,11 @@
         `<span class="words-stat">口语例句 <strong>${exCount}</strong> 句${oralCount ? `（常用词 ${oralCount}）` : ""}</span>` +
         (noteCount ? `<span class="words-stat">地道解说 <strong>${noteCount}</strong> 个</span>` : "") +
         (fixCount ? `<span class="words-stat">避坑中式 <strong>${fixCount}</strong> 个</span>` : "") +
-        (storyCount ? `<span class="words-stat">背景故事 <strong>${storyCount}</strong> 个</span>` : "") +
         `<span class="words-stat">英音 / 美音可切换</span>`;
     }
     if (dom.wordsFilters) {
-      const counts = { all: items.length, note: noteCount, fix: fixCount, story: storyCount };
-      const labels = { all: "全部", note: "地道解说", fix: "避坑中式", story: "背景故事" };
+      const counts = { all: items.length, note: noteCount, fix: fixCount };
+      const labels = { all: "全部", note: "地道解说", fix: "避坑中式" };
       dom.wordsFilters.hidden = noteCount === 0;
       for (const btn of dom.wordsFilterBtns) {
         const key = btn.dataset.wordsFilter;
@@ -2713,14 +2708,12 @@
       const note = getNote(entry.w);
       li.dataset.hasNote = note ? "1" : "0";
       li.dataset.hasFix = note && note.fix ? "1" : "0";
-      li.dataset.hasStory = note && note.story ? "1" : "0";
       let noteHtml = "";
       if (note) {
         const noteParts = [];
         if (note.sp) noteParts.push(`<div class="word-note word-note-sp"><span class="word-note-tag">地道口语</span><p>${escapeHtml(note.sp)}</p></div>`);
         if (note.fix) noteParts.push(`<div class="word-note word-note-fix"><span class="word-note-tag">避坑中式</span><p>${escapeHtml(note.fix)}</p></div>`);
         if (note.tip) noteParts.push(`<div class="word-note word-note-tip"><span class="word-note-tag">口语注意</span><p>${escapeHtml(note.tip)}</p></div>`);
-        if (note.story) noteParts.push(`<div class="word-note word-note-story"><span class="word-note-tag">背景故事</span><p>${escapeHtml(note.story)}</p></div>`);
         if (noteParts.length) noteHtml = `<div class="word-notes">${noteParts.join("")}</div>`;
       }
       const exHtml = entry.ex

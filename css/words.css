@@ -299,7 +299,7 @@
   display: none;
 }
 
-/* —— 口语解说：地道口语 / 口语注意 / 背景故事 —— */
+/* —— 口语解说：地道口语 / 口语注意 —— */
 .word-notes {
   display: flex;
   flex-direction: column;
@@ -329,11 +329,6 @@
   background: color-mix(in oklab, var(--bg-surface) 68%, #f59e0b 18%);
 }
 
-.word-note-story {
-  border-left-color: color-mix(in oklab, var(--success) 70%, var(--border-color));
-  background: color-mix(in oklab, var(--bg-surface) 62%, var(--success-soft));
-}
-
 .word-note-tag {
   font-size: 0.68rem;
   font-weight: 700;
@@ -347,10 +342,6 @@
 
 .word-note-fix .word-note-tag {
   color: light-dark(#9a4f04, #fbbf24);
-}
-
-.word-note-story .word-note-tag {
-  color: color-mix(in oklab, var(--success) 78%, var(--text-primary));
 }
 
 .word-note p {

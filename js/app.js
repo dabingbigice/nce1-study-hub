@@ -370,6 +370,8 @@
     dom.brandMark.textContent = BOOK.mark;
     dom.brandName.textContent = BOOK.name + " · 精听工坊";
     dom.brandSub.textContent = BOOK.sub;
+    const sidebarNav = document.querySelector(".sidebar-nav");
+    if (sidebarNav) sidebarNav.setAttribute("aria-label", BOOK.name + "课程目录");
     if (dom.statTotal) dom.statTotal.textContent = String(BOOK.totalUnits);
     if (dom.statAudioTotal) dom.statAudioTotal.textContent = String(BOOK.totalUnits);
     if (dom.statUnitLabel) dom.statUnitLabel.textContent = BOOK.unitLabel;
@@ -556,6 +558,7 @@
     if (persist) {
       try { localStorage.setItem("nce-ui-style", target.id); } catch (e) {}
     }
+    syncMobileHeaderHeight();
     if (dom.styleTriggerLabel) {
       dom.styleTriggerLabel.textContent = "切换主题";
     }
@@ -3961,7 +3964,17 @@
   /* ------------------------------------------------------------------------
      移动端抽屉侧边栏
      ------------------------------------------------------------------------ */
+  function syncMobileHeaderHeight() {
+    const header = document.querySelector(".app-header");
+    if (!header) return;
+    const bottom = Math.ceil(header.getBoundingClientRect().bottom);
+    if (bottom > 0) {
+      document.documentElement.style.setProperty("--mobile-header-h", bottom + "px");
+    }
+  }
+
   function openMobileSidebar() {
+    syncMobileHeaderHeight();
     dom.sidebar.classList.add("is-open");
     dom.sidebarBackdrop.hidden = false;
     dom.sidebarToggleBtn.setAttribute("aria-expanded", "true");
@@ -5782,6 +5795,13 @@
   async function init() {
     applyBookChrome();
     applyVisualStyle(getSavedVisualStyle(), false, true);
+    syncMobileHeaderHeight();
+    const appHeader = document.querySelector(".app-header");
+    if (appHeader && typeof ResizeObserver === "function") {
+      new ResizeObserver(syncMobileHeaderHeight).observe(appHeader);
+    }
+    window.addEventListener("resize", syncMobileHeaderHeight, { passive: true });
+    window.addEventListener("orientationchange", () => setTimeout(syncMobileHeaderHeight, 120), { passive: true });
     setupBgOpacityControl();
     setupBgIntervalControl();
     setupBgAutoplayControl();

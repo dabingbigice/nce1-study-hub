@@ -153,10 +153,25 @@ html.has-lesson-scene .study-main {
   z-index: 1;
 }
 
+html.has-lesson-scene .score-banner {
+  background: color-mix(in srgb, var(--bg-page) 84%, var(--success-soft));
+  border: 1px solid color-mix(in srgb, var(--success) 45%, transparent);
+}
+html.has-lesson-scene #panel-translation .score-banner.is-empty {
+  background: color-mix(in srgb, var(--bg-page) 84%, var(--amber-soft));
+  border: 1px solid color-mix(in srgb, var(--amber) 45%, transparent);
+}
+
 /* 手机端背景图缩放适配：铺满屏幕显示（桌面端保持原图比例完整显示，不做改动） */
 @media (max-width: 960px) {
   .lesson-scene-frame {
     object-fit: cover;
+  }
+  /* 手机端侧边栏是浮层抽屉：避免半透明背景透出底下课文导致目录难以阅读 */
+  html.has-lesson-scene .sidebar {
+    background: color-mix(in srgb, var(--bg-page) 92%, var(--bg-surface));
+    -webkit-backdrop-filter: blur(20px) saturate(1.4);
+    backdrop-filter: blur(20px) saturate(1.4);
   }
 }
 

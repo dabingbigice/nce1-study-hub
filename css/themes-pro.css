@@ -184,6 +184,17 @@
   background: var(--bg-surface); backdrop-filter: var(--surface-backdrop); -webkit-backdrop-filter: var(--surface-backdrop);
   border: 1px solid var(--border-color); box-shadow: var(--elev-shadow); padding: 0 18px; height: 56px;
 }
+@media (max-width: 640px) {
+  :root[data-style="aurora"] .app-header {
+    top: 0;
+    margin: 0;
+    width: 100%;
+    height: auto;
+    min-height: 56px;
+    padding: 8px 10px;
+    border-radius: 0 0 22px 22px;
+  }
+}
 :root[data-style="aurora"] .brand-mark { border-radius: 999px; background: linear-gradient(135deg, #8b5cf6, #22d3ee); color: #fff; }
 :root[data-style="aurora"] .stat-pill, :root[data-style="aurora"] .header-stats { border-radius: 999px; background: var(--bg-subtle); }
 @media (min-width: 961px) {

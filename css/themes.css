@@ -2315,13 +2315,17 @@ dialog::backdrop {
     height: auto;
     min-height: 0;
   }
+  .sidebar,
+  .sidebar-backdrop {
+    top: var(--mobile-header-h, 112px);
+  }
 }
 
 /* 超窄屏（≤350px，如 320px 宽设备）：再收紧顶栏间距，防止品牌标与册别按钮重叠 */
 @media (max-width: 350px) {
   .app-header {
-    padding: 0 8px;
-    gap: 4px;
+    padding: 6px 8px;
+    gap: 6px 4px;
   }
   .header-left {
     gap: 5px;

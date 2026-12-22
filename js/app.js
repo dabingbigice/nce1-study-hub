@@ -4146,7 +4146,7 @@
       if (!target) return;
       if (Book.getBookId() === id) return; // 已在该册
       closeMobileSidebar();
-      if (id === 1 && localStorage.getItem("nce-book1-unlocked") !== "1") {
+      if (id === 1 && localStorage.getItem("nce-book1-unlocked-v2") !== "1") {
         openBookPasswordDialog();
         return;
       }
@@ -4163,8 +4163,8 @@
     if (pwConfirm) {
       pwConfirm.addEventListener("click", () => {
         const val = (pwInput && pwInput.value || "").trim();
-        if (val === "dabing123") {
-          try { localStorage.setItem("nce-book1-unlocked", "1"); } catch (e) {}
+        if (val === "lab273") {
+          try { localStorage.setItem("nce-book1-unlocked-v2", "1"); } catch (e) {}
           if (pwDialog && typeof pwDialog.close === "function") pwDialog.close();
           Book.setBook(1);
           location.reload();

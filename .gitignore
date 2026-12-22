@@ -32,3 +32,7 @@ start-study-hub.ps1
 # 课文新词单词音频（每词英/美音，单文件约 3–10KB，供“课文新词”面板在线播放）
 !audio-words/
 !audio-words/**/*.mp3
+
+# 文化故事真人音质音频（edge-tts 神经英音，每段一个 MP3，供“文化故事”面板在线朗读）
+!audio-culture/
+!audio-culture/**/*.mp3

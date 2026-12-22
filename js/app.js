@@ -90,6 +90,7 @@
     cultureShowCn: false,
     cultureSpeaking: false,
     cultureSpeakToken: 0,
+    cultureUsingAudio: false,   // 文化故事当前是否用真人音质 MP3 播放
     cultureRenderedUnit: null,
 
     // 自动保存笔记定时器
@@ -2784,12 +2785,45 @@
     }
   }
 
+  // 文化故事真人音质音频：edge-tts 神经英音 MP3，路径 audio-culture/nce{2|3}/<lesson>-<para>.mp3
+  let cultureAudio = null;
+  function getCultureAudio() {
+    if (!cultureAudio) {
+      cultureAudio = new Audio();
+      cultureAudio.preload = "auto";
+    }
+    return cultureAudio;
+  }
+  function cultureAudioUrl(bookKey, lesson, paraIdx) {
+    const key = String(bookKey || (BOOK && BOOK.key) || "NCE1").toLowerCase();
+    const rel = `audio-culture/${key}/${lesson}-${paraIdx}.mp3`;
+    return (window.NCEAudioSource && window.NCEAudioSource.resolve)
+      ? window.NCEAudioSource.resolve(rel) : rel;
+  }
+
   function stopCultureSpeak() {
     state.cultureSpeakToken++;
+    if (cultureAudio) {
+      try { cultureAudio.pause(); } catch (e) {}
+      try { cultureAudio.currentTime = 0; } catch (e) {}
+    }
     if (state.cultureSpeaking && "speechSynthesis" in window) {
       window.speechSynthesis.cancel();
     }
+    state.cultureUsingAudio = false;
     clearCultureSpeaking();
+  }
+
+  // 用浏览器 TTS 朗读单段（MP3 不可用时的回退）
+  function speakCultureParaTts(text, accent, rate, onend, onerror) {
+    const u = new SpeechSynthesisUtterance(text || "");
+    const voice = pickPreferredVoice(accent);
+    if (voice) u.voice = voice;
+    u.lang = accent;
+    u.rate = rate;
+    u.onend = onend;
+    u.onerror = onerror;
+    window.speechSynthesis.speak(u);
   }
 
   function speakCultureParas(paras, startIdx = 0, singleOnly = false) {
@@ -2807,35 +2841,77 @@
     }
     const accent = state.settings.accent === "en-US" ? "en-US" : "en-GB";
     const rate = Number(state.settings.speed) || 1;
-    const step = (idx) => {
-      if (token !== state.cultureSpeakToken) return;
-      if (idx >= paras.length) {
-        clearCultureSpeaking();
-        return;
-      }
+    const bookKey = (window.NCEBook && window.NCEBook.getBook().key) || (BOOK && BOOK.key) || "NCE1";
+    const lesson = String(state.currentUnitId);
+    const audio = getCultureAudio();
+
+    const highlight = (idx) => {
       if (dom.cultureBody) {
         dom.cultureBody.querySelectorAll(".culture-para").forEach((el) => {
           el.classList.toggle("is-speaking", Number(el.dataset.paraIdx) === idx);
         });
       }
-      const u = new SpeechSynthesisUtterance(paras[idx].en || "");
-      const voice = pickPreferredVoice(accent);
-      if (voice) u.voice = voice;
-      u.lang = accent;
-      u.rate = rate;
-      u.onend = () => {
+    };
+
+    // 逐段播放：真人 MP3 优先，失败回退 TTS
+    const step = (idx) => {
+      if (token !== state.cultureSpeakToken) return;
+      if (idx >= paras.length) {
+        state.cultureUsingAudio = false;
+        clearCultureSpeaking();
+        return;
+      }
+      highlight(idx);
+      const url = cultureAudioUrl(bookKey, lesson, idx);
+      const text = paras[idx].en || "";
+
+      const next = () => {
         if (token !== state.cultureSpeakToken) return;
         if (singleOnly) {
+          state.cultureUsingAudio = false;
           clearCultureSpeaking();
         } else {
           step(idx + 1);
         }
       };
-      u.onerror = () => {
-        if (token !== state.cultureSpeakToken) return;
-        clearCultureSpeaking();
+
+      // 优先用真人音质 MP3
+      state.cultureUsingAudio = true;
+      let settled = false;
+      const fallback = () => {
+        if (settled || token !== state.cultureSpeakToken) return;
+        settled = true;
+        state.cultureUsingAudio = false;
+        try { audio.pause(); } catch (e) {}
+        if (!("speechSynthesis" in window)) { clearCultureSpeaking(); return; }
+        speakCultureParaTts(text, accent, rate, next, () => {
+          if (token === state.cultureSpeakToken) clearCultureSpeaking();
+        });
       };
-      window.speechSynthesis.speak(u);
+
+      audio.onended = null;
+      audio.onerror = null;
+      audio.oncanplay = null;
+      audio.onended = () => {
+        if (settled || token !== state.cultureSpeakToken) return;
+        settled = true;
+        next();
+      };
+      audio.onerror = fallback;
+      // 8 秒内未能播放（404/超时）则回退 TTS
+      let guard = setTimeout(fallback, 8000);
+      audio.oncanplay = () => { clearTimeout(guard); };
+      try {
+        audio.src = url;
+        audio.playbackRate = rate;
+        const p = audio.play();
+        if (p && typeof p.catch === "function") {
+          p.then(() => { clearTimeout(guard); }).catch(fallback);
+        }
+      } catch (e) {
+        clearTimeout(guard);
+        fallback();
+      }
     };
     step(startIdx);
   }

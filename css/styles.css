@@ -1771,6 +1771,8 @@ html.has-lesson-scene #studio-player .ctrl-label {
 }
 .translation-row.is-correct .translation-num { color: var(--success); }
 .translation-row.is-wrong .translation-num { color: var(--danger); }
+/* 未作答不等于答错，也不暴露该句答案 */
+.translation-row.is-unattempted .translation-num { color: var(--text-muted); }
 /* 显示答案预览：中性强调色，和“正确/错误”区分开 */
 .translation-row.is-revealed .translation-num { color: var(--accent); }
 
@@ -1794,6 +1796,7 @@ html.has-lesson-scene #studio-player .ctrl-label {
 }
 .translation-row.is-correct .fb-tag { background: var(--success); }
 .translation-row.is-wrong .fb-tag { background: var(--danger); }
+.translation-row.is-unattempted .fb-tag { background: var(--bg-subtle); color: var(--text-secondary); border: 1px solid var(--border-color); }
 .translation-row.is-revealed .fb-tag { background: var(--accent); }
 .fb-answer {
   color: var(--text-primary);

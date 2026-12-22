@@ -2289,15 +2289,6 @@
       results[lastMatched].ok = false;
       spans[lastMatched].end = userWords.length - 1;
     }
-    // 未命中最后几句时，残留文本由最后一条未命中句接收，不能丢失也不连坐前句。
-    if (lastMatched < items.length - 1 && prevEnd < userWords.length - 1) {
-      for (let i = items.length - 1; i > lastMatched; i--) {
-        if (spans[i].hasText) {
-          spans[i].end = userWords.length - 1;
-          break;
-        }
-      }
-    }
 
     const errors = [];
     let correct = 0;
@@ -2332,13 +2323,16 @@
   }
 
   // 记录一次批改中的错误（仅当存在错误时写入，最多保留 5 版）
-  function recordTranslationErrors(errors) {
+  function recordTranslationErrors(errors, draft) {
     if (!errors || !errors.length) return;
     const list = loadTranslationErrors();
+    // 同一份草稿重复点击“批改”不算新的一次错误；改写后仍可重新记入。
+    if (list[0] && list[0].draft === draft) return;
     list.unshift({
       ts: Date.now(),
       total: state.translationItems.length,
       wrong: errors.length,
+      draft,
       errors: errors.slice(0, 40)
     });
     saveTranslationErrors(list);
@@ -2553,7 +2547,7 @@
     results.forEach((r, i) => {
       const li = document.createElement("li");
       const revealed = r.revealed === true;
-      li.className = "translation-row" + (revealed ? " is-revealed" : (r.ok ? " is-correct" : " is-wrong"));
+      li.className = "translation-row" + (revealed ? " is-revealed" : (r.ok ? " is-correct" : (r.unattempted ? " is-unattempted" : " is-wrong")));
 
       const num = document.createElement("span");
       num.className = "translation-num";
@@ -2594,7 +2588,7 @@
     // 空白输入时不透露全课参考答案；未写的句子只标记“未作答”。
     if (grade.attempted) renderTranslationResult(grade.results);
     else dom.translationList.innerHTML = "";
-    if (grade.errors.length) recordTranslationErrors(grade.errors);
+    if (grade.errors.length) recordTranslationErrors(grade.errors, dom.translationInput.value);
 
     const total = grade.total;
     if (dom.translationScoreBanner) {
@@ -2602,7 +2596,7 @@
         dom.translationScoreBanner.textContent = "先翻译再批改";
         dom.translationScoreBanner.classList.add("is-empty");
       } else if (grade.attempted < total) {
-        dom.translationScoreBanner.textContent = `正确 ${grade.correct} / ${total} · 按参考词序识别 ${grade.attempted} 句（错译/漏译可能未识别）`;
+        dom.translationScoreBanner.textContent = `正确 ${grade.correct} / ${total} · 按参考词序对齐 ${grade.attempted} 句，未对齐 ${total - grade.attempted} 句（含可能错译）`;
         dom.translationScoreBanner.classList.remove("is-empty");
       } else {
         const pct = Math.round((grade.correct / total) * 100);
@@ -4687,15 +4681,17 @@
      这里按册登记已迁移到资源仓库的册别及其 CDN 前缀；未登记的册只用相对路径。 */
   const CINEMA_ASSET_ORIGINS = {
     nce1: "https://dabingbigice.github.io/nce-assets/",
-    nce2: "https://dabingbigice.github.io/nce2-assets/"
+    nce2: "https://dabingbigice.github.io/nce2-assets/",
+    nce3: "https://dabingbigice.github.io/nce3-assets/"
   };
 
   /* 去字幕背景图专用源：每课的背景幻灯片/入口封面使用 nosub 版本（无字幕压字，
-     更适合作全页背景）。NCE1/NCE2 都提供了 nosub 图集，分别放在各自资源仓库的
+     更适合作全页背景）。NCE1/NCE2/NCE3 都提供了 nosub 图集，分别放在各自资源仓库的
      illustrations/nosub/<册>/ 下；本地开发时也优先用站点相对路径的 nosub 目录。 */
   const NOSUB_ASSET_ORIGINS = {
     nce1: "https://dabingbigice.github.io/nce-assets/",
-    nce2: "https://dabingbigice.github.io/nce2-assets/"
+    nce2: "https://dabingbigice.github.io/nce2-assets/",
+    nce3: "https://dabingbigice.github.io/nce3-assets/"
   };
 
   function cinemaSceneUrlFor(unit, sceneNo, prefix, base) {

@@ -232,7 +232,7 @@ window.NCE3_WORDS = {
     {"w":"nephew","a":"nephew","ipa":"/ˈnevjuː/","pos":"n.","cn":"侄子，外甥","ex":"My nephew, George, has a money box but it is always empty.","exCn":"我的侄子乔治有一个钱箱，但它总是空的。","exSrc":"text"},
     {"w":"bounce","a":"bounce","ipa":"/baʊns/","pos":"v.","cn":"弹起，跳起","ex":"On his way to the sweet shop, he dropped his fifty pence and it bounced along the pavement and then disappeared down a drain.","exCn":"在去糖果店的路上，他把五十便士掉了，它沿着人行道跳动，然后掉进了一个下水道。","exSrc":"text"},
     {"w":"pavement","a":"pavement","ipa":"/ˈpeɪvmənt/","pos":"n.","cn":"人行道","ex":"On his way to the sweet shop, he dropped his fifty pence and it bounced along the pavement and then disappeared down a drain.","exCn":"在去糖果店的路上，他把五十便士掉了，它沿着人行道跳动，然后掉进了一个下水道。","exSrc":"text"},
-    {"w":"stick","a":"stick","ipa":"/stɪk/","pos":"v.","cn":"卡住，夹住，不能再动","ex":"Wet clothes stick to your skin.","exCn":"湿衣服贴著你的皮肤。","exSrc":"oral"},
+    {"w":"stick","a":"stick","ipa":"/stɪk/","pos":"v.","cn":"卡住，夹住，不能再动","ex":"Wet clothes stick to your skin.","exCn":"湿衣服贴在皮肤上。","exSrc":"oral"},
     {"w":"brigade","a":"brigade","ipa":"/brɪˈɡeɪd/","pos":"n.","cn":"旅，(消防)队","ex":"The fire brigade was called and two fire fighters freed George using a special type of grease.","exCn":"消防队被叫来了，两名消防队员用一种特殊的润滑脂把乔治解救了出来。","exSrc":"text"},
     {"w":"grease","a":"grease","ipa":"/ɡriːs/","pos":"n.","cn":"润滑油","ex":"The fire brigade was called and two fire fighters freed George using a special type of grease.","exCn":"消防队被叫来了，两名消防队员用一种特殊的润滑脂把乔治解救了出来。","exSrc":"text"},
   ],

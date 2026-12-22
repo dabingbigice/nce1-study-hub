@@ -462,7 +462,7 @@
                 <div class="panel-toolbar words-toolbar">
                   <div class="words-head">
                     <h2 class="panel-title">本课新词 · 口语优先</h2>
-                    <p class="panel-desc" id="words-desc">每课官方新词，带音标与英/美音单词朗读；常用词配口语例句，点击即可跟读。</p>
+                    <p class="panel-desc" id="words-desc">每课官方新词，带音标与英/美音单词朗读；常用词配口语例句、避坑中式英语与文化背景故事。</p>
                   </div>
                   <div class="words-actions">
                     <div class="words-accent" id="words-accent-group" role="group" aria-label="单词发音口音">
@@ -474,6 +474,12 @@
                   </div>
                 </div>
                 <div class="words-stats" id="words-stats"></div>
+                <div class="words-filters" id="words-filters" role="group" aria-label="筛选新词解说" hidden>
+                  <button type="button" class="words-filter-chip" data-words-filter="all" aria-pressed="true">全部</button>
+                  <button type="button" class="words-filter-chip" data-words-filter="note" aria-pressed="false">地道解说</button>
+                  <button type="button" class="words-filter-chip" data-words-filter="fix" aria-pressed="false">避坑中式</button>
+                  <button type="button" class="words-filter-chip" data-words-filter="story" aria-pressed="false">背景故事</button>
+                </div>
                 <ol id="words-list" class="words-list"></ol>
               </div>
             </div>

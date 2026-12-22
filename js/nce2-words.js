@@ -402,7 +402,7 @@ window.NCE2_WORDS = {
     {"w":"pole","a":"pole","ipa":"/pəʊl/","pos":"n.","cn":"(地球的)极","ex":"In 1929, three years after his flight over the North Pole, the American explorer, R.E. Byrd, successfully flew over the South Pole for the first time.","exCn":"1929年，在他飞越北极三年后，美国探险家R.E.伯德，首次成功飞越了南极。","exSrc":"text"},
     {"w":"flight","a":"flight","ipa":"/flaɪt/","pos":"n.","cn":"飞行","ex":"In 1929, three years after his flight over the North Pole, the American explorer, R.E. Byrd, successfully flew over the South Pole for the first time.","exCn":"1929年，在他飞越北极三年后，美国探险家R.E.伯德，首次成功飞越了南极。","exSrc":"text"},
     {"w":"explorer","a":"explorer","ipa":"/ɪkˈsplɔːrə/","pos":"n.","cn":"探险家","ex":"In 1929, three years after his flight over the North Pole, the American explorer, R.E. Byrd, successfully flew over the South Pole for the first time.","exCn":"1929年，在他飞越北极三年后，美国探险家R.E.伯德，首次成功飞越了南极。","exSrc":"text"},
-    {"w":"lie","a":"lie","ipa":"/laɪ/","pos":"v.","cn":"处于","ex":"You lied to me, didn't you?","exCn":"你对我说了谎, 没有吗?","exSrc":"oral"},
+    {"w":"lie","a":"lie","ipa":"/laɪ/","pos":"v.","cn":"处于","ex":"You lied to me, didn't you?","exCn":"你骗我了，对不对？","exSrc":"oral"},
     {"w":"serious","a":"serious","ipa":"/ˈsɪərɪəs/","pos":"adj.","cn":"严重的","ex":"Though, at first, Byrd and his men were able to take a great many photographs of the mountains that lay below, they soon ran into serious trouble.","exCn":"虽然起初，伯德和他的队员们能够拍摄到许多下方山脉的照片，但他们很快就遇到了严重的麻烦。","exSrc":"text"},
     {"w":"point","a":"point","ipa":"/pɔɪnt/","pos":"n.","cn":"地点","ex":"At one point, it seemed certain that their plane would crash.","exCn":"有一刻，他们的飞机似乎肯定会坠毁。","exSrc":"text"},
     {"w":"seem","a":"seem","ipa":"/siːm/","pos":"v.","cn":"似乎，好像","ex":"At one point, it seemed certain that their plane would crash.","exCn":"有一刻，他们的飞机似乎肯定会坠毁。","exSrc":"text"},
@@ -793,7 +793,7 @@ window.NCE2_WORDS = {
     {"w":"fan","a":"fan","ipa":"/fæn/","pos":"n.","cn":"狂热者，迷","ex":"'No newspaper men, no film fans! Why don't we come more often?'","exCn":"“没有记者，没有影迷！我们为什么不常来呢？”","exSrc":"text"},
     {"w":"shady","a":"shady","ipa":"/ˈʃeɪdi/","pos":"adj.","cn":"遮荫的","ex":"Meanwhile, two other actors Rockwall Slinger and Merlin Greeves, had carried two large food baskets to a shady spot under some trees.","exCn":"与此同时，另外两名演员洛克沃尔·斯林格和梅林·格里夫斯，已经把两大篮食物搬到了一片树荫下。","exSrc":"text"},
     {"w":"sheriff","a":"sheriff","ipa":"/ˈʃerɪf/","pos":"n.","cn":"司法长官","ex":"'Oh, is it?' said the sheriff with a sneer.","exCn":"“哦，是吗？”治安官嘲讽地说。","exSrc":"text"},
-    {"w":"notice","a":"notice","ipa":"/ˈnəʊtɪs/","pos":"n.","cn":"告示","ex":"'I'm sheriff here. Do you see that notice? It says \"No Camping\"  -- in case you can't read!'","exCn":"“我是这里的治安官。你看到那张告示了吗？上面写着‘禁止露营’——以防你不识字！”","exSrc":"text"},
+    {"w":"notice","a":"notice","ipa":"/ˈnəʊtɪs/","pos":"n.","cn":"告示","ex":"'I'm sheriff here. Do you see that notice? It says \"No Camping\" — in case you can't read!'","exCn":"“我是这里的治安官。你看到那张告示了吗？上面写着‘禁止露营’——以防你不识字！”","exSrc":"text"},
     {"w":"sneer","a":"sneer","ipa":"/snɪə/","pos":"n.","cn":"冷笑","ex":"'Oh, is it?' said the sheriff with a sneer.","exCn":"“哦，是吗？”治安官嘲讽地说。","exSrc":"text"},
   ],
   "75": [
@@ -805,7 +805,7 @@ window.NCE2_WORDS = {
     {"w":"survivor","a":"survivor","ipa":"/səˈvaɪvə/","pos":"n.","cn":"幸存者","ex":"It was not long before a helicopter arrived on the scene to rescue the survivors of the plane crash.","exCn":"不久，一架直升机飞抵现场，营救了这次飞机坠毁事故的幸存者。","exSrc":"text"},
   ],
   "76": [
-    {"w":"fool","a":"fool","ipa":"/fuːl/","pos":"n.","cn":"傻瓜","ex":"Do you take me for a fool?","exCn":"你把我当傻子吗?","exSrc":"oral"},
+    {"w":"fool","a":"fool","ipa":"/fuːl/","pos":"n.","cn":"傻瓜","ex":"Do you take me for a fool?","exCn":"你把我当傻子吗？","exSrc":"oral"},
     {"w":"bulletin","a":"bulletin","ipa":"/ˈbʊlətɪn/","pos":"n.","cn":"亲闻简报","ex":"And that ends our special bulletin for today, Thursday, April 1st.","exCn":"今天的特别快报到此结束，今天是4月1日星期四。","exSrc":"text"},
     {"w":"announcer","a":"announcer","ipa":"/əˈnaʊnsə/","pos":"n.","cn":"(电视、电台)播音员","ex":"'To end our special news bulletin,' said the voice of the television announcer, 'we're going over to the macaroni fields of Calabria.","exCn":"“为结束我们的特别新闻快报，”电视播音员的声音说道，“我们现在转向卡拉布里亚的通心粉田。”","exSrc":"text"},
     {"w":"macaroni","a":"macaroni","ipa":"/ˌmækəˈrəʊni/","pos":"n.","cn":"通心面，空心面条","ex":"Macaroni has been grown in this area for over six hundred years.","exCn":"通心粉在这片区域种植已有六百多年了。","exSrc":"text"},

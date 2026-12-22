@@ -25,6 +25,7 @@
   <link rel="stylesheet" href="css/lesson-backdrop.css">
   <link rel="stylesheet" href="css/sidebar-collapse.css">
   <link rel="stylesheet" href="css/words.css">
+  <link rel="stylesheet" href="css/culture.css">
   <link rel="stylesheet" href="css/bilibili.css">
 </head>
 <body>
@@ -398,6 +399,7 @@
               <button type="button" role="tab" id="tab-grammar-notes" aria-selected="false" tabindex="-1">语法笔记</button>
               <button type="button" role="tab" id="tab-original-text" aria-selected="false" tabindex="-1">课文原文</button>
               <button type="button" role="tab" id="tab-translation" aria-selected="false" tabindex="-1">中英笔译</button>
+              <button type="button" role="tab" id="tab-culture" aria-selected="false" tabindex="-1">文化故事</button>
             </div>
           </div>
 
@@ -551,6 +553,26 @@
                   <div class="translation-history-list" id="translation-history-list"></div>
                   <nav class="translation-history-pager" id="translation-history-pager" aria-label="错误记录分页"></nav>
                 </section>
+              </div>
+            </div>
+
+            <!-- Panel 6: Cultural Background Stories (NCE2 & NCE3) -->
+            <div role="tabpanel" id="panel-culture" aria-labelledby="tab-culture" hidden="until-found">
+              <div class="panel-surface card culture-panel" id="culture-panel">
+                <div class="panel-toolbar">
+                  <div class="culture-head">
+                    <div class="culture-badges" id="culture-badges"></div>
+                    <h2 class="culture-title-en" id="culture-title-en" lang="en">Cultural Story</h2>
+                    <p class="culture-title-cn" id="culture-title-cn" hidden></p>
+                  </div>
+                  <div class="culture-actions">
+                    <button type="button" id="culture-speak-btn" class="btn btn-soft btn-sm" aria-pressed="false">朗读英文</button>
+                    <button type="button" id="culture-toggle-cn-btn" class="btn btn-primary btn-sm" aria-pressed="false">显示中文</button>
+                  </div>
+                </div>
+                <div class="culture-stats" id="culture-stats"></div>
+                <div class="culture-body" id="culture-body"></div>
+                <p class="culture-hint" id="culture-hint">默认纯英文展示，方便锻炼阅读理解；点击「显示中文」可在每段英文下方展开地道中文翻译。</p>
               </div>
             </div>
 
@@ -1322,6 +1344,8 @@
   <script defer src="js/nce2-words.js"></script>
   <script defer src="js/nce3-words.js"></script>
   <script defer src="js/words-notes.js"></script>
+  <script defer src="js/nce2-culture.js"></script>
+  <script defer src="js/nce3-culture.js"></script>
   <script defer src="js/audio-source.js"></script>
   <script defer src="js/storage.js"></script>
   <script defer src="js/cinema-map.js"></script>

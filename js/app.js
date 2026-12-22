@@ -11,6 +11,7 @@
   const GRAMMAR_NOTES = Book ? (Book.data("GRAMMAR_NOTES") || {}) : (window.NCE1_GRAMMAR_NOTES || {});
   const WORDS = Book ? (Book.data("WORDS") || {}) : (window.NCE1_WORDS || {});
   const WORD_NOTES = window.NCE_WORD_NOTES || {};
+  const CULTURE = Book ? (Book.data("CULTURE") || {}) : {};
   const Storage = window.NCEStorage;
 
   /* ------------------------------------------------------------------------
@@ -84,6 +85,12 @@
     wordsRenderedUnit: null,
     wordsPlayingIndex: -1,
     wordsPlayAll: false,
+
+    // 文化故事（第二册 / 第三册）
+    cultureShowCn: false,
+    cultureSpeaking: false,
+    cultureSpeakToken: 0,
+    cultureRenderedUnit: null,
 
     // 自动保存笔记定时器
     notesSaveTimer: null
@@ -331,7 +338,19 @@
     wordsList: $("words-list"),
     wordsPlayAllBtn: $("words-play-all-btn"),
     wordsHideCnBtn: $("words-hide-cn-btn"),
-    wordAccentBtns: Array.from(document.querySelectorAll("#words-accent-group [data-word-accent]"))
+    wordAccentBtns: Array.from(document.querySelectorAll("#words-accent-group [data-word-accent]")),
+
+    // 文化故事（第二册 / 第三册）
+    cultureTab: $("tab-culture"),
+    culturePanel: $("culture-panel"),
+    cultureBadges: $("culture-badges"),
+    cultureTitleEn: $("culture-title-en"),
+    cultureTitleCn: $("culture-title-cn"),
+    cultureStats: $("culture-stats"),
+    cultureBody: $("culture-body"),
+    cultureHint: $("culture-hint"),
+    cultureSpeakBtn: $("culture-speak-btn"),
+    cultureToggleCnBtn: $("culture-toggle-cn-btn")
   };
 
   /* ------------------------------------------------------------------------
@@ -599,6 +618,9 @@
      Accessible Tabs (Keyboard ArrowLeft/Right/Home/End + beforematch)
      ------------------------------------------------------------------------ */
   function selectTab(targetTab, focusTab = false) {
+    if (dom.cultureTab && targetTab !== dom.cultureTab && state.cultureSpeaking) {
+      stopCultureSpeak();
+    }
     for (const tab of dom.tabs) {
       const isSelected = tab === targetTab;
       tab.setAttribute("aria-selected", String(isSelected));
@@ -619,18 +641,25 @@
   }
 
   function setupTabs() {
+    const hasCulture = Object.keys(CULTURE).length > 0;
+    if (dom.cultureTab) {
+      dom.cultureTab.hidden = !hasCulture;
+    }
+    const visibleTabs = () => dom.tabs.filter((t) => !t.hidden);
     for (const tab of dom.tabs) {
       tab.addEventListener("click", () => selectTab(tab, false));
       tab.addEventListener("keydown", (e) => {
-        const idx = dom.tabs.indexOf(tab);
+        const list = visibleTabs();
+        const idx = list.indexOf(tab);
+        if (idx === -1) return;
         let nextIdx = null;
-        if (e.key === "ArrowRight") nextIdx = (idx + 1) % dom.tabs.length;
-        else if (e.key === "ArrowLeft") nextIdx = (idx - 1 + dom.tabs.length) % dom.tabs.length;
+        if (e.key === "ArrowRight") nextIdx = (idx + 1) % list.length;
+        else if (e.key === "ArrowLeft") nextIdx = (idx - 1 + list.length) % list.length;
         else if (e.key === "Home") nextIdx = 0;
-        else if (e.key === "End") nextIdx = dom.tabs.length - 1;
+        else if (e.key === "End") nextIdx = list.length - 1;
         if (nextIdx !== null) {
           e.preventDefault();
-          selectTab(dom.tabs[nextIdx], true);
+          selectTab(list[nextIdx], true);
         }
       });
     }
@@ -640,7 +669,7 @@
       panel.addEventListener("beforematch", () => {
         const tabId = panel.getAttribute("aria-labelledby");
         const tab = document.getElementById(tabId);
-        if (tab) selectTab(tab, false);
+        if (tab && !tab.hidden) selectTab(tab, false);
       });
     }
   }
@@ -924,6 +953,7 @@
     renderSentenceList();
     renderDictation();
     renderTranslation();
+    renderCulture();
     renderWords();
     renderGrammarAndVocab();
     renderGrammarNotes();
@@ -1463,6 +1493,7 @@
 
   function stopAllPlayback() {
     stopWordAudio();
+    stopCultureSpeak();
     state.ttsSessionToken++;
     state.ttsPlayingSingleLine = false;
     clearShadowPause();
@@ -2735,6 +2766,170 @@
     for (const b of dom.wordAccentBtns) b.setAttribute("aria-pressed", String(b.dataset.wordAccent === cur));
   }
 
+  /* ------------------------------------------------------------------------
+     文化故事（第二册 / 第三册）：默认纯英文，点击按钮在英文下方显示地道中文
+     ------------------------------------------------------------------------ */
+  function clearCultureSpeaking() {
+    state.cultureSpeaking = false;
+    if (dom.cultureSpeakBtn) {
+      dom.cultureSpeakBtn.setAttribute("aria-pressed", "false");
+      dom.cultureSpeakBtn.textContent = "朗读英文";
+    }
+    if (dom.cultureBody) {
+      dom.cultureBody.querySelectorAll(".culture-para.is-speaking").forEach((el) => el.classList.remove("is-speaking"));
+    }
+  }
+
+  function stopCultureSpeak() {
+    state.cultureSpeakToken++;
+    if (state.cultureSpeaking && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+    clearCultureSpeaking();
+  }
+
+  function speakCultureParas(paras, startIdx = 0, singleOnly = false) {
+    if (!("speechSynthesis" in window)) {
+      announce("当前浏览器不支持语音合成");
+      return;
+    }
+    stopAllPlayback();
+    if (!paras || !paras.length || startIdx < 0 || startIdx >= paras.length) return;
+    const token = ++state.cultureSpeakToken;
+    state.cultureSpeaking = true;
+    if (dom.cultureSpeakBtn) {
+      dom.cultureSpeakBtn.setAttribute("aria-pressed", "true");
+      dom.cultureSpeakBtn.textContent = "停止朗读";
+    }
+    const accent = state.settings.accent === "en-US" ? "en-US" : "en-GB";
+    const rate = Number(state.settings.speed) || 1;
+    const step = (idx) => {
+      if (token !== state.cultureSpeakToken) return;
+      if (idx >= paras.length) {
+        clearCultureSpeaking();
+        return;
+      }
+      if (dom.cultureBody) {
+        dom.cultureBody.querySelectorAll(".culture-para").forEach((el) => {
+          el.classList.toggle("is-speaking", Number(el.dataset.paraIdx) === idx);
+        });
+      }
+      const u = new SpeechSynthesisUtterance(paras[idx].en || "");
+      const voice = pickPreferredVoice(accent);
+      if (voice) u.voice = voice;
+      u.lang = accent;
+      u.rate = rate;
+      u.onend = () => {
+        if (token !== state.cultureSpeakToken) return;
+        if (singleOnly) {
+          clearCultureSpeaking();
+        } else {
+          step(idx + 1);
+        }
+      };
+      u.onerror = () => {
+        if (token !== state.cultureSpeakToken) return;
+        clearCultureSpeaking();
+      };
+      window.speechSynthesis.speak(u);
+    };
+    step(startIdx);
+  }
+
+  function toggleSpeakCulture() {
+    if (state.cultureSpeaking) {
+      stopCultureSpeak();
+      return;
+    }
+    const story = CULTURE[String(state.currentUnitId)];
+    if (!story || !Array.isArray(story.paras) || !story.paras.length) return;
+    speakCultureParas(story.paras, 0, false);
+  }
+
+  function syncCultureCnUI() {
+    const show = !!state.cultureShowCn;
+    if (dom.cultureToggleCnBtn) {
+      dom.cultureToggleCnBtn.setAttribute("aria-pressed", String(show));
+      dom.cultureToggleCnBtn.textContent = show ? "隐藏中文" : "显示中文";
+    }
+    if (dom.cultureTitleCn) dom.cultureTitleCn.hidden = !show;
+    if (dom.cultureBody) {
+      dom.cultureBody.querySelectorAll(".culture-cn").forEach((el) => {
+        el.hidden = !show;
+      });
+    }
+  }
+
+  function toggleCultureCn() {
+    state.cultureShowCn = !state.cultureShowCn;
+    syncCultureCnUI();
+    announce(state.cultureShowCn ? "已显示中文译文" : "已隐藏中文译文，恢复纯英文阅读");
+  }
+
+  function renderCulture() {
+    if (!dom.cultureBody) return;
+    stopCultureSpeak();
+    if (state.cultureRenderedUnit !== state.currentUnitId) {
+      state.cultureRenderedUnit = state.currentUnitId;
+      state.cultureShowCn = false;
+    }
+    const story = CULTURE[String(state.currentUnitId)];
+    dom.cultureBody.innerHTML = "";
+    if (!story || !Array.isArray(story.paras) || !story.paras.length) {
+      if (dom.cultureBadges) dom.cultureBadges.innerHTML = "";
+      if (dom.cultureTitleEn) dom.cultureTitleEn.textContent = "Cultural Story";
+      if (dom.cultureTitleCn) { dom.cultureTitleCn.textContent = ""; dom.cultureTitleCn.hidden = true; }
+      if (dom.cultureStats) dom.cultureStats.innerHTML = "";
+      if (dom.cultureSpeakBtn) dom.cultureSpeakBtn.disabled = true;
+      if (dom.cultureToggleCnBtn) dom.cultureToggleCnBtn.disabled = true;
+      if (dom.cultureHint) dom.cultureHint.hidden = true;
+      dom.cultureBody.innerHTML = '<div class="culture-empty">本课暂无文化故事，切换到第二册或第三册即可阅读。</div>';
+      return;
+    }
+    if (dom.cultureSpeakBtn) dom.cultureSpeakBtn.disabled = false;
+    if (dom.cultureToggleCnBtn) dom.cultureToggleCnBtn.disabled = false;
+    if (dom.cultureHint) dom.cultureHint.hidden = false;
+
+    const enWords = story.paras.map((p) => p.en || "").join(" ").trim().split(/\s+/).filter(Boolean).length;
+    const cnChars = story.paras.map((p) => p.cn || "").join("").length;
+    const readMin = Math.max(1, Math.round(enWords / 130));
+    const isLesson = story.source === "lesson";
+
+    if (dom.cultureBadges) {
+      dom.cultureBadges.innerHTML =
+        `<span class="culture-badge ${isLesson ? "is-source-lesson" : "is-source-extended"}">${isLesson ? "结合课文" : "欧美文化拓展"}</span>` +
+        (story.tag ? `<span class="culture-badge">${escapeHtml(story.tag)}</span>` : "");
+    }
+    if (dom.cultureTitleEn) dom.cultureTitleEn.textContent = story.titleEn || "";
+    if (dom.cultureTitleCn) dom.cultureTitleCn.textContent = story.titleCn || "";
+    if (dom.cultureStats) {
+      dom.cultureStats.innerHTML =
+        `<span class="culture-stat">英文 <strong>${enWords}</strong> 词</span>` +
+        `<span class="culture-stat">中文约 <strong>${cnChars}</strong> 字</span>` +
+        `<span class="culture-stat">阅读约 <strong>${readMin}</strong> 分钟</span>` +
+        `<span class="culture-stat">默认纯英文 · 可切换中文</span>`;
+    }
+
+    const frag = document.createDocumentFragment();
+    story.paras.forEach((p, idx) => {
+      const card = document.createElement("article");
+      card.className = "culture-para";
+      card.dataset.paraIdx = String(idx);
+      card.innerHTML =
+        `<div class="culture-para-en-row">` +
+          `<p class="culture-en" lang="en">${escapeHtml(p.en || "")}</p>` +
+          `<button type="button" class="culture-para-play" aria-label="朗读第 ${idx + 1} 段" title="朗读本段">${WORD_EXAMPLE_ICON}</button>` +
+        `</div>` +
+        `<p class="culture-cn" lang="zh-CN"${state.cultureShowCn ? "" : " hidden"}>${escapeHtml(p.cn || "")}</p>`;
+      card.querySelector(".culture-para-play").addEventListener("click", () => {
+        speakCultureParas(story.paras, idx, true);
+      });
+      frag.appendChild(card);
+    });
+    dom.cultureBody.appendChild(frag);
+    syncCultureCnUI();
+  }
+
   function setAccent(accent) {
     state.settings.accent = accent === "en-US" ? "en-US" : "en-GB";
     Storage.saveSettings(state.settings);
@@ -3721,6 +3916,8 @@
     }
     if (dom.wordsPlayAllBtn) dom.wordsPlayAllBtn.addEventListener("click", togglePlayAllWords);
     if (dom.wordsHideCnBtn) dom.wordsHideCnBtn.addEventListener("click", toggleWordsHideCn);
+    if (dom.cultureToggleCnBtn) dom.cultureToggleCnBtn.addEventListener("click", toggleCultureCn);
+    if (dom.cultureSpeakBtn) dom.cultureSpeakBtn.addEventListener("click", toggleSpeakCulture);
     for (const btn of dom.wordsFilterBtns) {
       btn.addEventListener("click", () => {
         if (btn.disabled) return;

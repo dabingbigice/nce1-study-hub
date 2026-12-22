@@ -2260,6 +2260,61 @@ dialog::backdrop {
   #style-dialog .dialog-footer .btn {
     width: 100%;
   }
+
+  /* 手机竖屏顶栏双行布局：第一行 汉堡+品牌 / 主题+快捷键+设置，第二行 三册并排独占整行。
+     此前三册按钮与品牌标、主题按钮挤在同一行，320/375/393px 下出现重叠遮挡。 */
+  body {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+  }
+  .app-header {
+    flex: 0 0 auto;
+    height: auto;
+    min-height: 56px;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    align-content: center;
+    padding: 8px 10px;
+    gap: 8px 8px;
+  }
+  .app-header > .header-left {
+    flex: 1 1 auto;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px;
+    overflow: visible;
+  }
+  .brand {
+    flex: 0 0 auto;
+  }
+  .app-header > .book-switch-group {
+    flex: 1 0 100%;
+    order: 3;
+    width: 100%;
+    margin: 0;
+    padding: 2px;
+    gap: 2px;
+    justify-content: stretch;
+  }
+  .book-switch-group .book-switch-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 8px 4px;
+    font-size: 0.8rem;
+  }
+  .app-header > .header-actions {
+    align-self: flex-start;
+    margin-left: 0;
+    height: 44px;
+  }
+  .workspace {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 0;
+  }
 }
 
 /* 超窄屏（≤350px，如 320px 宽设备）：再收紧顶栏间距，防止品牌标与册别按钮重叠 */

@@ -3662,6 +3662,9 @@ code {
 .book-switch-btn:hover { background: var(--accent); color: var(--accent-contrast); }
 
 /* Book switch: three side-by-side book options */
+.app-header > .header-left { order: 1; flex: 0 1 auto; }
+.app-header > .book-switch-group { order: 2; }
+.app-header > .header-actions { order: 3; margin-left: auto; }
 .book-switch-group {
   display: inline-flex;
   align-items: center;

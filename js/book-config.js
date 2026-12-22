@@ -39,8 +39,29 @@
 
   var current = 2;
   try {
-    var saved = parseInt(global.localStorage.getItem("nce-study-book") || "2", 10);
-    if (ORDER.indexOf(saved) !== -1) current = saved;
+    var ls = global.localStorage;
+    // 一次性迁移到「默认第二册第一课」：忽略旧浏览器残留的册别与课次，
+    // 并把第二册当前课次复位到 L1（保留已学单元记录，不丢进度）。
+    if (ls.getItem("nce-default-book-v3") !== "1") {
+      current = 2;
+      ls.setItem("nce-study-book", "2");
+      try {
+        var p2 = JSON.parse(ls.getItem("nce2-study-progress-v1") || "{}");
+        p2.lastUnitId = 1;
+        if (!p2.units || typeof p2.units !== "object") p2.units = {};
+        ls.setItem("nce2-study-progress-v1", JSON.stringify(p2));
+      } catch (e2) {}
+      ls.removeItem("nce-book1-unlocked");
+      ls.setItem("nce-default-book-v3", "1");
+    } else {
+      var saved = parseInt(ls.getItem("nce-study-book") || "2", 10);
+      if (ORDER.indexOf(saved) !== -1) current = saved;
+    }
+    // 防绕过：未通过 lab273 密码验证的浏览器不允许直接落在第一册
+    if (current === 1 && ls.getItem("nce-book1-unlocked-v2") !== "1") {
+      current = 2;
+      ls.setItem("nce-study-book", "2");
+    }
   } catch (e) {}
 
   function getBook() { return BOOKS[current]; }

@@ -116,33 +116,85 @@
   min-width: 0;
 }
 
-/* 面板使用低不透明底色 + 极轻磨砂：让背景原画清晰透出，同时用文字阴影保证可读 */
+/* 原画透明模式：强制覆盖全部 27 套主题的磨砂与厚重底色，让 2K 原画锐利透出、无模糊雾感 */
+html.has-lesson-scene .ambient-beam,
+html.has-lesson-scene .ambient-orb,
+html.has-lesson-scene .ambient-grid {
+  opacity: 0 !important;
+}
+html.has-lesson-scene .study-main {
+  background: transparent !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
 html.has-lesson-scene .app-header,
 html.has-lesson-scene .sidebar {
-  background: color-mix(in srgb, var(--bg-surface) 62%, transparent);
-  -webkit-backdrop-filter: blur(6px) saturate(1.2);
-  backdrop-filter: blur(6px) saturate(1.2);
+  background: color-mix(in srgb, var(--bg-surface) 38%, transparent) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 html.has-lesson-scene .card,
 html.has-lesson-scene .panel-surface {
-  background: color-mix(in srgb, var(--bg-surface) 46%, transparent);
-  -webkit-backdrop-filter: blur(3px) saturate(1.1);
-  backdrop-filter: blur(3px) saturate(1.1);
-}
-html.has-lesson-scene .panel-toolbar .panel-desc,
-html.has-lesson-scene .toolbar-hint,
-html.has-lesson-scene .original-eyebrow,
-html.has-lesson-scene .original-subtitle {
-  color: color-mix(in srgb, var(--text-primary) 78%, var(--text-secondary));
-  text-shadow: 0 1px 2px color-mix(in srgb, var(--bg-page) 65%, transparent);
+  background: color-mix(in srgb, var(--bg-surface) 18%, transparent) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 html.has-lesson-scene .dictation-row,
 html.has-lesson-scene .sentence-item,
 html.has-lesson-scene .grammar-note-block,
 html.has-lesson-scene .original-para,
-html.has-lesson-scene .translation-source {
-  background: color-mix(in srgb, var(--bg-surface) 42%, transparent);
-  border-color: color-mix(in srgb, var(--border-color) 72%, transparent);
+html.has-lesson-scene .translation-source,
+html.has-lesson-scene .word-card,
+html.has-lesson-scene .culture-para,
+html.has-lesson-scene .lesson-notes-drawer,
+html.has-lesson-scene .lesson-footer-nav {
+  background: color-mix(in srgb, var(--bg-surface) 28%, transparent) !important;
+  border-color: color-mix(in srgb, var(--border-color) 68%, transparent);
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html.has-lesson-scene .lyric-line,
+html.has-lesson-scene .translation-textarea {
+  background: color-mix(in srgb, var(--bg-surface) 36%, transparent) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+/* 用轻文字描边阴影代替厚底色与磨砂，确保背景原画锐利且文字清晰易读 */
+html.has-lesson-scene .hero-titles h1 {
+  background: none !important;
+  -webkit-background-clip: border-box !important;
+  background-clip: border-box !important;
+  -webkit-text-fill-color: currentColor !important;
+  color: var(--text-primary) !important;
+}
+html.has-lesson-scene .words-filter-chip:not([aria-pressed="true"]),
+html.has-lesson-scene .filter-chip:not([aria-pressed="true"]) {
+  background: color-mix(in srgb, var(--bg-surface) 52%, transparent) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html.has-lesson-scene .study-main h1,
+html.has-lesson-scene .study-main h2,
+html.has-lesson-scene .study-main h3,
+html.has-lesson-scene .study-main h4,
+html.has-lesson-scene .study-main p,
+html.has-lesson-scene .study-main .word-text,
+html.has-lesson-scene .study-main .word-cn,
+html.has-lesson-scene .panel-toolbar .panel-desc,
+html.has-lesson-scene .toolbar-hint,
+html.has-lesson-scene .original-eyebrow,
+html.has-lesson-scene .original-subtitle,
+html.has-lesson-scene .sidebar .nav-en,
+html.has-lesson-scene .sidebar .nav-cn {
+  text-shadow:
+    0 1px 3px color-mix(in srgb, var(--bg-page) 92%, transparent),
+    0 0 10px color-mix(in srgb, var(--bg-page) 70%, transparent);
+}
+html.has-lesson-scene .panel-toolbar .panel-desc,
+html.has-lesson-scene .toolbar-hint,
+html.has-lesson-scene .original-eyebrow,
+html.has-lesson-scene .original-subtitle {
+  color: color-mix(in srgb, var(--text-primary) 88%, var(--text-secondary));
 }
 
 /* 剧场入口不再单独轮播封面图，直接透出整页背景，让画面与背景保持连贯 */
@@ -188,9 +240,9 @@ html.has-lesson-scene #panel-translation .score-banner.is-empty {
   }
   /* 手机端侧边栏是浮层抽屉：避免半透明背景透出底下课文导致目录难以阅读 */
   html.has-lesson-scene .sidebar {
-    background: color-mix(in srgb, var(--bg-page) 92%, var(--bg-surface));
-    -webkit-backdrop-filter: blur(20px) saturate(1.4);
-    backdrop-filter: blur(20px) saturate(1.4);
+    background: color-mix(in srgb, var(--bg-page) 92%, var(--bg-surface)) !important;
+    -webkit-backdrop-filter: blur(16px) saturate(1.3) !important;
+    backdrop-filter: blur(16px) saturate(1.3) !important;
   }
 }
 

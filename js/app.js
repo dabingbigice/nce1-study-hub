@@ -3168,7 +3168,7 @@
   }
   function cultureAudioUrl(bookKey, lesson, paraIdx) {
     const key = String(bookKey || (BOOK && BOOK.key) || "NCE1").toLowerCase();
-    const rel = `audio-culture/${key}/${lesson}-${paraIdx}.mp3`;
+    const rel = `audio-culture/${key}/${lesson}-${paraIdx}.mp3?v=20261223g`;
     return (window.NCEAudioSource && window.NCEAudioSource.resolve)
       ? window.NCEAudioSource.resolve(rel) : rel;
   }
@@ -3363,7 +3363,7 @@
         `<span class="culture-stat">英文 <strong>${enWords}</strong> 词</span>` +
         `<span class="culture-stat">中文约 <strong>${cnChars}</strong> 字</span>` +
         `<span class="culture-stat">阅读约 <strong>${readMin}</strong> 分钟</span>` +
-        `<span class="culture-stat">默认纯英文 · 可切换中文</span>`;
+        `<span class="culture-stat">难度匹配本课 · 可切换中文</span>`;
     }
 
     const frag = document.createDocumentFragment();

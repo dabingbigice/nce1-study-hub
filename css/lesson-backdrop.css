@@ -116,18 +116,18 @@
   min-width: 0;
 }
 
-/* 面板使用适中半透明底色与轻微磨砂保证文字高对比度，背景原画本身仍保持不滤镜、不裁切 */
+/* 面板使用低不透明底色 + 极轻磨砂：让背景原画清晰透出，同时用文字阴影保证可读 */
 html.has-lesson-scene .app-header,
 html.has-lesson-scene .sidebar {
-  background: color-mix(in srgb, var(--bg-surface) 80%, transparent);
-  -webkit-backdrop-filter: blur(14px) saturate(1.25);
-  backdrop-filter: blur(14px) saturate(1.25);
+  background: color-mix(in srgb, var(--bg-surface) 62%, transparent);
+  -webkit-backdrop-filter: blur(6px) saturate(1.2);
+  backdrop-filter: blur(6px) saturate(1.2);
 }
 html.has-lesson-scene .card,
 html.has-lesson-scene .panel-surface {
-  background: color-mix(in srgb, var(--bg-surface) 74%, transparent);
-  -webkit-backdrop-filter: blur(10px) saturate(1.15);
-  backdrop-filter: blur(10px) saturate(1.15);
+  background: color-mix(in srgb, var(--bg-surface) 46%, transparent);
+  -webkit-backdrop-filter: blur(3px) saturate(1.1);
+  backdrop-filter: blur(3px) saturate(1.1);
 }
 html.has-lesson-scene .panel-toolbar .panel-desc,
 html.has-lesson-scene .toolbar-hint,
@@ -141,8 +141,8 @@ html.has-lesson-scene .sentence-item,
 html.has-lesson-scene .grammar-note-block,
 html.has-lesson-scene .original-para,
 html.has-lesson-scene .translation-source {
-  background: color-mix(in srgb, var(--bg-surface) 58%, transparent);
-  border-color: color-mix(in srgb, var(--border-color) 88%, transparent);
+  background: color-mix(in srgb, var(--bg-surface) 42%, transparent);
+  border-color: color-mix(in srgb, var(--border-color) 72%, transparent);
 }
 
 /* 剧场入口不再单独轮播封面图，直接透出整页背景，让画面与背景保持连贯 */

@@ -1,0 +1,827 @@
+/* ==========================================================================
+   Study Boost Styles — 学习动力面板、成就勋章、热力图、生词收藏、闪卡速记 & 听音闯关
+   ========================================================================== */
+
+/* 侧边栏紧凑学习统计卡 */
+.boost-sidebar-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  padding: 9px 11px;
+  border-radius: var(--radius-sm);
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border-color));
+  background: color-mix(in srgb, var(--bg-surface) 78%, var(--accent-soft));
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.16s ease, transform 0.14s ease, box-shadow 0.16s ease;
+}
+.boost-sidebar-card:hover {
+  border-color: var(--accent);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.boost-sidebar-card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.boost-sidebar-card.is-goal-met {
+  border-color: color-mix(in srgb, var(--success) 55%, transparent);
+  background: color-mix(in srgb, var(--bg-surface) 78%, var(--success-soft));
+}
+.boost-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.boost-streak-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-primary);
+}
+.boost-level-pill {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.69rem;
+  font-weight: 700;
+}
+.boost-card-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.boost-progress-track {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text-muted) 22%, transparent);
+  overflow: hidden;
+}
+.boost-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 65%, #22d3ee));
+  transition: width 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.boost-sidebar-card.is-goal-met .boost-progress-fill {
+  background: linear-gradient(90deg, var(--success), #34d399);
+}
+
+/* 浮动奖励 Toast & 撒花 */
+.boost-toast-stack {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 950;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+  max-width: min(320px, calc(100vw - 32px));
+}
+.boost-toast {
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--bg-surface) 94%, var(--accent) 6%);
+  border: 1px solid color-mix(in srgb, var(--accent) 42%, var(--border-color));
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.28);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--text-primary);
+  opacity: 0;
+  transform: translateY(10px) scale(0.97);
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+.boost-toast.is-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+.boost-toast.is-badge {
+  border-color: color-mix(in srgb, var(--amber) 65%, transparent);
+}
+.boost-toast.is-goal {
+  border-color: color-mix(in srgb, var(--success) 65%, transparent);
+}
+.boost-toast-title {
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+.boost-toast-detail {
+  margin-top: 2px;
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+}
+.boost-confetti-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 980;
+}
+
+/* 播放器快捷控制条（倍速 / 影子跟读 / A-B 复读） */
+.player-quick-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.player-quick-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-block-size: 32px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  background: color-mix(in srgb, var(--bg-surface) 78%, transparent);
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.player-quick-btn:hover {
+  border-color: var(--accent);
+  color: var(--text-primary);
+}
+.player-quick-btn[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.player-quick-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* 课程底部上一课 / 下一课导航栏 */
+.lesson-footer-nav {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  margin-top: 18px;
+  padding: 12px 14px;
+}
+.lesson-nav-step {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 9px 13px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  background: color-mix(in srgb, var(--bg-surface) 72%, transparent);
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.lesson-nav-step.is-next {
+  text-align: right;
+  align-items: flex-end;
+}
+.lesson-nav-step:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent-soft) 55%, var(--bg-surface));
+}
+.lesson-nav-step:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+.lesson-nav-step small {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+.lesson-nav-step strong {
+  font-size: 0.88rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+/* 听写工具条（难度切换 + 提示 + 重练错题 + 最佳成绩） */
+.dictation-subbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: -4px 0 14px;
+}
+.dictation-difficulty {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  gap: 3px;
+}
+.dictation-best-pill {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+.dictation-best-pill[hidden] { display: none; }
+.dictation-shortcut-hint {
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+}
+
+/* 词卡收藏星标按钮 */
+.word-card-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+.word-star-btn {
+  inline-size: 32px;
+  block-size: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface);
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+.word-star-btn:hover {
+  border-color: var(--amber);
+  color: var(--amber);
+}
+.word-star-btn.is-starred {
+  color: var(--amber);
+  border-color: color-mix(in srgb, var(--amber) 55%, transparent);
+  background: color-mix(in srgb, var(--bg-surface) 80%, var(--amber-soft));
+}
+.word-star-btn:active { transform: scale(0.92); }
+.words-game-btns {
+  display: inline-flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* 语法笔记内的折叠随手记抽屉 */
+.lesson-notes-drawer {
+  margin-top: 16px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--bg-surface) 74%, transparent);
+  overflow: hidden;
+}
+.lesson-notes-drawer > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 14px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  cursor: pointer;
+  list-style: none;
+}
+.lesson-notes-drawer > summary::-webkit-details-marker { display: none; }
+.lesson-notes-drawer-body {
+  padding: 0 14px 14px;
+}
+.lesson-notes-textarea {
+  width: 100%;
+  min-height: 92px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--bg-page) 86%, transparent);
+  color: var(--text-primary);
+  font-size: 0.92rem;
+  line-height: 1.6;
+  resize: vertical;
+}
+.lesson-notes-textarea:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* 笔译最佳成绩 */
+.translation-best-pill {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+.translation-best-pill[hidden] { display: none; }
+.translation-shortcut-hint {
+  margin: 6px 0 0;
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+}
+
+/* 成长统计弹窗 */
+.boost-stats-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--accent-soft) 55%, var(--bg-surface));
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border-color));
+  margin-bottom: 14px;
+}
+.boost-lv-block {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.boost-lv-badge {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-weight: 800;
+  font-size: 0.9rem;
+}
+.boost-lv-title {
+  margin: 0;
+  font-size: 1.15rem;
+}
+.boost-lv-sub {
+  margin: 2px 0 0;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+.boost-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.boost-kpi {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  background: var(--bg-page);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.boost-kpi strong {
+  font-size: 1.05rem;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+.boost-kpi span {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+.boost-section {
+  margin-bottom: 18px;
+}
+.boost-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 9px;
+}
+.boost-section-head h3 {
+  margin: 0;
+  font-size: 0.92rem;
+}
+.boost-section-head small {
+  color: var(--text-muted);
+  font-size: 0.74rem;
+}
+.boost-goal-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.boost-goal-chip {
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.boost-goal-chip[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+}
+.boost-heatmap {
+  display: grid;
+  grid-template-columns: repeat(14, minmax(0, 1fr));
+  gap: 5px;
+}
+.boost-heat-cell {
+  aspect-ratio: 1;
+  border-radius: 6px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.65rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.boost-heat-cell.lv-1 {
+  background: color-mix(in srgb, var(--accent) 26%, var(--bg-surface));
+  color: var(--text-primary);
+}
+.boost-heat-cell.lv-2 {
+  background: color-mix(in srgb, var(--accent) 56%, var(--bg-surface));
+  color: var(--accent-contrast);
+}
+.boost-heat-cell.lv-3 {
+  background: var(--success);
+  border-color: var(--success);
+  color: #fff;
+  font-weight: 700;
+}
+.boost-badge-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.boost-badge-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  background: var(--bg-page);
+  opacity: 0.58;
+}
+.boost-badge-card.is-unlocked {
+  opacity: 1;
+  border-color: color-mix(in srgb, var(--amber) 55%, var(--border-color));
+  background: color-mix(in srgb, var(--bg-surface) 88%, var(--amber-soft));
+}
+.boost-badge-icon { font-size: 1.4rem; }
+.boost-badge-meta { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.boost-badge-meta strong { font-size: 0.85rem; }
+.boost-badge-meta small { font-size: 0.72rem; color: var(--text-muted); }
+.boost-badge-state { font-size: 0.7rem; font-weight: 700; color: var(--text-muted); flex: none; }
+.boost-badge-card.is-unlocked .boost-badge-state { color: var(--amber); }
+
+.boost-starred-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.boost-starred-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  background: var(--bg-page);
+}
+.boost-starred-word {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  min-width: 0;
+}
+.boost-starred-word span { font-family: var(--font-mono); font-size: 0.8rem; color: var(--accent); }
+.boost-starred-word small { font-size: 0.82rem; color: var(--text-secondary); }
+.boost-starred-actions { display: flex; gap: 4px; flex: none; }
+.boost-empty-note { color: var(--text-muted); font-size: 0.86rem; margin: 4px 0; }
+
+#dictation-retry-wrong-btn[hidden],
+#vg-quiz-type-btn[hidden],
+.player-quick-btn[hidden],
+#vg-combo-pill[hidden],
+.dictation-best-pill[hidden],
+.translation-best-pill[hidden],
+.vg-quiz-feedback[hidden] {
+  display: none !important;
+}
+
+/* 单词互动工坊（闪卡速记 & 听音闯关） */
+#vocab-game-dialog {
+  width: min(640px, calc(100vw - 24px));
+  max-width: 640px;
+}
+#stats-dialog {
+  width: min(760px, calc(100vw - 24px));
+  max-width: 760px;
+}
+.vocab-game-shell {
+  width: 100%;
+}
+.vocab-game-sub {
+  margin: 2px 0 0;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+.vocab-game-seg .seg-btn-sm {
+  transition: none;
+}
+.vocab-game-seg .seg-btn-sm[aria-pressed="true"],
+.dictation-difficulty .seg-btn-sm[aria-pressed="true"] {
+  background: var(--accent) !important;
+  color: var(--accent-contrast) !important;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 32%, transparent);
+}
+.score-banner.is-empty {
+  background: color-mix(in srgb, var(--bg-page) 84%, var(--amber-soft));
+  border: 1px solid color-mix(in srgb, var(--amber) 45%, transparent);
+  color: var(--text-primary);
+}
+.vocab-game-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 10px 20px 0;
+}
+.vocab-game-seg {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  gap: 3px;
+}
+.vocab-game-progress-wrap {
+  padding: 10px 20px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.vocab-game-progress-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+#vg-combo-pill {
+  color: var(--amber);
+}
+.vg-flashcard-wrap, .vg-quiz-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.vg-flashcard {
+  width: 100%;
+  min-height: 268px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  perspective: 1100px;
+  cursor: pointer;
+}
+.vg-fc-inner {
+  position: relative;
+  width: 100%;
+  min-height: 268px;
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transform-style: preserve-3d;
+}
+.vg-flashcard.is-flipped .vg-fc-inner {
+  transform: rotateY(180deg);
+}
+.vg-fc-face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 22px 24px;
+  border-radius: var(--radius-md);
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--border-color));
+  background: color-mix(in srgb, var(--bg-surface) 92%, var(--accent-soft));
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  text-align: center;
+}
+.vg-fc-back {
+  transform: rotateY(180deg);
+  border-color: color-mix(in srgb, var(--success) 38%, var(--border-color));
+  background: color-mix(in srgb, var(--bg-surface) 92%, var(--success-soft));
+}
+.vg-fc-hint {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+.vg-fc-word {
+  font-family: var(--font-serif);
+  font-size: clamp(1.9rem, 4.5vw, 2.5rem);
+  color: var(--text-primary);
+}
+.vg-fc-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.vg-fc-ipa {
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  color: var(--accent);
+}
+.vg-fc-tip {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+.vg-fc-cn {
+  font-size: 1.35rem;
+  color: var(--text-primary);
+}
+.vg-fc-ex {
+  margin: 4px 0 0;
+  font-family: var(--font-serif);
+  font-size: 0.98rem;
+  color: var(--text-primary);
+}
+.vg-fc-ex-cn {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+}
+.vg-fc-note {
+  margin: 4px 0 0;
+  font-size: 0.8rem;
+  color: var(--amber);
+}
+.vg-fc-tools {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.vg-fc-tools .is-starred {
+  color: var(--amber);
+  border-color: color-mix(in srgb, var(--amber) 55%, transparent);
+}
+.vg-fc-rate {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.vg-btn-again {
+  padding: 11px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-weight: 700;
+  cursor: pointer;
+}
+.vg-btn-known {
+  padding: 11px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid color-mix(in srgb, var(--success) 45%, transparent);
+  background: var(--success-soft);
+  color: var(--success);
+  font-weight: 700;
+  cursor: pointer;
+}
+.vg-quiz-prompt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 20px 16px;
+  border-radius: var(--radius-md);
+  background: var(--bg-page);
+  border: 1px solid var(--border-color);
+  text-align: center;
+}
+.vg-quiz-word {
+  font-family: var(--font-serif);
+  font-size: 2rem;
+}
+.vg-quiz-audio-big {
+  padding: 12px 24px;
+  border-radius: 999px;
+  border: 1.5px solid var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.vg-quiz-choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.vg-choice-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  text-align: left;
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+.vg-choice-btn:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent-soft) 45%, var(--bg-surface));
+}
+.vg-choice-btn.is-correct {
+  border-color: var(--success);
+  background: var(--success-soft);
+  color: var(--success);
+}
+.vg-choice-btn.is-wrong {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.vg-choice-key {
+  inline-size: 22px;
+  block-size: 22px;
+  border-radius: 6px;
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-size: 0.74rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.vg-quiz-feedback {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-align: center;
+}
+.vg-quiz-feedback.is-ok { background: var(--success-soft); color: var(--success); }
+.vg-quiz-feedback.is-err { background: var(--danger-soft); color: var(--danger); }
+.vg-summary, .vg-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 28px 18px;
+  text-align: center;
+}
+.vg-summary-emoji { font-size: 2.6rem; }
+.vg-summary h2 { margin: 0; font-size: 1.25rem; }
+.vg-summary-meta { margin: 0; color: var(--text-secondary); }
+.vg-summary-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 6px; }
+
+/* 移动端适配 */
+@media (max-width: 640px) {
+  .boost-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .boost-badge-grid { grid-template-columns: 1fr; }
+  .boost-heatmap { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .lesson-footer-nav { grid-template-columns: 1fr 1fr; }
+  #lesson-footer-status-btn { grid-column: 1 / -1; order: -1; }
+  .vg-quiz-choices, .vg-fc-rate { grid-template-columns: 1fr; }
+  .boost-toast-stack { right: 12px; bottom: 12px; left: 12px; max-width: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vg-fc-inner,
+  .boost-toast,
+  .boost-progress-fill,
+  .boost-sidebar-card {
+    transition: none;
+  }
+}

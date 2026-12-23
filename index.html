@@ -17,16 +17,17 @@
   </script>
   <title>Lesson 1 &amp; 2 Excuse me! | 新概念英语1 · 精听学习工坊</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%236d5efc'/%3E%3Ctext x='32' y='42' font-family='Arial,Helvetica,sans-serif' font-size='26' font-weight='700' text-anchor='middle' fill='%23fff'%3ENCE%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="css/styles.css?v=20261223c">
+  <link rel="stylesheet" href="css/styles.css?v=20261223e">
   <link rel="stylesheet" href="css/themes.css?v=20261223d">
   <link rel="stylesheet" href="css/themes-extra.css">
   <link rel="stylesheet" href="css/themes-pro.css?v=20261223d">
   <link rel="stylesheet" href="css/cinema.css">
-  <link rel="stylesheet" href="css/lesson-backdrop.css?v=20261223d">
+  <link rel="stylesheet" href="css/lesson-backdrop.css?v=20261223e">
   <link rel="stylesheet" href="css/sidebar-collapse.css">
-  <link rel="stylesheet" href="css/words.css?v=20261222b">
+  <link rel="stylesheet" href="css/words.css?v=20261223e">
   <link rel="stylesheet" href="css/culture.css?v=20261222b">
   <link rel="stylesheet" href="css/bilibili.css">
+  <link rel="stylesheet" href="css/study-boost.css?v=20261223f">
 </head>
 <body>
   <!-- Flagship Ambient Volumetric Lighting & Spatial Backdrop -->
@@ -217,6 +218,13 @@
         </div>
 
 
+        <div class="filter-bar" role="group" aria-label="课程筛选">
+          <button type="button" class="filter-chip" data-filter="all" aria-pressed="true">全部</button>
+          <button type="button" class="filter-chip" data-filter="learning" aria-pressed="false">待掌握</button>
+          <button type="button" class="filter-chip" data-filter="mastered" aria-pressed="false">已掌握</button>
+          <button type="button" class="filter-chip" id="random-lesson-btn" title="随机跳转一课复习" aria-label="随机跳转一课">🎲 随机</button>
+        </div>
+
         <div class="overall-progress-wrap">
           <div class="progress-meta">
             <span>全书通关进度</span>
@@ -224,6 +232,18 @@
           </div>
           <progress id="overall-progress-bar" max="72" value="0">0%</progress>
         </div>
+
+        <button type="button" class="boost-sidebar-card" id="boost-sidebar-card" aria-label="查看学习连学天数、XP、勋章与生词本">
+          <div class="boost-card-top">
+            <span class="boost-streak-badge">🔥 <span id="boost-streak-val">今日未打卡</span></span>
+            <span class="boost-level-pill" id="boost-level-pill">Lv.1 初窥门径</span>
+          </div>
+          <div class="boost-progress-track" aria-hidden="true"><div class="boost-progress-fill" id="boost-daily-bar" style="width:0%"></div></div>
+          <div class="boost-card-meta">
+            <span id="boost-today-xp">0 / 50 XP</span>
+            <span>勋章 <strong id="boost-badge-count">0/8</strong></span>
+          </div>
+        </button>
       </div>
 
       <nav class="sidebar-nav scroller" aria-label="新概念英语第一册课程目录">
@@ -374,6 +394,11 @@
             </div>
 
             <div class="study-modes-group">
+              <div class="player-quick-tools" role="group" aria-label="精听快捷控制">
+                <button type="button" id="quick-speed-btn" class="player-quick-btn" title="点击循环切换播放倍速（0.75×–2.0×，设置中可细调至 0.5×）" aria-label="切换播放倍速">1.00×</button>
+                <button type="button" id="quick-shadow-btn" class="player-quick-btn" aria-pressed="false" title="影子跟读：每句后自动停顿留白（快捷键 S）">影子跟读</button>
+                <button type="button" id="ab-loop-btn" class="player-quick-btn" aria-pressed="false" title="A-B 区间复读：依次点击设 A 点、设 B 点、取消" hidden>A-B 复读</button>
+              </div>
               <button type="button" id="auto-chain-btn" class="pill-toggle" aria-pressed="false" title="每课完整播放 5 遍后自动进入下一课并继续播放">连播 ×5</button>
             </div>
           </div>
@@ -450,10 +475,21 @@
                     <p class="panel-desc">点击每句左侧小喇叭收听句子，填入缺失的关键词并即时核对拼写。</p>
                   </div>
                   <div class="dictation-actions">
+                    <button type="button" id="dictation-hint-btn" class="btn btn-soft btn-sm" title="为当前聚焦或首个未填空格提示首字母（快捷键 Alt+H）">提示首字母</button>
+                    <button type="button" id="dictation-retry-wrong-btn" class="btn btn-soft btn-sm" hidden>重练错题</button>
                     <button type="button" id="dictation-check-btn" class="btn btn-primary btn-sm">批改答案</button>
                     <button type="button" id="dictation-reveal-btn" class="btn btn-soft btn-sm">显示答案</button>
                     <button type="button" id="dictation-reset-btn" class="btn btn-ghost-sm">重新出题</button>
                   </div>
+                </div>
+                <div class="dictation-subbar">
+                  <div class="dictation-difficulty" id="dictation-difficulty-group" role="group" aria-label="听写难度">
+                    <button type="button" class="seg-btn-sm" data-dictation-level="easy" aria-pressed="false">轻松</button>
+                    <button type="button" class="seg-btn-sm" data-dictation-level="standard" aria-pressed="true">标准</button>
+                    <button type="button" class="seg-btn-sm" data-dictation-level="hard" aria-pressed="false">挑战</button>
+                  </div>
+                  <span class="dictation-best-pill" id="dictation-best-pill" hidden></span>
+                  <span class="dictation-shortcut-hint">Enter 下一空 · Alt+R 听当前句 · Alt+H 首字母提示</span>
                 </div>
                 <div id="dictation-score-banner" class="score-banner" hidden></div>
                 <ol id="dictation-list" class="dictation-list"></ol>
@@ -473,6 +509,10 @@
                       <button type="button" class="seg-btn-sm" data-word-accent="en-GB" aria-pressed="true">英音 UK</button>
                       <button type="button" class="seg-btn-sm" data-word-accent="en-US" aria-pressed="false">美音 US</button>
                     </div>
+                    <div class="words-game-btns">
+                      <button type="button" id="words-flashcard-btn" class="btn btn-primary btn-sm">闪卡速记</button>
+                      <button type="button" id="words-quiz-btn" class="btn btn-soft btn-sm">听音闯关</button>
+                    </div>
                     <button type="button" id="words-play-all-btn" class="btn btn-soft btn-sm" aria-pressed="false">连读全部</button>
                     <button type="button" id="words-hide-cn-btn" class="btn btn-soft btn-sm" aria-pressed="false">遮住释义</button>
                   </div>
@@ -480,6 +520,7 @@
                 <div class="words-stats" id="words-stats"></div>
                 <div class="words-filters" id="words-filters" role="group" aria-label="筛选新词解说" hidden>
                   <button type="button" class="words-filter-chip" data-words-filter="all" aria-pressed="true">全部</button>
+                  <button type="button" class="words-filter-chip" data-words-filter="starred" aria-pressed="false">已收藏</button>
                   <button type="button" class="words-filter-chip" data-words-filter="note" aria-pressed="false">地道解说</button>
                   <button type="button" class="words-filter-chip" data-words-filter="fix" aria-pressed="false">避坑中式</button>
                 </div>
@@ -498,6 +539,16 @@
                   <button type="button" id="open-current-stage-review-btn" class="btn btn-soft btn-sm">查看本单元总复习</button>
                 </div>
                 <div id="lesson-grammar-note" class="grammar-note"></div>
+                <details class="lesson-notes-drawer" id="lesson-notes-drawer">
+                  <summary>
+                    <span>本课随手记</span>
+                    <small id="notes-save-state">自动保存</small>
+                  </summary>
+                  <div class="lesson-notes-drawer-body">
+                    <label for="lesson-notes-input" class="visually-hidden">本课个人学习笔记</label>
+                    <textarea id="lesson-notes-input" class="lesson-notes-textarea" placeholder="记下本课易错表达、生词联想或造句练习（自动按册按课保存到本地）…"></textarea>
+                  </div>
+                </details>
               </div>
             </div>
 
@@ -533,6 +584,7 @@
                   <div class="translation-head">
                     <h2 class="panel-title">中英笔译</h2>
                     <span class="translation-progress" id="translation-progress" aria-live="polite"></span>
+                    <span class="translation-best-pill" id="translation-best-pill" hidden></span>
                   </div>
                   <div class="translation-actions">
                     <button type="button" id="translation-check-btn" class="btn btn-primary btn-sm">批改答案</button>
@@ -543,7 +595,8 @@
                 </div>
                 <div id="translation-score-banner" class="score-banner" hidden></div>
                 <div class="translation-source" id="translation-source" lang="zh-CN"></div>
-                <textarea id="translation-input" class="translation-textarea" lang="en" spellcheck="false" autocomplete="off" aria-label="全文英文翻译"></textarea>
+                <textarea id="translation-input" class="translation-textarea" lang="en" spellcheck="false" autocomplete="off" aria-label="全文英文翻译" placeholder="请对照上方中文连续输入英文译文，无需担心标点或换行，按 Ctrl+Enter 或点击「批改答案」立即批改…"></textarea>
+                <p class="translation-shortcut-hint">提示：草稿自动保存在本地 · 按 Ctrl+Enter 快速批改 · 写完后可对照「错误复盘」攻克易错句</p>
                 <ol id="translation-list" class="translation-list"></ol>
 
                 <section class="translation-history" id="translation-history" hidden aria-label="历次翻译错误记录">
@@ -579,6 +632,19 @@
 
           </div>
         </section>
+
+        <!-- Compact Prev / Status / Next Lesson Footer -->
+        <nav class="lesson-footer-nav card" aria-label="上下课快速切换">
+          <button type="button" id="prev-lesson-btn" class="lesson-nav-step is-prev">
+            <small>← 上一课</small>
+            <strong id="prev-lesson-label">已是第一课</strong>
+          </button>
+          <button type="button" id="lesson-footer-status-btn" class="btn btn-soft btn-sm">标记已掌握</button>
+          <button type="button" id="next-lesson-btn" class="lesson-nav-step is-next">
+            <small>下一课 →</small>
+            <strong id="next-lesson-label">下一课</strong>
+          </button>
+        </nav>
 
       </div>
     </main>
@@ -727,11 +793,11 @@
           <label class="setting-label" for="playback-speed">播放倍速</label>
           <div class="setting-range-row">
             <div class="speed-control setting-speed-control">
-              <input type="range" id="playback-speed" class="speed-range" min="1" max="2" step="0.05" value="1" aria-label="播放倍速">
+              <input type="range" id="playback-speed" class="speed-range" min="0.5" max="2" step="0.05" value="1" aria-label="播放倍速">
             </div>
             <span class="bg-opacity-value" id="speed-value">1.00×</span>
           </div>
-          <p class="setting-hint">调节离线音频与朗读语速（1.00×–2.00×）</p>
+          <p class="setting-hint">调节离线音频与朗读语速（0.50×–2.00×，听不清连读可放慢至 0.75×）</p>
         </div>
 
         <div class="setting-group">
@@ -1284,6 +1350,10 @@
           <li><span>影子跟读开关</span><kbd>S</kbd></li>
           <li><span>切换官网风格（27 套轮换）</span><kbd>T</kbd></li>
           <li><span>上一课 / 下一课</span><span><kbd>[</kbd> / <kbd>]</kbd></span></li>
+          <li><span>听写中重听当前句</span><span><kbd>Alt</kbd> + <kbd>R</kbd></span></li>
+          <li><span>听写中提示首字母</span><span><kbd>Alt</kbd> + <kbd>H</kbd></span></li>
+          <li><span>笔译中快速提交批改</span><span><kbd>Ctrl</kbd> + <kbd>Enter</kbd></span></li>
+          <li><span>闪卡翻面 / 评价 / 重听</span><span><kbd>Space</kbd> / <kbd>1</kbd> <kbd>2</kbd> / <kbd>R</kbd></span></li>
         </ul>
       </div>
       <div class="dialog-footer">
@@ -1379,7 +1449,8 @@
   <script defer src="js/storage.js"></script>
   <script defer src="js/cinema-map.js"></script>
   <script defer src="js/bilibili-map.js"></script>
-  <script defer src="js/app.js?v=20261223d"></script>
+  <script defer src="js/study-boost.js?v=20261223e"></script>
+  <script defer src="js/app.js?v=20261223e"></script>
   <script defer src="js/theme-fx.js"></script>
   <script defer src="js/themes-pro.js"></script>
 </body>

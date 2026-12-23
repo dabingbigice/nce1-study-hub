@@ -806,6 +806,8 @@ progress {
   font-weight: 600;
 }
 
+.hero-companion[hidden] { display: none; }
+
 .hero-companion {
   margin: 8px 0 0;
   display: flex;
@@ -1708,35 +1710,35 @@ html.has-lesson-scene #studio-player .ctrl-label {
   line-height: 0;
 }
 
-/* —— 英文全文输入：全透明大输入框，只有一条底线 —— */
+/* —— 英文全文输入：柔和半透明底 + 清晰边框，避免背景图喧宾夺主 —— */
 .translation-textarea {
   display: block;
   width: 100%;
-  min-height: 120px;
-  padding: 6px 2px;
-  border: 0;
-  border-bottom: 1.5px solid color-mix(in oklab, var(--text-primary) 16%, transparent);
-  border-radius: 0;
-  background: transparent;
+  min-height: 136px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in oklab, var(--text-primary) 22%, var(--border-color));
+  border-radius: var(--radius-sm);
+  background: color-mix(in oklab, var(--bg-page) 78%, transparent);
   color: var(--text-primary);
   caret-color: var(--accent);
   font-family: var(--font-serif);
-  font-size: 1.08rem;
-  font-weight: 700;
+  font-size: 1.06rem;
+  font-weight: 600;
   line-height: 1.7;
   resize: vertical;
   cursor: text;
   max-width: 980px;
-  transition: border-color 0.16s ease;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
-.translation-textarea::placeholder { color: color-mix(in oklab, var(--text-primary) 32%, transparent); font-weight: 500; }
-.translation-textarea:hover { border-bottom-color: color-mix(in oklab, var(--accent) 50%, transparent); }
+.translation-textarea::placeholder { color: color-mix(in oklab, var(--text-primary) 48%, transparent); font-weight: 500; }
+.translation-textarea:hover { border-color: color-mix(in oklab, var(--accent) 55%, transparent); }
 /* 显示答案期间只读预览：避免误触把用户原译文覆盖掉 */
 .translation-textarea[readonly] { cursor: default; }
-.translation-textarea[readonly]:hover { border-bottom-color: color-mix(in oklab, var(--text-primary) 16%, transparent); }
+.translation-textarea[readonly]:hover { border-color: color-mix(in oklab, var(--text-primary) 22%, var(--border-color)); }
 .translation-textarea:focus {
   outline: none;
-  border-bottom-color: var(--accent);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 /* —— 逐句批改结果 —— */
@@ -2768,6 +2770,8 @@ code {
 }
 
 /* 放大标题栏副标题与核心语法文字 */
+.hero-companion[hidden] { display: none; }
+
 .hero-companion { font-size: 1rem; }
 .companion-tag { font-size: 0.96rem; }
 .meta-item { font-size: 1rem; }

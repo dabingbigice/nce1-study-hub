@@ -31,6 +31,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parent.parent
 QA_DIR = ROOT / ".workbuddy" / "qa"
 SHOT_DIR = QA_DIR / "screenshots"
+EXPECT_CDN = False
 
 
 class RangeHandler(SimpleHTTPRequestHandler):
@@ -212,16 +213,27 @@ def wait_audio_playing(page, timeout_ms=15000):
 
 
 def main():
+    global EXPECT_CDN
+    live_url = None
+    if "--live" in sys.argv:
+        idx = sys.argv.index("--live")
+        live_url = sys.argv[idx + 1]
+    EXPECT_CDN = bool(live_url)
+
     QA_DIR.mkdir(parents=True, exist_ok=True)
     SHOT_DIR.mkdir(parents=True, exist_ok=True)
     uid_map = unit_id_maps()
 
-    handler = functools.partial(RangeHandler, directory=str(ROOT))
-    httpd = QuietRangeServer(("127.0.0.1", 0), handler)
-    port = httpd.server_address[1]
-    t = threading.Thread(target=httpd.serve_forever, daemon=True)
-    t.start()
-    base = f"http://127.0.0.1:{port}/"
+    httpd = None
+    if live_url:
+        base = live_url.rstrip("/") + "/"
+    else:
+        handler = functools.partial(RangeHandler, directory=str(ROOT))
+        httpd = QuietRangeServer(("127.0.0.1", 0), handler)
+        port = httpd.server_address[1]
+        t = threading.Thread(target=httpd.serve_forever, daemon=True)
+        t.start()
+        base = f"http://127.0.0.1:{port}/"
 
     proxy = find_proxy()
     results = []
@@ -322,6 +334,8 @@ def main():
                 assert s["videoPressed"] == "true" and s["imagePressed"] == "false", s
                 assert s["modeBarRect"]["y"] >= s["timelineRect"]["bottom"] - 1, f"模式切换栏必须在进度条下方: {s}"
                 assert "lesson001-mzy.mp4" in s["videoSrc"], s["videoSrc"]
+                if EXPECT_CDN:
+                    assert s["currentSrc"].startswith("https://dabingbigice.github.io/nce1-video-assets/"), f"线上应从云端 CDN 播放: {s['currentSrc']}"
                 assert s["videoW"] == 1280 and s["videoH"] == 960, (s["videoW"], s["videoH"])
                 assert abs(s["videoDur"] - 25.33) < 1.0, s["videoDur"]
                 assert s["videoErr"] is None, s["videoErr"]
@@ -440,6 +454,8 @@ def main():
                 wait_video_playing(page)
                 s = vstate(page)
                 assert "videos/lesson036.mp4" in s["videoSrc"], s["videoSrc"]
+                if EXPECT_CDN:
+                    assert s["currentSrc"].startswith("https://dabingbigice.github.io/nce2-video-assets/"), f"线上应从 NCE2 云端 CDN 播放: {s['currentSrc']}"
                 assert abs(s["videoDur"] - 50.77) < 1.5, f"应为第36课（50.8s 横渡英吉利海峡），实际时长 {s['videoDur']}"
                 assert s["videoW"] == 1280 and s["videoH"] == 720, (s["videoW"], s["videoH"])
                 assert s["audioPaused"] and s["isVideoMode"]
@@ -561,7 +577,8 @@ def main():
 
         browser.close()
 
-    httpd.shutdown()
+    if httpd is not None:
+        httpd.shutdown()
     report = {
         "base": base,
         "total": len(results),

@@ -178,21 +178,47 @@ def cmd_init() -> None:
     wait_pages_built(REPOS)
 
 
-def wait_pages_built(names: list[str], timeout_s: int = 900) -> None:
+def wait_pages_built(names: list[str], timeout_s: int = 1800) -> None:
+    """只认当前远端 main 最新 commit 的 Pages 构建；旧提交的瞬时 errored 不误判，最新提交失败自动重建重试。"""
     t0 = time.time()
     pending = set(names)
+    rebuild_tries = {n: 0 for n in names}
     while pending and time.time() - t0 < timeout_s:
         for name in list(pending):
-            code, j = api("GET", f"/repos/{OWNER}/{name}/pages")
-            status = j.get("status")
-            if code == 200 and status == "built":
-                print(f"Pages built: {name} ({j.get('html_url')})")
+            code, cm = api("GET", f"/repos/{OWNER}/{name}/commits/main")
+            head_sha = (cm.get("sha") or "")[:7] if code == 200 else ""
+            bc, builds = api("GET", f"/repos/{OWNER}/{name}/pages/builds?per_page=5")
+            latest_for_head = None
+            if bc == 200 and isinstance(builds, list):
+                for b in builds:
+                    if head_sha and str(b.get("commit", "")).startswith(head_sha):
+                        latest_for_head = b
+                        break
+                if latest_for_head is None and builds:
+                    latest_for_head = builds[0] if not head_sha else None
+            if latest_for_head is None:
+                print(f"[{name}] 最新提交 {head_sha} 构建尚未排队 ({int(time.time()-t0)}s)", flush=True)
+                continue
+            st = latest_for_head.get("status")
+            if st == "built":
+                print(f"Pages built: {name} @ {head_sha} ({time.strftime('%H:%M:%S')})", flush=True)
                 pending.discard(name)
-            elif code == 200 and status == "errored":
-                raise RuntimeError(f"Pages 构建失败 {name}: {j}")
+            elif st == "errored":
+                rebuild_tries[name] += 1
+                if rebuild_tries[name] > 4:
+                    raise RuntimeError(f"{name} 最新提交 {head_sha} Pages 构建多次失败: {latest_for_head.get('error')}")
+                print(f"[{name}] {head_sha} 构建偶发失败，重新请求 Pages 构建（第 {rebuild_tries[name]} 次）…", flush=True)
+                rc, rj = api("POST", f"/repos/{OWNER}/{name}/pages/builds", {})
+                if rc not in (200, 201, 202) and name in REPOS:
+                    # 部分 token 不允许 POST builds 时用空提交触发
+                    local_dir = REPO_DIRS[REPOS.index(name)]
+                    run_git(["commit", "--allow-empty", "-m", "chore: retrigger pages build"], local_dir, check=False)
+                    run_git(["push", "origin", "main"], local_dir, check=False)
+                time.sleep(15)
         if pending:
-            print(f"等待 Pages 构建: {sorted(pending)} ({int(time.time()-t0)}s)", flush=True)
             time.sleep(8)
+    if pending:
+        raise RuntimeError(f"等待 Pages 构建超时: {sorted(pending)}")
 
 
 def http_head(url: str) -> tuple[int, dict]:

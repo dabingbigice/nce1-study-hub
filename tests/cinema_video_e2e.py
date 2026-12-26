@@ -147,7 +147,7 @@ eval(fs.readFileSync('js/nce2-lessons.js', 'utf8'));
 eval(fs.readFileSync('js/nce3-lessons.js', 'utf8'));
 const map = { nce1: {}, nce2: {}, nce3: {} };
 for (const u of [...NCE1_LESSONS_PART1, ...NCE1_LESSONS_PART2]) map.nce1[u.odd] = u.id;
-for (const u of NCE2_LESSONS_PART1) map.nce2[u.odd] = u.id;
+for (const u of [...NCE2_LESSONS_PART1, ...(NCE2_LESSONS_PART2 || [])]) map.nce2[u.odd] = u.id;
 for (const u of NCE3_LESSONS) map.nce3[u.odd] = u.id;
 console.log(JSON.stringify(map));
 """
@@ -254,9 +254,9 @@ def main():
             launch_kw["proxy"] = {"server": proxy, "bypass": "localhost,127.0.0.1"}
         browser = p.chromium.launch(**launch_kw)
 
-        def make_page(book_key, lesson_no, mobile=False):
+        def make_page(book_key, lesson_no, mobile=False, nce2_version="new"):
             if live_url:
-                return make_page_live(book_key, lesson_no, mobile)
+                return make_page_live(book_key, lesson_no, mobile, nce2_version)
             book_no = {"nce1": 1, "nce2": 2, "nce3": 3}[book_key]
             unit_id = uid_map[book_key][str(lesson_no)]
             vp = {"width": 390, "height": 844} if mobile else {"width": 1366, "height": 820}
@@ -265,17 +265,20 @@ def main():
                 is_mobile=mobile,
                 has_touch=mobile,
             )
-            payload = json.dumps({"bookKey": book_key, "bookNo": book_no, "unitId": unit_id, "dismissGuide": not mobile})
+            payload = json.dumps({
+                "bookKey": book_key, "bookNo": book_no, "unitId": unit_id,
+                "dismissGuide": not mobile, "nce2Version": nce2_version,
+            })
             ctx.add_init_script(
                 script=f"""(() => {{
-                    const {{ bookKey, bookNo, unitId, dismissGuide }} = {payload};
+                    const {{ bookKey, bookNo, unitId, dismissGuide, nce2Version }} = {payload};
                     try {{
                         localStorage.setItem('nce-default-book-v3', '1');
                         localStorage.setItem('nce-study-book', String(bookNo));
                         localStorage.setItem('nce-book1-unlocked-v2', '1');
                         if (dismissGuide) sessionStorage.setItem('nce1-rotate-guide-dismissed', '1');
                         localStorage.setItem(bookKey + '-study-progress-v1', JSON.stringify({{ lastUnitId: unitId, units: {{}} }}));
-                        localStorage.setItem(bookKey + '-study-settings-v1', JSON.stringify({{ autoChain: false }}));
+                        localStorage.setItem(bookKey + '-study-settings-v1', JSON.stringify({{ autoChain: false, nce2VideoVersion: nce2Version }}));
                     }} catch (e) {{}}
                 }})();"""
             )
@@ -302,7 +305,7 @@ def main():
 
         live_contexts = {}
 
-        def make_page_live(book_key, lesson_no, mobile=False):
+        def make_page_live(book_key, lesson_no, mobile=False, nce2_version="new"):
             book_no = {"nce1": 1, "nce2": 2, "nce3": 3}[book_key]
             unit_id = uid_map[book_key][str(lesson_no)]
             vp = {"width": 390, "height": 844} if mobile else {"width": 1366, "height": 820}
@@ -325,10 +328,11 @@ def main():
                         localStorage.setItem('nce-book1-unlocked-v2', '1');
                         if (cfg.dismissGuide) sessionStorage.setItem('nce1-rotate-guide-dismissed', '1');
                         localStorage.setItem(cfg.bookKey + '-study-progress-v1', JSON.stringify({ lastUnitId: cfg.unitId, units: {} }));
-                        localStorage.setItem(cfg.bookKey + '-study-settings-v1', JSON.stringify({ autoChain: false }));
+                        localStorage.setItem(cfg.bookKey + '-study-settings-v1', JSON.stringify({ autoChain: false, nce2VideoVersion: cfg.nce2Version }));
                     } catch (e) {}
                 }""",
-                {"bookKey": book_key, "bookNo": book_no, "unitId": unit_id, "dismissGuide": not mobile},
+                {"bookKey": book_key, "bookNo": book_no, "unitId": unit_id,
+                 "dismissGuide": not mobile, "nce2Version": nce2_version},
             )
             # 线上未压缩 defer JS 首次下载较慢：DOMContentLoaded 给足 180s，后续场景走上下文 HTTP 缓存
             page.goto(base, wait_until="domcontentloaded", timeout=180000)
@@ -341,14 +345,6 @@ def main():
             errors = []
             page.on("pageerror", lambda err: errors.append(str(err)))
             return ctx, page, errors, None, None
-
-        # 非线上模式的独立冷缓存上下文构造函数
-        orig_make_page = make_page
-
-        def dispatch_make_page(book_key, lesson_no, mobile=False):
-            if live_url:
-                return make_page_live(book_key, lesson_no, mobile)
-            return orig_make_page(book_key, lesson_no, mobile)
         def assert_on_lesson(page, book_key, lesson_no):
             odd_even = page.evaluate(
                 """(odd) => {
@@ -501,28 +497,32 @@ def main():
                     ctx.close()
 
         def case_5():
+            # 默认新生成版：NCE2 L36 应播 2K 原画（第 3 分片）
             ctx, page, errors, *_ = make_page("nce2", 36)
             try:
                 assert_on_lesson(page, "nce2", 36)
+                assert page.evaluate("window.NCE_VIDEO_VERSIONS && window.NCE_VIDEO_VERSIONS.nce2.new.cdn.length") == 7
                 page.click("#cinema-entry")
                 wait_video_playing(page)
                 s = vstate(page)
                 assert "videos/lesson036.mp4" in s["videoSrc"], s["videoSrc"]
                 if EXPECT_CDN:
-                    assert s["currentSrc"].startswith("https://dabingbigice.github.io/nce2-video-assets/"), f"线上应从 NCE2 云端 CDN 播放: {s['currentSrc']}"
-                assert abs(s["videoDur"] - 50.77) < 1.5, f"应为第36课（50.8s 横渡英吉利海峡），实际时长 {s['videoDur']}"
-                assert s["videoW"] == 1280 and s["videoH"] == 720, (s["videoW"], s["videoH"])
+                    assert s["currentSrc"].startswith("https://dabingbigice.github.io/nce2-2k-video-assets-03/"), f"线上应从新版本第 3 分片 CDN 播放: {s['currentSrc']}"
+                assert abs(s["videoDur"] - 85.72) < 1.5, f"应为 2K 原画第36课（85.7s），实际 {s['videoDur']}"
+                assert s["videoW"] == 2560 and s["videoH"] == 1440, f"2K 画质不可降低: {(s['videoW'], s['videoH'])}"
                 assert s["audioPaused"] and s["isVideoMode"]
+                assert "2K 原画" in s["status"], s["status"]
                 page.mouse.move(400, 300)
                 page.wait_for_timeout(150)
-                page.screenshot(path=str(SHOT_DIR / "04_nce2_l36.png"))
+                page.screenshot(path=str(SHOT_DIR / "04_nce2_l36_new2k.png"))
                 assert not errors, errors
             finally:
                 if not live_url:
                     ctx.close()
 
         def case_6():
-            ctx, page, errors, *_ = make_page("nce2", 32)
+            # 旧版 43 课：NCE2 L32 无视频 -> 自动图片放映
+            ctx, page, errors, *_ = make_page("nce2", 32, nce2_version="old")
             try:
                 assert_on_lesson(page, "nce2", 32)
                 assert "has-video" not in (page.get_attribute("#cinema-entry", "class") or "")
@@ -624,6 +624,69 @@ def main():
                 if not live_url:
                     ctx.close()
 
+        def case_10():
+            # 设置页选择框：默认新版，切旧版播 1280x720 情景演绎，再切回新版播 2560x1440 原画
+            ctx, page, errors, *_ = make_page("nce2", 1)
+            try:
+                assert_on_lesson(page, "nce2", 1)
+                page.click("#open-settings-btn")
+                page.wait_for_selector("#settings-dialog[open]", timeout=8000)
+                assert page.input_value("#nce2-video-version-select") == "new", "默认应为新生成版"
+                page.screenshot(path=str(SHOT_DIR / "08_settings_dialog.png"))
+                page.select_option("#nce2-video-version-select", "old")
+                page.keyboard.press("Escape")
+                page.wait_for_function("!document.getElementById('settings-dialog').open", timeout=8000)
+                saved = page.evaluate("JSON.parse(localStorage.getItem('nce2-study-settings-v1')).nce2VideoVersion")
+                assert saved == "old", saved
+                page.click("#cinema-entry")
+                wait_video_playing(page)
+                s_old = vstate(page)
+                assert s_old["videoW"] == 1280 and s_old["videoH"] == 720, (s_old["videoW"], s_old["videoH"])
+                assert abs(s_old["videoDur"] - 39.5) < 1.2, s_old["videoDur"]
+                if EXPECT_CDN:
+                    assert s_old["currentSrc"].startswith("https://dabingbigice.github.io/nce2-video-assets/"), s_old["currentSrc"]
+                assert "情景演绎" in s_old["status"], s_old["status"]
+
+                # 关闭剧场后再打开设置切回新版（设置弹窗为模态，不能与剧场同时打开）
+                page.mouse.move(400, 300)
+                page.click("#cinema-close-btn")
+                page.wait_for_function("!document.getElementById('cinema-dialog').open", timeout=8000)
+                page.click("#open-settings-btn")
+                page.wait_for_selector("#settings-dialog[open]", timeout=8000)
+                page.select_option("#nce2-video-version-select", "new")
+                page.keyboard.press("Escape")
+                page.wait_for_function("!document.getElementById('settings-dialog').open", timeout=8000)
+                page.click("#cinema-entry")
+                wait_video_playing(page)
+                s_new = vstate(page)
+                assert s_new["videoW"] == 2560 and s_new["videoH"] == 1440, (s_new["videoW"], s_new["videoH"])
+                assert abs(s_new["videoDur"] - 83.52) < 1.5, s_new["videoDur"]
+                assert "2K 原画" in s_new["status"], s_new["status"]
+                if EXPECT_CDN:
+                    assert s_new["currentSrc"].startswith("https://dabingbigice.github.io/nce2-2k-video-assets-01/"), s_new["currentSrc"]
+                page.screenshot(path=str(SHOT_DIR / "07_settings_version_switch.png"))
+                assert not errors, errors
+            finally:
+                if not live_url:
+                    ctx.close()
+
+        def case_11():
+            # 最后一个分片（第 7 仓）L96 2K 原画播放
+            ctx, page, errors, *_ = make_page("nce2", 96)
+            try:
+                assert_on_lesson(page, "nce2", 96)
+                page.click("#cinema-entry")
+                wait_video_playing(page)
+                s = vstate(page)
+                assert s["videoW"] == 2560 and s["videoH"] == 1440, (s["videoW"], s["videoH"])
+                assert abs(s["videoDur"] - 109.92) < 1.5, s["videoDur"]
+                if EXPECT_CDN:
+                    assert s["currentSrc"].startswith("https://dabingbigice.github.io/nce2-2k-video-assets-07/"), s["currentSrc"]
+                assert not errors, errors
+            finally:
+                if not live_url:
+                    ctx.close()
+
         run_case("NCE1 L1 点击观看直接进视频画面（蚂蚱园、纯原声、切换栏在进度条下方）", case_1)
         run_case("视频暂停/播放、进度条点击跳转与键盘微调", case_2)
         run_case("图片 <-> 电影来回切换、断点记忆与关闭清理", case_3)
@@ -633,6 +696,8 @@ def main():
         run_case("NCE3 L1 无视频课自动图片放映，点电影保持图片", case_7)
         run_case("放映中切课自动关闭并清理视频", case_8)
         run_case("移动端竖屏切换可用且无横向溢出", case_9)
+        run_case("设置页版本选择框：默认新版，新旧互切画质与映射正确", case_10)
+        run_case("NCE2 L96 最后一个分片 2K 原画播放", case_11)
 
         browser.close()
 

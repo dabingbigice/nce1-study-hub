@@ -2408,6 +2408,23 @@ dialog::backdrop {
   color: var(--text-muted);
 }
 
+.setting-select {
+  width: 100%;
+  min-block-size: 38px;
+  padding: 7px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--bg-page);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.86rem;
+  cursor: pointer;
+}
+.setting-select:focus-visible {
+  outline: 2px solid var(--accent-color, var(--primary-color));
+  outline-offset: 2px;
+}
+
 /* 设置弹窗：朗读口音与影子跟读/倍速滑块（从播放器移入） */
 .setting-accent-switch {
   display: flex;

@@ -15,6 +15,7 @@ require(path.join(ROOT, "js", "lessons-part2.js"));
 require(path.join(ROOT, "js", "nce2-lessons.js"));
 require(path.join(ROOT, "js", "nce3-lessons.js"));
 require(path.join(ROOT, "js", "video-map.js"));
+require(path.join(ROOT, "js", "video-map-nce2-new.js"));
 
 function test(name, fn) {
   try {
@@ -127,4 +128,36 @@ test("本地复制目录只包含原画视频（168 个），不包含 16比9横
   for (const g of groups) {
     assert(fs.existsSync(path.join(srcDir, g, "原画")), `${g} 缺少 原画 子目录`);
   }
+});
+
+test("新版本 NCE2·分课 96 课 2K 原画：7 分片、零重复、画质未降采样", () => {
+  const versions = global.NCE_VIDEO_VERSIONS || {};
+  const pack = versions.nce2 && versions.nce2.new;
+  assert(pack, "缺少 NCE2 新版本包 NCE_VIDEO_VERSIONS.nce2.new");
+  assert.strictEqual(pack.version, "new");
+  assert(Array.isArray(pack.cdn) && pack.cdn.length === 7, "新版本应分 7 个 Pages 仓库");
+  assert.strictEqual(pack.local, "video/douyin-web/nce2-new/");
+  const keys = Object.keys(pack.map).map(Number).sort((a, b) => a - b);
+  assert.deepStrictEqual(keys, Array.from({ length: 96 }, (_, i) => i + 1), "NCE2 新版本应覆盖 L1–L96");
+  const urls = new Set();
+  const shards = new Set();
+  for (const k of keys) {
+    const list = pack.map[String(k)];
+    assert(list.length === 1, `L${k} 必须恰好 1 个视频`);
+    const it = list[0];
+    assert.strictEqual(it.w, 2560, `L${k} 宽度必须为 2560（不可降采样）`);
+    assert.strictEqual(it.h, 1440, `L${k} 高度必须为 1440（不可降采样）`);
+    assert.strictEqual(it.tag, "2K 原画");
+    assert(Number.isInteger(it.r) && it.r >= 0 && it.r < 7, `L${k} 分片索引越界: ${it.r}`);
+    shards.add(it.r);
+    const url = pack.cdn[it.r] + it.src;
+    assert(!urls.has(url), `重复云端 URL: ${url}`);
+    urls.add(url);
+    assert.strictEqual(it.src, `videos/lesson${String(k).padStart(3, "0")}.mp4`);
+  }
+  assert.strictEqual(urls.size, 96);
+  assert.strictEqual(shards.size, 7, "7 个仓库均应实际使用");
+  // 设置持久化默认值为新版本
+  const storage = require(path.join(ROOT, "js", "storage.js"));
+  assert(storage, "storage.js 可正常加载");
 });

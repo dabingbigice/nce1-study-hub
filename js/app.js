@@ -191,6 +191,7 @@
     sourceTtsBtn: $("source-tts-btn"),
     ttsAccentGroup: $("tts-accent-group"),
     accentBtns: Array.from(document.querySelectorAll("#tts-accent-group [data-accent]")),
+    nce2VideoVersionSelect: $("nce2-video-version-select"),
 
     timeCurrent: $("time-current"),
     timeTotal: $("time-total"),
@@ -4795,8 +4796,31 @@
       updateSystemThemeHint();
       syncThemeRadios();
       dom.autoScrollCheck.checked = Boolean(state.settings.autoScroll);
+      if (dom.nce2VideoVersionSelect) {
+        dom.nce2VideoVersionSelect.value = getActiveVideoVersion("nce2");
+      }
       dom.settingsDialog.showModal();
     });
+
+    if (dom.nce2VideoVersionSelect) {
+      dom.nce2VideoVersionSelect.addEventListener("change", (e) => {
+        const v = e.target.value === "old" ? "old" : "new";
+        state.settings.nce2VideoVersion = v;
+        Storage.saveSettings(state.settings);
+        const unit = getUnitById(state.currentUnitId);
+        if (cinema.open && unit) {
+          // 已打开剧场时立即按新版本重开当前课，避免继续播旧版本
+          const videos = getCinemaVideos(unit);
+          const wasVideo = cinema.mode === "video";
+          closeCinema({ keepPlaying: true });
+          refreshCinemaEntry(unit);
+          if (wasVideo && videos.length) openCinema();
+        } else if (unit) {
+          refreshCinemaEntry(unit);
+        }
+        announce(v === "new" ? "第二册电影已切换为新生成版（2K 原画 96 课）" : "第二册电影已切换为旧版（情景演绎 43 课）");
+      });
+    }
 
     dom.openShortcutsBtn.addEventListener("click", () => {
       dom.shortcutsDialog.showModal();
@@ -5528,9 +5552,27 @@
      - 无匹配短视频：默认图片放映；点击「电影」给出提示并保持图片模式
      - 进度条下方提供「图片 / 电影」切换；同课多版本提供「换一版」
      ------------------------------------------------------------------------ */
+  // 第二册Film版本：默认新生成版（2K 原画 96 课），可在设置中切回旧版（情景演绎 43 课）
+  function getActiveVideoVersion(bookDir) {
+    if (bookDir === "nce2") {
+      const v = state.settings && state.settings.nce2VideoVersion;
+      return v === "old" ? "old" : "new";
+    }
+    return "old";
+  }
+
+  function getActiveVideoVersionPack(bookDir) {
+    if (typeof window === "undefined") return null;
+    const ver = getActiveVideoVersion(bookDir);
+    const versions = window.NCE_VIDEO_VERSIONS;
+    return (ver === "new" && versions && versions[bookDir] && versions[bookDir].new) || null;
+  }
+
   function getCinemaVideos(unit) {
-    if (!unit || typeof window === "undefined" || !window.NCE_VIDEO_MAP) return [];
-    const bookMap = window.NCE_VIDEO_MAP[cinemaDir()];
+    if (!unit || typeof window === "undefined") return [];
+    const bookDir = cinemaDir();
+    const pack = getActiveVideoVersionPack(bookDir);
+    const bookMap = pack ? pack.map : (window.NCE_VIDEO_MAP && window.NCE_VIDEO_MAP[bookDir]);
     if (!bookMap) return [];
     const list = bookMap[String(unit.odd)];
     return Array.isArray(list) ? list.slice() : [];
@@ -5546,11 +5588,15 @@
 
   // 本地开发优先本地镜像、云端 CDN 兜底；线上优先 GitHub Pages CDN、本地路径最后兜底
   function cinemaVideoCandidateBases(item) {
-    const cdnAll = (typeof window !== "undefined" && Array.isArray(window.NCE_VIDEO_CDN)) ? window.NCE_VIDEO_CDN : [];
-    const localAll = (typeof window !== "undefined" && window.NCE_VIDEO_LOCAL) ? window.NCE_VIDEO_LOCAL : {};
+    const bookDir = cinemaDir();
+    const pack = getActiveVideoVersionPack(bookDir);
+    const cdnAll = pack && Array.isArray(pack.cdn) ? pack.cdn
+      : ((typeof window !== "undefined" && Array.isArray(window.NCE_VIDEO_CDN)) ? window.NCE_VIDEO_CDN : []);
+    const localAll = pack ? { [bookDir]: pack.local || "" }
+      : ((typeof window !== "undefined" && window.NCE_VIDEO_LOCAL) ? window.NCE_VIDEO_LOCAL : {});
     const rIdx = Math.max(0, Number(item && item.r) || 0);
     const cdn = cdnAll[rIdx] || cdnAll[0] || "";
-    const local = localAll[cinemaDir()] || "";
+    const local = localAll[bookDir] || "";
     const bases = isLocalCinemaPage() ? [local, cdn] : [cdn, local];
     return bases.filter((b, i, arr) => Boolean(b) && arr.indexOf(b) === i);
   }

@@ -770,6 +770,15 @@
         </div>
 
         <div class="setting-group">
+          <label class="setting-label" for="nce2-video-version-select">第二册电影版本</label>
+          <select id="nce2-video-version-select" class="setting-select" aria-describedby="nce2-video-version-hint">
+            <option value="new" selected>新生成版 · 2K 原画全 96 课（默认）</option>
+            <option value="old">旧版 · 情景演绎 43 课</option>
+          </select>
+          <p class="setting-hint" id="nce2-video-version-hint">仅影响第二册的「观看本课电影」；第一册不受影响。切换后立即生效，进入剧场或重新点击观看即可看到所选版本。</p>
+        </div>
+
+        <div class="setting-group">
           <span class="setting-label">朗读发音口音</span>
           <div class="accent-switch setting-accent-switch" id="tts-accent-group" role="group" aria-label="发音口音">
             <button type="button" class="seg-btn-sm" data-accent="en-GB" aria-pressed="true">英音 UK</button>
@@ -1465,6 +1474,7 @@
   <script defer src="js/storage.js"></script>
   <script defer src="js/cinema-map.js"></script>
   <script defer src="js/video-map.js?v=20261226a"></script>
+  <script defer src="js/video-map-nce2-new.js?v=20261226a"></script>
   <script defer src="js/bilibili-map.js"></script>
   <script defer src="js/study-boost.js?v=20261223e"></script>
   <script defer src="js/app.js?v=20261226a"></script>

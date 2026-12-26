@@ -320,7 +320,8 @@
         viewMode: "bilingual",
         shadowGapRatio: 1.2,
         autoScroll: true,
-        autoChain: true
+        autoChain: true,
+        nce2VideoVersion: "new"
       },
       safeReadJSON(lsSettingsKey(), {})
     );

@@ -319,17 +319,26 @@
     cinemaEntry: $("cinema-entry"),
     cinemaEntryCover: $("cinema-entry-cover"),
     cinemaEntryCoverB: $("cinema-entry-cover-b"),
+    cinemaEntryTitle: $("cinema-entry-title"),
     cinemaEntryMeta: $("cinema-entry-meta"),
     cinemaDialog: $("cinema-dialog"),
     cinemaStage: $("cinema-stage"),
     cinemaFrames: $("cinema-frames"),
+    cinemaVideo: $("cinema-video"),
     cinemaVeil: $("cinema-veil"),
     cinemaTitle: $("cinema-title"),
+    cinemaKicker: $("cinema-kicker"),
     cinemaCloseBtn: $("cinema-close-btn"),
     cinemaPlayBtn: $("cinema-play-btn"),
+    cinemaTimeline: $("cinema-timeline"),
     cinemaTimelineFill: $("cinema-timeline-fill"),
     cinemaTime: $("cinema-time"),
     cinemaCounter: $("cinema-counter"),
+    cinemaModeBar: $("cinema-mode-bar"),
+    cinemaModeImageBtn: $("cinema-mode-image-btn"),
+    cinemaModeVideoBtn: $("cinema-mode-video-btn"),
+    cinemaVersionBtn: $("cinema-version-btn"),
+    cinemaModeStatus: $("cinema-mode-status"),
     cinemaRotateTip: $("cinema-rotate-tip"),
     cinemaRotateTipText: $("cinema-rotate-tip-text"),
 
@@ -4967,6 +4976,20 @@
     open: false,
     opening: false,
     unitId: null,
+    baseTitle: "",
+    mode: "image",
+    videos: [],
+    videoIndex: 0,
+    videoPositions: {},
+    videoCandidates: [],
+    videoPosters: [],
+    videoCandidateIdx: 0,
+    videoResumeTime: 0,
+    videoWantPlay: false,
+    videoLoadTimer: 0,
+    videoStatusTimer: 0,
+    scenesReady: false,
+    imagePendingAutoplay: false,
     scenes: [],
     index: -1,
     layers: [],
@@ -5444,25 +5467,42 @@
   async function refreshCinemaEntry(unit) {
     if (!dom.cinemaEntry) return;
     const token = ++cinemaEntryToken;
+    const videos = getCinemaVideos(unit);
+    const hasVideo = videos.length > 0;
     stopCinemaCover();
     stopLessonSceneBackdrop();
-    dom.cinemaEntry.classList.remove("has-cover", "is-empty");
+    dom.cinemaEntry.classList.remove("has-cover", "is-empty", "has-video");
+    if (hasVideo) dom.cinemaEntry.classList.add("has-video");
+    if (dom.cinemaEntryTitle) {
+      dom.cinemaEntryTitle.textContent = hasVideo ? "观看本课电影 · 短剧在线放映" : "跟着录音，走进课文画面";
+    }
     dom.cinemaEntry.classList.add("is-loading");
-    dom.cinemaEntryMeta.textContent = "正在检索本课分镜…";
-    dom.cinemaEntry.setAttribute("aria-label", "本课剧场加载中");
+    dom.cinemaEntryMeta.textContent = hasVideo
+      ? `${videos.length} 个短视频版本 · 点击观看，可切换图片`
+      : "正在检索本课分镜…";
+    dom.cinemaEntry.setAttribute("aria-label", hasVideo
+      ? `观看本课电影：${lessonLabel(unit)} ${unit.titleEn}，含 ${videos.length} 个短视频版本`
+      : "本课图片剧场加载中");
 
     try {
       const scenes = await discoverCinemaScenes(unit);
       if (token !== cinemaEntryToken || state.currentUnitId !== unit.id) return;
       if (scenes.length) {
         dom.cinemaEntry.classList.add("has-cover");
-        dom.cinemaEntryMeta.textContent = `${scenes.length} 张电影分镜 · 全屏沉浸放映`;
-        dom.cinemaEntry.setAttribute("aria-label", `播放本课剧场：${lessonLabel(unit)} ${unit.titleEn}，共 ${scenes.length} 张分镜`);
+        dom.cinemaEntryMeta.textContent = hasVideo
+          ? `${videos.length} 个短视频版本 · ${scenes.length} 张分镜可切换`
+          : `${scenes.length} 张电影分镜 · 跟随录音图片放映`;
+        dom.cinemaEntry.setAttribute("aria-label", hasVideo
+          ? `播放本课剧场：${lessonLabel(unit)} ${unit.titleEn}，${videos.length} 个短视频版本或 ${scenes.length} 张图片分镜`
+          : `播放本课图片剧场：${lessonLabel(unit)} ${unit.titleEn}，共 ${scenes.length} 张分镜`);
         // 封面与全页背景使用去字幕版图集（nosub），剧场放映仍用带字幕原图。
         const backdropScenes = await discoverBackdropScenes(unit, scenes);
         if (token !== cinemaEntryToken || state.currentUnitId !== unit.id) return;
         startCinemaCover(backdropScenes, token, unit.id);
         startLessonSceneBackdrop(backdropScenes, unit.id);
+      } else if (hasVideo) {
+        dom.cinemaEntryMeta.textContent = `${videos.length} 个短视频版本 · 点击观看本课电影`;
+        dom.cinemaEntry.setAttribute("aria-label", `观看本课短视频电影：${lessonLabel(unit)} ${unit.titleEn}`);
       } else {
         dom.cinemaEntry.classList.add("is-empty");
         dom.cinemaEntryMeta.textContent = "本课画面制作中 · 生成后将自动出现封面";
@@ -5470,11 +5510,306 @@
       }
     } catch (e) {
       if (token !== cinemaEntryToken) return;
+      if (hasVideo) {
+        dom.cinemaEntryMeta.textContent = `${videos.length} 个短视频版本 · 点击观看本课电影`;
+        return;
+      }
       dom.cinemaEntry.classList.add("is-empty");
       dom.cinemaEntryMeta.textContent = "本课剧场暂时无法加载";
       dom.cinemaEntry.setAttribute("aria-label", "本课剧场暂时无法加载");
     } finally {
       if (token === cinemaEntryToken) dom.cinemaEntry.classList.remove("is-loading");
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     在线观影（短视频电影）与图片放映双模式
+     - 有匹配短视频：点击观看默认进入电影模式，播放短视频自带原声（自动暂停课文录音）
+     - 无匹配短视频：默认图片放映；点击「电影」给出提示并保持图片模式
+     - 进度条下方提供「图片 / 电影」切换；同课多版本提供「换一版」
+     ------------------------------------------------------------------------ */
+  function getCinemaVideos(unit) {
+    if (!unit || typeof window === "undefined" || !window.NCE_VIDEO_MAP) return [];
+    const bookMap = window.NCE_VIDEO_MAP[cinemaDir()];
+    if (!bookMap) return [];
+    const list = bookMap[String(unit.odd)];
+    return Array.isArray(list) ? list.slice() : [];
+  }
+
+  function isLocalCinemaPage() {
+    try {
+      return location.protocol === "file:" || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  // 本地开发优先本地镜像、云端 CDN 兜底；线上优先 GitHub Pages CDN、本地路径最后兜底
+  function cinemaVideoCandidateBases(item) {
+    const cdnAll = (typeof window !== "undefined" && Array.isArray(window.NCE_VIDEO_CDN)) ? window.NCE_VIDEO_CDN : [];
+    const localAll = (typeof window !== "undefined" && window.NCE_VIDEO_LOCAL) ? window.NCE_VIDEO_LOCAL : {};
+    const rIdx = Math.max(0, Number(item && item.r) || 0);
+    const cdn = cdnAll[rIdx] || cdnAll[0] || "";
+    const local = localAll[cinemaDir()] || "";
+    const bases = isLocalCinemaPage() ? [local, cdn] : [cdn, local];
+    return bases.filter((b, i, arr) => Boolean(b) && arr.indexOf(b) === i);
+  }
+
+  function defaultCinemaStatusText() {
+    if (cinema.mode === "video") {
+      const item = cinema.videos[cinema.videoIndex];
+      return item ? `${item.source} · ${item.tag}` : "";
+    }
+    return cinema.videos.length ? "图片放映 · 与课文录音同步" : "本课暂无短视频 · 图片放映";
+  }
+
+  function setCinemaStatus(text, autoClearMs = 0) {
+    if (!dom.cinemaModeStatus) return;
+    dom.cinemaModeStatus.textContent = text || "";
+    clearTimeout(cinema.videoStatusTimer);
+    cinema.videoStatusTimer = 0;
+    if (text && autoClearMs > 0) {
+      cinema.videoStatusTimer = setTimeout(() => {
+        cinema.videoStatusTimer = 0;
+        if (cinema.open && dom.cinemaModeStatus && dom.cinemaModeStatus.textContent === text) {
+          dom.cinemaModeStatus.textContent = defaultCinemaStatusText();
+        }
+      }, autoClearMs);
+    }
+  }
+
+  function isCinemaPlaying() {
+    if (!cinema.open) return false;
+    if (cinema.mode === "video") {
+      const v = dom.cinemaVideo;
+      return Boolean(v && !v.paused && !v.ended);
+    }
+    return state.sourceMode === "official" && dom.audio && !dom.audio.paused && !dom.audio.ended;
+  }
+
+  function updateCinemaVideoCounter() {
+    if (!dom.cinemaCounter) return;
+    if (cinema.videos.length > 1) {
+      dom.cinemaCounter.textContent = `版本 ${cinema.videoIndex + 1}/${cinema.videos.length}`;
+    } else {
+      dom.cinemaCounter.textContent = "短视频";
+    }
+  }
+
+  function syncCinemaModeChrome() {
+    const isVideo = cinema.mode === "video";
+    if (dom.cinemaDialog) dom.cinemaDialog.classList.toggle("is-video-mode", isVideo);
+    if (dom.cinemaVideo) dom.cinemaVideo.hidden = !isVideo;
+    for (const [btn, active] of [[dom.cinemaModeImageBtn, !isVideo], [dom.cinemaModeVideoBtn, isVideo]]) {
+      if (!btn) continue;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-pressed", String(active));
+    }
+    if (dom.cinemaKicker) {
+      dom.cinemaKicker.textContent = isVideo ? "LESSON CINEMA · 在线观影" : "LESSON CINEMA · 图片剧场";
+    }
+    const hasMulti = isVideo && cinema.videos.length > 1;
+    if (dom.cinemaVersionBtn) {
+      dom.cinemaVersionBtn.hidden = !hasMulti;
+      if (hasMulti) {
+        const item = cinema.videos[cinema.videoIndex] || {};
+        dom.cinemaVersionBtn.textContent = `版本 ${cinema.videoIndex + 1}/${cinema.videos.length} · 换一版`;
+        dom.cinemaVersionBtn.title = `当前：${item.source || ""} · ${item.tag || ""}（点击切换本课其他版本）`;
+        dom.cinemaVersionBtn.setAttribute("aria-label", `切换视频版本，当前第 ${cinema.videoIndex + 1} 版，共 ${cinema.videos.length} 版`);
+      }
+    }
+  }
+
+  function applyCinemaVideoCandidate() {
+    const v = dom.cinemaVideo;
+    if (!v || !cinema.open || cinema.mode !== "video") return;
+    const src = cinema.videoCandidates[cinema.videoCandidateIdx] || "";
+    const poster = cinema.videoPosters[cinema.videoCandidateIdx] || "";
+    clearTimeout(cinema.videoLoadTimer);
+    cinema.videoLoadTimer = 0;
+    if (!src) return;
+    if (poster) v.poster = poster;
+    else v.removeAttribute("poster");
+    if (v.getAttribute("src") !== src) v.src = src;
+    try { v.load(); } catch (e) {}
+    if (cinema.videoWantPlay) {
+      const p = v.play();
+      if (p && typeof p.catch === "function") {
+        p.catch(() => {
+          if (cinema.open && cinema.mode === "video" && v.paused) {
+            cinema.videoWantPlay = false;
+            setCinemaStatus("视频已就绪，点击播放按钮开始观看");
+            showCinemaControls(false);
+          }
+        });
+      }
+    }
+    // 弱网兜底：18 秒内仍未出画面则切备用线路或回退图片放映
+    cinema.videoLoadTimer = setTimeout(() => {
+      cinema.videoLoadTimer = 0;
+      if (cinema.open && cinema.mode === "video" && v.readyState < 2) handleCinemaVideoFailure();
+    }, 18000);
+  }
+
+  function loadCurrentCinemaVideo({ resumeTime = 0, autoplay = true } = {}) {
+    const item = cinema.videos[cinema.videoIndex];
+    const v = dom.cinemaVideo;
+    if (!item || !v) return;
+    const bases = cinemaVideoCandidateBases(item);
+    cinema.videoCandidates = bases.map((b) => b + item.src);
+    cinema.videoPosters = bases.map((b) => b + item.poster);
+    cinema.videoCandidateIdx = 0;
+    cinema.videoResumeTime = Math.max(0, Number(resumeTime) || 0);
+    cinema.videoWantPlay = Boolean(autoplay);
+    v.pause();
+    applyCinemaVideoCandidate();
+    updateCinemaVideoCounter();
+    cinema.playingUI = null;
+    syncCinemaUI();
+  }
+
+  function handleCinemaVideoFailure() {
+    if (!cinema.open || cinema.mode !== "video") return;
+    clearTimeout(cinema.videoLoadTimer);
+    cinema.videoLoadTimer = 0;
+    const v = dom.cinemaVideo;
+    const pos = v && Number.isFinite(v.currentTime) ? v.currentTime : 0;
+    if (cinema.videoCandidateIdx + 1 < cinema.videoCandidates.length) {
+      cinema.videoCandidateIdx++;
+      cinema.videoResumeTime = pos;
+      setCinemaStatus("当前线路加载失败，正在切换备用线路…");
+      applyCinemaVideoCandidate();
+      return;
+    }
+    // 所有视频线路均失败：绝不黑屏，自动回退到图片放映
+    enterCinemaImageMode({ autoplay: true });
+    setCinemaStatus("短视频暂时无法加载，已为你切换图片放映", 6000);
+  }
+
+  function enterCinemaVideoMode({ autoplay = true } = {}) {
+    if (!cinema.open) return false;
+    if (!cinema.videos.length) {
+      // 课文没有视频：切换到图片放映并明确告知
+      enterCinemaImageMode({ autoplay });
+      setCinemaStatus("本课暂无匹配短视频 · 已切换为图片放映", 5000);
+      return false;
+    }
+    // 先停课文录音与 TTS，避免与视频原声混音
+    stopAllPlayback();
+    cinema.mode = "video";
+    cinema.imagePendingAutoplay = false;
+    cinema.playingUI = null;
+    syncCinemaModeChrome();
+    updateCinemaVideoCounter();
+    const item = cinema.videos[cinema.videoIndex];
+    const dur = Number(item.duration) || 0;
+    let pos = Number(cinema.videoPositions[item.id]) || 0;
+    if (pos >= dur - 1.2) pos = 0;
+    setCinemaStatus(defaultCinemaStatusText());
+    loadCurrentCinemaVideo({ resumeTime: pos, autoplay });
+    showCinemaControls(autoplay);
+    return true;
+  }
+
+  function ensureCinemaScenes(unit) {
+    if (!unit) return Promise.resolve([]);
+    return discoverCinemaScenes(unit).then((scenes) => {
+      if (!cinema.open || cinema.unitId !== unit.id) return [];
+      const timeline = (scenes && scenes.length) ? buildCinemaTimeline(scenes) : [];
+      cinema.scenes = timeline.some((s) => s.time !== null) ? timeline : [];
+      cinema.scenesReady = cinema.scenes.length > 0;
+      if (cinema.mode === "image" && cinema.scenesReady) {
+        cinema.imagePendingAutoplay = false;
+        showCinemaScene(0);
+        setCinemaStatus(defaultCinemaStatusText());
+        if (state.sourceMode === "official" && state.currentAudioUrl && dom.audio.paused) {
+          if (dom.audio.ended) { try { dom.audio.currentTime = 0; } catch (e) {} }
+          playOfficial({ quiet: true });
+        }
+        showCinemaControls(true);
+      } else if (cinema.mode === "image" && !cinema.scenesReady) {
+        dom.cinemaCounter.textContent = "暂无分镜";
+        setCinemaStatus("本课图片分镜尚未生成，可切回电影观看");
+      }
+      return cinema.scenes;
+    }).catch(() => []);
+  }
+
+  function enterCinemaImageMode({ autoplay = true } = {}) {
+    if (!cinema.open) return false;
+    const v = dom.cinemaVideo;
+    const curItem = cinema.videos[cinema.videoIndex];
+    if (v && curItem && Number.isFinite(v.currentTime)) {
+      cinema.videoPositions[curItem.id] = v.currentTime;
+    }
+    cinema.videoWantPlay = false;
+    if (v) v.pause();
+    clearTimeout(cinema.videoLoadTimer);
+    cinema.videoLoadTimer = 0;
+
+    cinema.mode = "image";
+    cinema.playingUI = null;
+    syncCinemaModeChrome();
+    if (cinema.baseTitle) dom.cinemaTitle.textContent = cinema.baseTitle;
+
+    if (!cinema.scenes.length) {
+      dom.cinemaCounter.textContent = "分镜加载中";
+      dom.cinemaTimelineFill.style.transform = "scaleX(0)";
+      setCinemaStatus("正在加载本课图片分镜…");
+      const unit = getUnitById(cinema.unitId);
+      if (unit) ensureCinemaScenes(unit);
+      return false;
+    }
+    cinema.scenesReady = true;
+    const startIdx = cinemaSceneIndexAt(Number(dom.audio.currentTime) || 0);
+    showCinemaScene(startIdx);
+    setCinemaStatus(defaultCinemaStatusText());
+    if (autoplay && state.sourceMode === "official" && state.currentAudioUrl) {
+      if (dom.audio.ended) { try { dom.audio.currentTime = 0; } catch (e) {} }
+      if (dom.audio.paused) playOfficial({ quiet: true });
+    } else {
+      showCinemaControls(false);
+    }
+    showCinemaControls(Boolean(autoplay && state.sourceMode === "official"));
+    return true;
+  }
+
+  function cycleCinemaVideoVersion() {
+    if (!cinema.open || cinema.videos.length < 2) return;
+    const cur = dom.cinemaVideo;
+    const curItem = cinema.videos[cinema.videoIndex];
+    if (cur && curItem && Number.isFinite(cur.currentTime)) {
+      cinema.videoPositions[curItem.id] = cur.currentTime;
+    }
+    cinema.videoIndex = (cinema.videoIndex + 1) % cinema.videos.length;
+    if (cinema.mode !== "video") {
+      enterCinemaVideoMode({ autoplay: true });
+      return;
+    }
+    syncCinemaModeChrome();
+    const item = cinema.videos[cinema.videoIndex];
+    const pos = Number(cinema.videoPositions[item.id]) || 0;
+    setCinemaStatus(defaultCinemaStatusText());
+    loadCurrentCinemaVideo({ resumeTime: pos, autoplay: true });
+    showCinemaControls(true);
+  }
+
+  function seekCinemaByRatio(ratio) {
+    if (!cinema.open) return;
+    const r = Math.max(0, Math.min(1, Number(ratio) || 0));
+    if (cinema.mode === "video" && dom.cinemaVideo) {
+      const v = dom.cinemaVideo;
+      const item = cinema.videos[cinema.videoIndex];
+      const dur = Number.isFinite(v.duration) && v.duration > 0 ? v.duration : (item && Number(item.duration)) || 0;
+      if (dur > 0) {
+        try { v.currentTime = r * dur; } catch (e) {}
+        syncCinemaUI();
+      }
+      return;
+    }
+    if (state.sourceMode === "official" && dom.audio && Number.isFinite(dom.audio.duration) && dom.audio.duration > 0) {
+      try { dom.audio.currentTime = r * dom.audio.duration; } catch (e) {}
+      syncCinemaUI();
     }
   }
 
@@ -5608,6 +5943,20 @@
 
   function toggleCinemaPlayback() {
     if (!cinema.open) return;
+    if (cinema.mode === "video" && dom.cinemaVideo) {
+      const v = dom.cinemaVideo;
+      if (v.paused || v.ended) {
+        if (v.ended) { try { v.currentTime = 0; } catch (e) {} }
+        cinema.videoWantPlay = true;
+        const p = v.play();
+        if (p && typeof p.catch === "function") p.catch(() => setCinemaStatus("暂时无法播放，请重试", 3000));
+      } else {
+        cinema.videoWantPlay = false;
+        v.pause();
+      }
+      syncCinemaUI();
+      return;
+    }
     if (!(state.sourceMode === "official" && state.currentAudioUrl)) return;
     if (!state.isPlaying && dom.audio.ended) {
       try { dom.audio.currentTime = 0; } catch (e) {}
@@ -5625,8 +5974,7 @@
     cinema.controlsTimerId = setTimeout(() => {
       cinema.controlsTimerId = 0;
       if (!cinema.open) return;
-      const audio = dom.audio;
-      if (state.sourceMode === "official" && !audio.paused && !audio.ended) {
+      if (isCinemaPlaying()) {
         dom.cinemaDialog.classList.add("is-controls-hidden");
       }
     }, CINEMA_CONTROLS_IDLE_MS);
@@ -5634,6 +5982,32 @@
 
   function syncCinemaUI() {
     if (!cinema.open) return;
+    if (cinema.mode === "video") {
+      const v = dom.cinemaVideo;
+      if (!v) return;
+      const playing = !v.paused && !v.ended;
+      if (playing !== cinema.playingUI) {
+        cinema.playingUI = playing;
+        dom.cinemaDialog.classList.toggle("is-playing", playing);
+        dom.cinemaPlayBtn.setAttribute("aria-label", playing ? "暂停视频" : "播放视频");
+        if (playing) showCinemaControls(true);
+        else showCinemaControls(false);
+      }
+      const item = cinema.videos[cinema.videoIndex];
+      const t = Number(v.currentTime) || 0;
+      const dur = Number.isFinite(v.duration) && v.duration > 0 ? v.duration : (item && Number(item.duration)) || 0;
+      const progress = dur ? Math.max(0, Math.min(1, t / dur)) : 0;
+      dom.cinemaTimelineFill.style.transform = `scaleX(${progress.toFixed(4)})`;
+      if (dom.cinemaTimeline) dom.cinemaTimeline.setAttribute("aria-valuenow", String(Math.round(progress * 100)));
+      const timeText = formatTime(t) + " / " + (dur ? formatTime(dur) : "00:00");
+      if (dom.cinemaTime.textContent !== timeText) dom.cinemaTime.textContent = timeText;
+      if (item && t > 0) cinema.videoPositions[item.id] = t;
+      if (Math.abs(cinema.veil) > 0.001) {
+        cinema.veil = 0;
+        dom.cinemaVeil.style.opacity = "0";
+      }
+      return;
+    }
     const audio = dom.audio;
     const playing = state.sourceMode === "official" && !audio.paused && !audio.ended;
     if (playing !== cinema.playingUI) {
@@ -5653,6 +6027,7 @@
     const dur = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0;
     const progress = dur ? Math.max(0, Math.min(1, t / dur)) : 0;
     dom.cinemaTimelineFill.style.transform = `scaleX(${progress.toFixed(4)})`;
+    if (dom.cinemaTimeline) dom.cinemaTimeline.setAttribute("aria-valuenow", String(Math.round(progress * 100)));
     const timeText = formatTime(t) + " / " + (dur ? formatTime(dur) : "00:00");
     if (dom.cinemaTime.textContent !== timeText) dom.cinemaTime.textContent = timeText;
 
@@ -5732,11 +6107,22 @@
     if (dom.cinemaVeil) dom.cinemaVeil.style.opacity = "0";
   }
 
-  function startCinema(unit, scenes) {
+  function startCinema(unit, scenes, options = {}) {
     if (cinema.open) closeCinema({ keepPlaying: true });
+    const videos = Array.isArray(options.videos) ? options.videos : getCinemaVideos(unit);
     cinema.open = true;
     cinema.unitId = unit.id;
-    cinema.scenes = scenes;
+    cinema.scenes = Array.isArray(scenes) ? scenes : [];
+    cinema.scenesReady = cinema.scenes.length > 0;
+    cinema.videos = videos;
+    cinema.videoIndex = 0;
+    cinema.videoPositions = {};
+    cinema.videoCandidates = [];
+    cinema.videoPosters = [];
+    cinema.videoCandidateIdx = 0;
+    cinema.videoResumeTime = 0;
+    cinema.videoWantPlay = false;
+    cinema.imagePendingAutoplay = false;
     cinema.index = -1;
     cinema.switchToken = 0;
     cinema.playingUI = null;
@@ -5744,11 +6130,13 @@
     cinema.wasPlayingBefore = Boolean(dom.audio && !dom.audio.paused && !dom.audio.ended);
     clearCinemaLayers();
 
-    dom.cinemaTitle.textContent = `${lessonLabel(unit)} · ${unit.titleEn}`;
-    dom.cinemaCounter.textContent = `1 / ${scenes.length}`;
+    cinema.baseTitle = `${lessonLabel(unit)} · ${unit.titleEn}`;
+    dom.cinemaTitle.textContent = cinema.baseTitle;
+    dom.cinemaCounter.textContent = cinema.scenes.length ? `1 / ${cinema.scenes.length}` : (videos.length ? "短视频" : "0 / 0");
     dom.cinemaTime.textContent = "00:00 / 00:00";
     dom.cinemaTimelineFill.style.transform = "scaleX(0)";
-    dom.cinemaDialog.classList.remove("is-playing", "is-controls-hidden");
+    if (dom.cinemaTimeline) dom.cinemaTimeline.setAttribute("aria-valuenow", "0");
+    dom.cinemaDialog.classList.remove("is-playing", "is-controls-hidden", "is-video-mode");
     clearTimeout(cinema.controlsTimerId);
     cinema.controlsTimerId = 0;
 
@@ -5757,9 +6145,27 @@
     enterCinemaFullscreen();
     updateCinemaRotateTip();
 
-    const startIdx = cinemaSceneIndexAt(Number(dom.audio.currentTime) || 0);
-    showCinemaScene(startIdx);
-    if (dom.audio.paused) playOfficial({ quiet: true });
+    const initialMode = options.mode || (videos.length ? "video" : "image");
+    if (initialMode === "video" && videos.length) {
+      // 同步进入视频播放（保留点击手势以允许有声自动播放）；图片分镜后台准备供随时切换
+      enterCinemaVideoMode({ autoplay: true });
+      if (!cinema.scenes.length) ensureCinemaScenes(unit);
+    } else {
+      cinema.mode = "image";
+      syncCinemaModeChrome();
+      if (cinema.scenes.length) {
+        const startIdx = cinemaSceneIndexAt(Number(dom.audio.currentTime) || 0);
+        showCinemaScene(startIdx);
+        setCinemaStatus(defaultCinemaStatusText());
+        if (dom.audio.paused && state.sourceMode === "official" && state.currentAudioUrl) {
+          playOfficial({ quiet: true });
+        }
+      } else {
+        dom.cinemaCounter.textContent = "分镜加载中";
+        setCinemaStatus("正在加载本课图片分镜…");
+        ensureCinemaScenes(unit);
+      }
+    }
     cancelAnimationFrame(cinema.rafId);
     cinema.rafId = requestAnimationFrame(cinemaLoop);
   }
@@ -5778,10 +6184,31 @@
     cinema.rafId = 0;
     clearTimeout(cinema.controlsTimerId);
     cinema.controlsTimerId = 0;
+    clearTimeout(cinema.videoLoadTimer);
+    cinema.videoLoadTimer = 0;
+    clearTimeout(cinema.videoStatusTimer);
+    cinema.videoStatusTimer = 0;
     cinema.switchToken++;
     cinema.preload.clear();
     clearCinemaLayers();
-    dom.cinemaDialog.classList.remove("is-playing", "is-controls-hidden");
+    const v = dom.cinemaVideo;
+    if (v) {
+      v.pause();
+      v.removeAttribute("src");
+      v.removeAttribute("poster");
+      try { v.load(); } catch (e) {}
+      v.hidden = true;
+    }
+    cinema.mode = "image";
+    cinema.videos = [];
+    cinema.videoPositions = {};
+    cinema.videoCandidates = [];
+    cinema.videoPosters = [];
+    cinema.videoWantPlay = false;
+    cinema.scenesReady = false;
+    cinema.imagePendingAutoplay = false;
+    dom.cinemaDialog.classList.remove("is-playing", "is-controls-hidden", "is-video-mode");
+    syncCinemaModeChrome();
     if (dom.cinemaDialog.open) {
       try { dom.cinemaDialog.close(); } catch (e) { dom.cinemaDialog.removeAttribute("open"); }
     }
@@ -5798,40 +6225,54 @@
     cinema.index = -1;
   }
 
-  function launchCinemaWithScenes(unit, scenes) {
+  function launchCinemaWithScenes(unit, scenes, videos = getCinemaVideos(unit)) {
+    const hasVideo = Boolean(videos && videos.length);
+    const timeline = (scenes && scenes.length) ? buildCinemaTimeline(scenes) : [];
+    const validTimeline = timeline.some((s) => s.time !== null) ? timeline : [];
+    if (hasVideo) {
+      // 有短视频时直接可进电影模式：不依赖课文音频 URL 或分镜是否已加载完
+      startCinema(unit, validTimeline, { mode: "video", videos });
+      return;
+    }
     if (!scenes || !scenes.length) {
-      showAudioNotice("本课剧场图片仍在生成中，敬请期待");
+      showAudioNotice("本课暂无短视频，图片分镜仍在生成中，敬请期待");
       return;
     }
     if (!(state.sourceMode === "official" && state.currentAudioUrl)) {
       showAudioNotice("本课音频未载入，暂时无法同步放映");
       return;
     }
-    const timeline = buildCinemaTimeline(scenes);
-    if (!timeline.some((s) => s.time !== null)) {
+    if (!validTimeline.length) {
       showAudioNotice("本课缺少同步时间轴，暂时无法放映");
       return;
     }
     if (dom.audio.ended) {
       try { dom.audio.currentTime = 0; } catch (e) {}
     }
-    startCinema(unit, timeline);
+    startCinema(unit, validTimeline, { mode: "image", videos: [] });
   }
 
   function openCinema() {
     if (cinema.open || cinema.opening) return;
     const unit = getUnitById(state.currentUnitId);
-    if (!dom.cinemaDialog) return;
+    if (!dom.cinemaDialog || !unit) return;
+    const videos = getCinemaVideos(unit);
     const entry = cinemaSceneCache.get(cinemaDir() + ":" + unit.odd);
+    if (videos.length) {
+      // 有视频立即打开，避免等待分镜 HEAD 探测导致浏览器丢失有声自动播放手势
+      const cachedScenes = entry && entry.done ? (entry.result || []) : [];
+      launchCinemaWithScenes(unit, cachedScenes, videos);
+      return;
+    }
     if (entry && entry.done && (entry.result.length > 0 || Date.now() - entry.at < CINEMA_CACHE_TTL)) {
-      launchCinemaWithScenes(unit, entry.result || []);
+      launchCinemaWithScenes(unit, entry.result || [], []);
       return;
     }
     cinema.opening = true;
     discoverCinemaScenes(unit).then((scenes) => {
       cinema.opening = false;
       if (state.currentUnitId !== unit.id) return;
-      launchCinemaWithScenes(unit, scenes || []);
+      launchCinemaWithScenes(unit, scenes || [], []);
     }).catch(() => {
       cinema.opening = false;
     });
@@ -6047,8 +6488,132 @@
       e.stopPropagation();
       toggleCinemaPlayback();
     });
+
+    // 进度条下方：图片 / 电影 模式切换与多版本切换
+    if (dom.cinemaModeImageBtn) {
+      dom.cinemaModeImageBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        enterCinemaImageMode({ autoplay: true });
+      });
+    }
+    if (dom.cinemaModeVideoBtn) {
+      dom.cinemaModeVideoBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        enterCinemaVideoMode({ autoplay: true });
+      });
+    }
+    if (dom.cinemaVersionBtn) {
+      dom.cinemaVersionBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        cycleCinemaVideoVersion();
+      });
+    }
+
+    // 进度条点击 / 拖动跳转 + 键盘微调（两种模式各自作用于 <video> 或课文 <audio>）
+    if (dom.cinemaTimeline) {
+      let dragging = false;
+      const ratioFromEvent = (ev) => {
+        const rect = dom.cinemaTimeline.getBoundingClientRect();
+        if (!rect.width) return 0;
+        return (ev.clientX - rect.left) / rect.width;
+      };
+      dom.cinemaTimeline.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dragging = true;
+        try { dom.cinemaTimeline.setPointerCapture(e.pointerId); } catch (err) {}
+        seekCinemaByRatio(ratioFromEvent(e));
+        showCinemaControls(true);
+      });
+      dom.cinemaTimeline.addEventListener("pointermove", (e) => {
+        if (!dragging) return;
+        seekCinemaByRatio(ratioFromEvent(e));
+      });
+      const endDrag = (e) => {
+        if (!dragging) return;
+        dragging = false;
+        try { dom.cinemaTimeline.releasePointerCapture(e.pointerId); } catch (err) {}
+      };
+      dom.cinemaTimeline.addEventListener("pointerup", endDrag);
+      dom.cinemaTimeline.addEventListener("pointercancel", endDrag);
+      dom.cinemaTimeline.addEventListener("click", (e) => e.stopPropagation());
+      dom.cinemaTimeline.addEventListener("keydown", (e) => {
+        if (["ArrowLeft", "ArrowRight", "Home", "End"].indexOf(e.key) === -1) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const isVideo = cinema.mode === "video";
+        const media = isVideo ? dom.cinemaVideo : dom.audio;
+        const dur = media && Number.isFinite(media.duration) ? media.duration : 0;
+        if (!dur) return;
+        let next = Number(media.currentTime) || 0;
+        if (e.key === "ArrowLeft") next = Math.max(0, next - 5);
+        else if (e.key === "ArrowRight") next = Math.min(dur, next + 5);
+        else if (e.key === "Home") next = 0;
+        else if (e.key === "End") next = Math.max(0, dur - 0.2);
+        try { media.currentTime = next; } catch (err) {}
+        showCinemaControls(true);
+      });
+    }
+
+    // 短视频元素事件：同步播放 UI、记忆断点、多线路故障转移、全失败回退图片
+    const videoEl = dom.cinemaVideo;
+    if (videoEl) {
+      videoEl.addEventListener("loadedmetadata", () => {
+        if (!cinema.open || cinema.mode !== "video") return;
+        clearTimeout(cinema.videoLoadTimer);
+        cinema.videoLoadTimer = 0;
+        const resume = Number(cinema.videoResumeTime) || 0;
+        cinema.videoResumeTime = 0;
+        if (resume > 0.3 && Number.isFinite(videoEl.duration) && resume < videoEl.duration - 0.5) {
+          try { videoEl.currentTime = resume; } catch (e) {}
+        }
+        syncCinemaUI();
+      });
+      videoEl.addEventListener("loadeddata", () => {
+        if (!cinema.open || cinema.mode !== "video") return;
+        clearTimeout(cinema.videoLoadTimer);
+        cinema.videoLoadTimer = 0;
+        if (dom.cinemaModeStatus && dom.cinemaModeStatus.textContent.indexOf("加载") !== -1) {
+          setCinemaStatus(defaultCinemaStatusText());
+        }
+        if (cinema.videoWantPlay && videoEl.paused) {
+          const p = videoEl.play();
+          if (p && typeof p.catch === "function") p.catch(() => {});
+        }
+        syncCinemaUI();
+      });
+      videoEl.addEventListener("playing", () => {
+        if (!cinema.open || cinema.mode !== "video") return;
+        cinema.videoWantPlay = true;
+        clearTimeout(cinema.videoLoadTimer);
+        cinema.videoLoadTimer = 0;
+        syncCinemaUI();
+        showCinemaControls(true);
+      });
+      videoEl.addEventListener("pause", () => {
+        if (!cinema.open || cinema.mode !== "video") return;
+        syncCinemaUI();
+        if (!videoEl.ended) showCinemaControls(false);
+      });
+      videoEl.addEventListener("ended", () => {
+        if (!cinema.open || cinema.mode !== "video") return;
+        cinema.videoWantPlay = false;
+        const item = cinema.videos[cinema.videoIndex];
+        if (item) cinema.videoPositions[item.id] = 0;
+        syncCinemaUI();
+        showCinemaControls(false);
+        setCinemaStatus("本片播放完毕 · 点播放重看，或切换图片 / 版本", 6000);
+      });
+      videoEl.addEventListener("error", () => {
+        if (!cinema.open || cinema.mode !== "video") return;
+        // src 被 closeCinema 清空时的 error 忽略（mode/open 已先行复位）
+        if (!videoEl.getAttribute("src")) return;
+        handleCinemaVideoFailure();
+      });
+    }
+
     dom.cinemaStage.addEventListener("click", (e) => {
-      if (e.target.closest && e.target.closest("button, a")) return;
+      if (e.target.closest && e.target.closest("button, a, [role='slider'], .cinema-mode-bar")) return;
       // 控制条隐藏时，第一次点击只唤回控制条，不打断播放
       if (dom.cinemaDialog.classList.contains("is-controls-hidden")) {
         showCinemaControls(true);
@@ -6058,16 +6623,15 @@
     });
     dom.cinemaDialog.addEventListener("pointermove", (e) => {
       if (!cinema.open || e.pointerType === "touch") return;
-      const playing = state.sourceMode === "official" && !dom.audio.paused && !dom.audio.ended;
-      showCinemaControls(playing);
+      showCinemaControls(isCinemaPlaying());
     }, { passive: true });
     dom.cinemaDialog.addEventListener("focusin", (e) => {
       if (!cinema.open) return;
-      if (e.target && e.target.closest && e.target.closest("button")) showCinemaControls(true);
+      if (e.target && e.target.closest && e.target.closest("button, [role='slider']")) showCinemaControls(true);
     });
     dom.cinemaDialog.addEventListener("keydown", (e) => {
       if (e.key !== " " && e.code !== "Space") return;
-      if (e.target && e.target.closest && e.target.closest("button")) return;
+      if (e.target && e.target.closest && e.target.closest("button, [role='slider']")) return;
       e.preventDefault();
       toggleCinemaPlayback();
     });

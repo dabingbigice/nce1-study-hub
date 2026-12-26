@@ -36,3 +36,8 @@ start-study-hub.ps1
 # 文化故事真人音质音频（edge-tts 神经英音，每段一个 MP3，供“文化故事”面板在线朗读）
 !audio-culture/
 !audio-culture/**/*.mp3
+# 抖音原画视频与本地转码镜像（大体积本地素材，不进主站 git/Pages；云端走独立视频资源仓库）
+*.mp4
+video/
+/video/douyin-source/
+/video/douyin-web/

@@ -192,7 +192,7 @@ def vstate(page) -> dict:
     )
 
 
-def wait_video_playing(page, timeout_ms=25000):
+def wait_video_playing(page, timeout_ms=60000):
     page.wait_for_function(
         """() => {
             const v = document.getElementById('cinema-video');
@@ -202,7 +202,7 @@ def wait_video_playing(page, timeout_ms=25000):
     )
 
 
-def wait_audio_playing(page, timeout_ms=15000):
+def wait_audio_playing(page, timeout_ms=60000):
     page.wait_for_function(
         """() => {
             const a = document.getElementById('native-audio');
@@ -255,6 +255,8 @@ def main():
         browser = p.chromium.launch(**launch_kw)
 
         def make_page(book_key, lesson_no, mobile=False):
+            if live_url:
+                return make_page_live(book_key, lesson_no, mobile)
             book_no = {"nce1": 1, "nce2": 2, "nce3": 3}[book_key]
             unit_id = uid_map[book_key][str(lesson_no)]
             vp = {"width": 390, "height": 844} if mobile else {"width": 1366, "height": 820}
@@ -298,7 +300,55 @@ def main():
             hero_tag = page.text_content("#hero-even-tag") or ""
             return ctx, page, errors, hero_tag, hero_en
 
-        # 先做一个轻量断言：确认 make_page 落到了正确课文（通过 NCE_VIDEO_MAP / 课号标签）
+        live_contexts = {}
+
+        def make_page_live(book_key, lesson_no, mobile=False):
+            book_no = {"nce1": 1, "nce2": 2, "nce3": 3}[book_key]
+            unit_id = uid_map[book_key][str(lesson_no)]
+            vp = {"width": 390, "height": 844} if mobile else {"width": 1366, "height": 820}
+            cache_key = "mobile" if mobile else "desktop"
+            ctx = live_contexts.get(cache_key)
+            if ctx is None:
+                ctx = browser.new_context(viewport=vp, is_mobile=mobile, has_touch=mobile)
+                ctx.set_default_timeout(60000)
+                live_contexts[cache_key] = ctx
+            page = ctx.pages[0] if ctx.pages else ctx.new_page()
+            # 先访问同源的轻量静态文件（不执行 app.js），在目标源上清理并写入本场景所需的 localStorage/sessionStorage
+            page.goto(base + "js/video-map.js", wait_until="commit", timeout=90000)
+            page.evaluate(
+                """(cfg) => {
+                    try {
+                        localStorage.clear();
+                        sessionStorage.clear();
+                        localStorage.setItem('nce-default-book-v3', '1');
+                        localStorage.setItem('nce-study-book', String(cfg.bookNo));
+                        localStorage.setItem('nce-book1-unlocked-v2', '1');
+                        if (cfg.dismissGuide) sessionStorage.setItem('nce1-rotate-guide-dismissed', '1');
+                        localStorage.setItem(cfg.bookKey + '-study-progress-v1', JSON.stringify({ lastUnitId: cfg.unitId, units: {} }));
+                        localStorage.setItem(cfg.bookKey + '-study-settings-v1', JSON.stringify({ autoChain: false }));
+                    } catch (e) {}
+                }""",
+                {"bookKey": book_key, "bookNo": book_no, "unitId": unit_id, "dismissGuide": not mobile},
+            )
+            # 线上未压缩 defer JS 首次下载较慢：DOMContentLoaded 给足 180s，后续场景走上下文 HTTP 缓存
+            page.goto(base, wait_until="domcontentloaded", timeout=180000)
+            page.wait_for_selector("#cinema-entry", state="attached", timeout=60000)
+            page.wait_for_function("Boolean(window.NCE_VIDEO_MAP && window.NCE_VIDEO_MAP.nce1)", timeout=30000)
+            page.wait_for_function(
+                "() => !document.getElementById('cinema-entry').classList.contains('is-loading')",
+                timeout=90000,
+            )
+            errors = []
+            page.on("pageerror", lambda err: errors.append(str(err)))
+            return ctx, page, errors, None, None
+
+        # 非线上模式的独立冷缓存上下文构造函数
+        orig_make_page = make_page
+
+        def dispatch_make_page(book_key, lesson_no, mobile=False):
+            if live_url:
+                return make_page_live(book_key, lesson_no, mobile)
+            return orig_make_page(book_key, lesson_no, mobile)
         def assert_on_lesson(page, book_key, lesson_no):
             odd_even = page.evaluate(
                 """(odd) => {
@@ -352,7 +402,8 @@ def main():
                 page.screenshot(path=str(SHOT_DIR / "01_video_mode_l1.png"))
                 assert not errors, f"JS errors: {errors}"
             finally:
-                ctx.close()
+                if not live_url:
+                    ctx.close()
 
         def case_2():
             ctx, page, errors, *_ = make_page("nce1", 1)
@@ -381,7 +432,8 @@ def main():
                 assert t_after - t_before > 3.5, (t_before, t_after)
                 assert not errors, errors
             finally:
-                ctx.close()
+                if not live_url:
+                    ctx.close()
 
         def case_3():
             ctx, page, errors, *_ = make_page("nce1", 1)
@@ -427,7 +479,8 @@ def main():
                 assert not s_closed["open"] and s_closed["videoPaused"] and s_closed["videoSrc"] == "", s_closed
                 assert not errors, errors
             finally:
-                ctx.close()
+                if not live_url:
+                    ctx.close()
 
         def case_4():
             ctx, page, errors, *_ = make_page("nce1", 5)
@@ -444,7 +497,8 @@ def main():
                 page.screenshot(path=str(SHOT_DIR / "03_fill_l5.png"))
                 assert not errors, errors
             finally:
-                ctx.close()
+                if not live_url:
+                    ctx.close()
 
         def case_5():
             ctx, page, errors, *_ = make_page("nce2", 36)
@@ -464,7 +518,8 @@ def main():
                 page.screenshot(path=str(SHOT_DIR / "04_nce2_l36.png"))
                 assert not errors, errors
             finally:
-                ctx.close()
+                if not live_url:
+                    ctx.close()
 
         def case_6():
             ctx, page, errors, *_ = make_page("nce2", 32)
@@ -495,7 +550,8 @@ def main():
                 page.screenshot(path=str(SHOT_DIR / "05_fallback_no_video.png"))
                 assert not errors, errors
             finally:
-                ctx.close()
+                if not live_url:
+                    ctx.close()
 
         def case_7():
             ctx, page, errors, *_ = make_page("nce3", 1)
@@ -516,7 +572,8 @@ def main():
                 assert (not s2["isVideoMode"]) and "图片" in s2["status"], s2
                 assert not errors, errors
             finally:
-                ctx.close()
+                if not live_url:
+                    ctx.close()
 
         def case_8():
             ctx, page, errors, *_ = make_page("nce1", 1)
@@ -531,7 +588,8 @@ def main():
                 assert not s["open"] and s["videoPaused"] and s["videoSrc"] == "", s
                 assert not errors, errors
             finally:
-                ctx.close()
+                if not live_url:
+                    ctx.close()
 
         def case_9():
             ctx, page, errors, *_ = make_page("nce1", 1, mobile=True)
@@ -563,7 +621,8 @@ def main():
                 page.screenshot(path=str(SHOT_DIR / "06_mobile_switch.png"))
                 assert not errors, errors
             finally:
-                ctx.close()
+                if not live_url:
+                    ctx.close()
 
         run_case("NCE1 L1 点击观看直接进视频画面（蚂蚱园、纯原声、切换栏在进度条下方）", case_1)
         run_case("视频暂停/播放、进度条点击跳转与键盘微调", case_2)

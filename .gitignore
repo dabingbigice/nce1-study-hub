@@ -41,3 +41,7 @@ start-study-hub.ps1
 video/
 /video/douyin-source/
 /video/douyin-web/
+
+# Python 缓存
+__pycache__/
+*.pyc

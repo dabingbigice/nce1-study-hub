@@ -37,7 +37,7 @@ def cmd_verify() -> None:
             posters.append((base, it["poster"]))
     assert len(tasks) == 96, f"线上清单应为 96 课，实际 {len(tasks)}"
     bad = []
-    with futures.ThreadPoolExecutor(max_workers=16) as ex:
+    with futures.ThreadPoolExecutor(max_workers=3) as ex:
         for r in ex.map(dep.verify_one, tasks):
             if not r["ok"]:
                 bad.append(r)
@@ -57,7 +57,7 @@ def cmd_verify() -> None:
     print(f"Range 流式拖动抽检 {len(samples)} 个全部通过")
 
     poster_bad = []
-    with futures.ThreadPoolExecutor(max_workers=16) as ex:
+    with futures.ThreadPoolExecutor(max_workers=3) as ex:
         for r in ex.map(dep.verify_one_poster, posters):
             if not r["ok"]:
                 poster_bad.append(r)
@@ -116,7 +116,7 @@ def cmd_publish() -> None:
         dep.setup_git_dir(d, name)
         idx = json.loads((d / "index.json").read_text(encoding="utf-8"))
         entries = idx["videos"]
-        batch_size = 3  # 约 200-250MB/批，避免代理大包瞬断
+        batch_size = 1  # 单课单提交（≤95MB），避免代理大包瞬断并缩小失败重传代价
         dep.run_git(["add", ".nojekyll", "index.html", "index.json"], d)
         dep.run_git(["commit", "-m", "chore: update 2K video manifest"], d, check=False)
         for i in range(0, len(entries), batch_size):

@@ -35,7 +35,7 @@ def find_proxy() -> str:
     candidates = []
     if env_p:
         candidates.append(env_p)
-    for port in (7897, 7890, 10809, 10808, 1080, 8889):
+    for port in (7897, 7898, 7890, 10809, 10808, 1080, 8889):
         candidates.append(f"http://127.0.0.1:{port}")
     for url in candidates:
         try:
@@ -223,11 +223,17 @@ def wait_pages_built(names: list[str], timeout_s: int = 1800) -> None:
 
 def http_head(url: str) -> tuple[int, dict]:
     req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "nce-video-verify"})
-    try:
-        with urllib.request.urlopen(req, timeout=25) as r:
-            return r.status, {k.lower(): v for k, v in r.headers.items()}
-    except urllib.error.HTTPError as e:
-        return e.code, {k.lower(): v for k, v in e.headers.items()}
+    for attempt in range(6):
+        try:
+            with urllib.request.urlopen(req, timeout=25) as r:
+                return r.status, {k.lower(): v for k, v in r.headers.items()}
+        except urllib.error.HTTPError as e:
+            return e.code, {k.lower(): v for k, v in e.headers.items()}
+        except Exception:
+            if attempt == 5:
+                return 0, {}
+            time.sleep(1 + attempt)
+    return 0, {}
 
 
 def http_range(url: str) -> tuple[int, int, dict]:

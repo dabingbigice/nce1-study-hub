@@ -192,23 +192,26 @@ def vstate(page) -> dict:
     )
 
 
-def wait_video_playing(page, timeout_ms=60000):
+_WAIT_MS = 60000  # 线上 2K 分片 CDN 带宽受限时统一放宽等待
+
+
+def wait_video_playing(page, timeout_ms=None):
     page.wait_for_function(
         """() => {
             const v = document.getElementById('cinema-video');
             return v && !v.hidden && v.readyState >= 2 && !v.paused && v.currentTime > 0.15;
         }""",
-        timeout=timeout_ms,
+        timeout=timeout_ms or _WAIT_MS,
     )
 
 
-def wait_audio_playing(page, timeout_ms=60000):
+def wait_audio_playing(page, timeout_ms=None):
     page.wait_for_function(
         """() => {
             const a = document.getElementById('native-audio');
             return a && !a.paused && !a.ended && a.currentTime > 0;
         }""",
-        timeout=timeout_ms,
+        timeout=timeout_ms or _WAIT_MS,
     )
 
 
@@ -219,6 +222,9 @@ def main():
         idx = sys.argv.index("--live")
         live_url = sys.argv[idx + 1]
     EXPECT_CDN = bool(live_url)
+    if EXPECT_CDN:
+        global _WAIT_MS
+        _WAIT_MS = 180000
 
     QA_DIR.mkdir(parents=True, exist_ok=True)
     SHOT_DIR.mkdir(parents=True, exist_ok=True)
@@ -303,19 +309,14 @@ def main():
             hero_tag = page.text_content("#hero-even-tag") or ""
             return ctx, page, errors, hero_tag, hero_en
 
-        live_contexts = {}
-
         def make_page_live(book_key, lesson_no, mobile=False, nce2_version="new"):
             book_no = {"nce1": 1, "nce2": 2, "nce3": 3}[book_key]
             unit_id = uid_map[book_key][str(lesson_no)]
             vp = {"width": 390, "height": 844} if mobile else {"width": 1366, "height": 820}
-            cache_key = "mobile" if mobile else "desktop"
-            ctx = live_contexts.get(cache_key)
-            if ctx is None:
-                ctx = browser.new_context(viewport=vp, is_mobile=mobile, has_touch=mobile)
-                ctx.set_default_timeout(60000)
-                live_contexts[cache_key] = ctx
-            page = ctx.pages[0] if ctx.pages else ctx.new_page()
+            # 每用例独立上下文：避免上一用例页面卸载时回写进度覆盖本用例 localStorage
+            ctx = browser.new_context(viewport=vp, is_mobile=mobile, has_touch=mobile)
+            ctx.set_default_timeout(60000)
+            page = ctx.new_page()
             # 先访问同源的轻量静态文件（不执行 app.js），在目标源上清理并写入本场景所需的 localStorage/sessionStorage
             page.goto(base + "js/video-map.js", wait_until="commit", timeout=90000)
             page.evaluate(
@@ -369,6 +370,8 @@ def main():
             ctx, page, errors, *_ = make_page("nce1", 1)
             try:
                 assert_on_lesson(page, "nce1", 1)
+                # 线上冷启动：等待 refreshCinemaEntry 异步完成，避免读到 index.html 初始文案
+                page.wait_for_selector("#cinema-entry.has-video", timeout=_WAIT_MS)
                 entry_title = page.text_content("#cinema-entry-title")
                 assert "观看本课电影" in entry_title, entry_title
                 assert "has-video" in (page.get_attribute("#cinema-entry", "class") or "")
@@ -398,8 +401,7 @@ def main():
                 page.screenshot(path=str(SHOT_DIR / "01_video_mode_l1.png"))
                 assert not errors, f"JS errors: {errors}"
             finally:
-                if not live_url:
-                    ctx.close()
+                ctx.close()
 
         def case_2():
             ctx, page, errors, *_ = make_page("nce1", 1)
@@ -428,8 +430,7 @@ def main():
                 assert t_after - t_before > 3.5, (t_before, t_after)
                 assert not errors, errors
             finally:
-                if not live_url:
-                    ctx.close()
+                ctx.close()
 
         def case_3():
             ctx, page, errors, *_ = make_page("nce1", 1)
@@ -475,8 +476,7 @@ def main():
                 assert not s_closed["open"] and s_closed["videoPaused"] and s_closed["videoSrc"] == "", s_closed
                 assert not errors, errors
             finally:
-                if not live_url:
-                    ctx.close()
+                ctx.close()
 
         def case_4():
             ctx, page, errors, *_ = make_page("nce1", 5)
@@ -493,8 +493,7 @@ def main():
                 page.screenshot(path=str(SHOT_DIR / "03_fill_l5.png"))
                 assert not errors, errors
             finally:
-                if not live_url:
-                    ctx.close()
+                ctx.close()
 
         def case_5():
             # 默认新生成版：NCE2 L36 应播 2K 原画（第 3 分片）
@@ -517,8 +516,7 @@ def main():
                 page.screenshot(path=str(SHOT_DIR / "04_nce2_l36_new2k.png"))
                 assert not errors, errors
             finally:
-                if not live_url:
-                    ctx.close()
+                ctx.close()
 
         def case_6():
             # 旧版 43 课：NCE2 L32 无视频 -> 自动图片放映
@@ -534,7 +532,7 @@ def main():
                         const imgs = [...document.querySelectorAll('#cinema-frames img.cinema-frame')];
                         return !d.classList.contains('is-video-mode') && imgs.some(i => i.complete && i.naturalWidth > 0);
                     }""",
-                    timeout=25000,
+                    timeout=_WAIT_MS,
                 )
                 wait_audio_playing(page)
                 s = vstate(page)
@@ -550,8 +548,7 @@ def main():
                 page.screenshot(path=str(SHOT_DIR / "05_fallback_no_video.png"))
                 assert not errors, errors
             finally:
-                if not live_url:
-                    ctx.close()
+                ctx.close()
 
         def case_7():
             ctx, page, errors, *_ = make_page("nce3", 1)
@@ -572,8 +569,7 @@ def main():
                 assert (not s2["isVideoMode"]) and "图片" in s2["status"], s2
                 assert not errors, errors
             finally:
-                if not live_url:
-                    ctx.close()
+                ctx.close()
 
         def case_8():
             ctx, page, errors, *_ = make_page("nce1", 1)
@@ -588,8 +584,7 @@ def main():
                 assert not s["open"] and s["videoPaused"] and s["videoSrc"] == "", s
                 assert not errors, errors
             finally:
-                if not live_url:
-                    ctx.close()
+                ctx.close()
 
         def case_9():
             ctx, page, errors, *_ = make_page("nce1", 1, mobile=True)
@@ -621,8 +616,7 @@ def main():
                 page.screenshot(path=str(SHOT_DIR / "06_mobile_switch.png"))
                 assert not errors, errors
             finally:
-                if not live_url:
-                    ctx.close()
+                ctx.close()
 
         def case_10():
             # 设置页选择框：默认新版，切旧版播 1280x720 情景演绎，再切回新版播 2560x1440 原画
@@ -667,8 +661,7 @@ def main():
                 page.screenshot(path=str(SHOT_DIR / "07_settings_version_switch.png"))
                 assert not errors, errors
             finally:
-                if not live_url:
-                    ctx.close()
+                ctx.close()
 
         def case_11():
             # 最后一个分片（第 7 仓）L96 2K 原画播放
@@ -684,8 +677,7 @@ def main():
                     assert s["currentSrc"].startswith("https://dabingbigice.github.io/nce2-2k-video-assets-07/"), s["currentSrc"]
                 assert not errors, errors
             finally:
-                if not live_url:
-                    ctx.close()
+                ctx.close()
 
         run_case("NCE1 L1 点击观看直接进视频画面（蚂蚱园、纯原声、切换栏在进度条下方）", case_1)
         run_case("视频暂停/播放、进度条点击跳转与键盘微调", case_2)

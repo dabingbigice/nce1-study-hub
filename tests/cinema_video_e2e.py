@@ -11,6 +11,8 @@
 7. NCE3（整册无短视频）L1：默认图片放映；点击「电影」保持图片
 8. 切课时自动关闭并清理视频，无后台残留发声
 9. 移动端竖屏下模式切换可见可点、无横向溢出
+10. 短剧播完自动无感跳转下一集并同步切换课文（NCE1 L1→L3、NCE2 L1→L2、末课 L143→L1）
+11. 设置中可关闭自动跳转（默认开启），关闭后播完停留在本课
 """
 from __future__ import annotations
 
@@ -158,7 +160,8 @@ console.log(JSON.stringify(map));
 def vstate(page) -> dict:
     return page.evaluate(
         """() => {
-            const v = document.getElementById('cinema-video');
+            const vs = [...document.querySelectorAll('.cinema-video')];
+            const v = vs.find(el => !el.classList.contains('is-standby') && !el.hidden) || document.getElementById('cinema-video');
             const a = document.getElementById('native-audio');
             const dlg = document.getElementById('cinema-dialog');
             const tb = document.getElementById('cinema-timeline').getBoundingClientRect();
@@ -166,6 +169,7 @@ def vstate(page) -> dict:
             return {
                 open: dlg.open,
                 isVideoMode: dlg.classList.contains('is-video-mode'),
+                activeVideoId: v ? v.id : '',
                 videoHidden: v.hidden,
                 videoSrc: v.getAttribute('src') || '',
                 currentSrc: v.currentSrc || '',
@@ -198,8 +202,9 @@ _WAIT_MS = 60000  # 线上 2K 分片 CDN 带宽受限时统一放宽等待
 def wait_video_playing(page, timeout_ms=None):
     page.wait_for_function(
         """() => {
-            const v = document.getElementById('cinema-video');
-            return v && !v.hidden && v.readyState >= 2 && !v.paused && v.currentTime > 0.15;
+            const vs = [...document.querySelectorAll('.cinema-video')];
+            const v = vs.find(el => !el.classList.contains('is-standby') && !el.hidden);
+            return v && v.readyState >= 2 && !v.paused && v.currentTime > 0.15;
         }""",
         timeout=timeout_ms or _WAIT_MS,
     )
@@ -258,7 +263,29 @@ def main():
         launch_kw = {"headless": True, "args": ["--disable-dev-shm-usage"]}
         if proxy:
             launch_kw["proxy"] = {"server": proxy, "bypass": "localhost,127.0.0.1"}
-        browser = p.chromium.launch(**launch_kw)
+        browser = None
+        launch_errors = []
+        for exe in [
+            os.environ.get("PLAYWRIGHT_CHROMIUM_EXECUTABLE", ""),
+            r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+            r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+            r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+            r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+        ]:
+            if not exe or not os.path.isfile(exe):
+                continue
+            try:
+                browser = p.chromium.launch(**launch_kw, executable_path=exe)
+                break
+            except Exception as e:
+                launch_errors.append(f"{exe}: {e}")
+        if browser is None:
+            try:
+                browser = p.chromium.launch(**launch_kw)
+            except Exception as e:
+                if launch_errors:
+                    raise RuntimeError("; ".join(launch_errors + [str(e)]))
+                raise
 
         def make_page(book_key, lesson_no, mobile=False, nce2_version="new"):
             if live_url:
@@ -679,6 +706,178 @@ def main():
             finally:
                 ctx.close()
 
+        def case_12():
+            # 短剧播完自动无感跳转下一集（NCE1 L1 -> L3），课文同步切换
+            ctx, page, errors, *_ = make_page("nce1", 1)
+            try:
+                assert_on_lesson(page, "nce1", 1)
+                page.click("#cinema-entry")
+                wait_video_playing(page)
+                s0 = vstate(page)
+                assert "lesson001-mzy.mp4" in s0["videoSrc"], s0["videoSrc"]
+                # 跳到片尾前 2 秒，触发下一集预加载
+                page.evaluate(
+                    """() => {
+                        const vs = [...document.querySelectorAll('.cinema-video')];
+                        const v = vs.find(el => !el.classList.contains('is-standby') && !el.hidden);
+                        v.currentTime = Math.max(0, (v.duration || 25) - 2.2);
+                    }"""
+                )
+                page.wait_for_function(
+                    """() => {
+                        const n = document.getElementById('cinema-video-next');
+                        return n && (n.getAttribute('src') || '').includes('lesson003-mzy.mp4');
+                    }""",
+                    timeout=10000,
+                )
+                # 等待播完并自动切换到下一集
+                page.wait_for_function(
+                    """() => (document.getElementById('cinema-title').textContent || '').includes('Lesson 3')""",
+                    timeout=20000,
+                )
+                page.wait_for_function(
+                    """() => {
+                        const vs = [...document.querySelectorAll('.cinema-video')];
+                        const active = vs.find(v => !v.classList.contains('is-standby') && !v.hidden);
+                        return active && (active.getAttribute('src') || '').includes('lesson003-mzy.mp4')
+                            && !active.paused && active.currentTime > 0.1;
+                    }""",
+                    timeout=20000,
+                )
+                page.wait_for_timeout(700)  # 等旧视频层淡出清理完成
+                s1 = vstate(page)
+                assert s1["open"] and s1["isVideoMode"], s1
+                assert "Lesson 3" in (page.text_content("#cinema-title") or ""), page.text_content("#cinema-title")
+                assert "lesson003-mzy.mp4" in s1["videoSrc"], s1["videoSrc"]
+                assert s1["audioPaused"], "视频续播时课文录音不应出声"
+                assert_on_lesson(page, "nce1", 3)
+                assert page.evaluate("document.getElementById('hero-watermark').textContent") == "03"
+                assert "自动切换" in s1["status"] or "Lesson 3" in s1["status"], s1["status"]
+                # 旧视频层清理完毕（standby 层无残留 src）
+                leftover = page.evaluate(
+                    """() => [...document.querySelectorAll('.cinema-video')]
+                        .filter(v => v.classList.contains('is-standby'))
+                        .map(v => v.getAttribute('src') || '')"""
+                )
+                assert all(not x for x in leftover), leftover
+                page.screenshot(path=str(SHOT_DIR / "09_auto_next_nce1_l3.png"))
+                assert not errors, f"JS errors: {errors}"
+            finally:
+                ctx.close()
+
+        def case_13():
+            # NCE2 新版本（一课一视频）播完 L1 -> L2 自动跳转，课文同步
+            ctx, page, errors, *_ = make_page("nce2", 1)
+            try:
+                assert_on_lesson(page, "nce2", 1)
+                page.click("#cinema-entry")
+                wait_video_playing(page)
+                page.evaluate(
+                    """() => {
+                        const vs = [...document.querySelectorAll('.cinema-video')];
+                        const v = vs.find(el => !el.classList.contains('is-standby') && !el.hidden);
+                        v.currentTime = Math.max(0, (v.duration || 80) - 2.2);
+                    }"""
+                )
+                page.wait_for_function(
+                    """() => (document.getElementById('cinema-title').textContent || '').includes('Lesson 2')""",
+                    timeout=30000,
+                )
+                page.wait_for_function(
+                    """() => {
+                        const vs = [...document.querySelectorAll('.cinema-video')];
+                        const active = vs.find(v => !v.classList.contains('is-standby') && !v.hidden);
+                        return active && (active.getAttribute('src') || '').includes('lesson002.mp4')
+                            && !active.paused && active.currentTime > 0.1;
+                    }""",
+                    timeout=30000,
+                )
+                s1 = vstate(page)
+                assert s1["open"] and s1["isVideoMode"], s1
+                assert s1["videoW"] == 2560 and s1["videoH"] == 1440, (s1["videoW"], s1["videoH"])
+                assert s1["audioPaused"]
+                assert_on_lesson(page, "nce2", 2)
+                assert not errors, f"JS errors: {errors}"
+            finally:
+                ctx.close()
+
+        def case_14():
+            # 最后一集播完自动回到第一集继续连播（NCE1 L143 -> L1）
+            ctx, page, errors, *_ = make_page("nce1", 143)
+            try:
+                assert_on_lesson(page, "nce1", 143)
+                page.click("#cinema-entry")
+                wait_video_playing(page)
+                page.evaluate(
+                    """() => {
+                        const vs = [...document.querySelectorAll('.cinema-video')];
+                        const v = vs.find(el => !el.classList.contains('is-standby') && !el.hidden);
+                        v.currentTime = Math.max(0, (v.duration || 44) - 2.2);
+                    }"""
+                )
+                page.wait_for_function(
+                    """() => (document.getElementById('cinema-title').textContent || '').includes('Lesson 1 ')""",
+                    timeout=20000,
+                )
+                page.wait_for_function(
+                    """() => {
+                        const vs = [...document.querySelectorAll('.cinema-video')];
+                        const active = vs.find(v => !v.classList.contains('is-standby') && !v.hidden);
+                        return active && (active.getAttribute('src') || '').includes('lesson001-mzy.mp4')
+                            && !active.paused && active.currentTime > 0.1;
+                    }""",
+                    timeout=20000,
+                )
+                s1 = vstate(page)
+                assert s1["open"] and s1["isVideoMode"], s1
+                assert "回到" in s1["status"] or "Lesson 1" in s1["status"], s1["status"]
+                assert_on_lesson(page, "nce1", 1)
+                assert not errors, f"JS errors: {errors}"
+            finally:
+                ctx.close()
+
+        def case_15():
+            # 设置中关闭自动跳转：播完停留在本课，不预加载下一集
+            ctx, page, errors, *_ = make_page("nce1", 1)
+            try:
+                assert_on_lesson(page, "nce1", 1)
+                page.click("#open-settings-btn")
+                page.wait_for_selector("#settings-dialog[open]", timeout=8000)
+                assert page.is_checked("#cinema-autonext-toggle"), "自动跳转默认应开启"
+                page.uncheck("#cinema-autonext-toggle")
+                saved = page.evaluate("JSON.parse(localStorage.getItem('nce1-study-settings-v1')).cinemaAutoNext")
+                assert saved is False, saved
+                page.keyboard.press("Escape")
+                page.wait_for_function("!document.getElementById('settings-dialog').open", timeout=8000)
+                page.click("#cinema-entry")
+                wait_video_playing(page)
+                page.evaluate(
+                    """() => {
+                        const vs = [...document.querySelectorAll('.cinema-video')];
+                        const v = vs.find(el => !el.classList.contains('is-standby') && !el.hidden);
+                        v.currentTime = Math.max(0, (v.duration || 25) - 1.2);
+                    }"""
+                )
+                page.wait_for_function(
+                    """() => {
+                        const vs = [...document.querySelectorAll('.cinema-video')];
+                        const v = vs.find(el => !el.classList.contains('is-standby') && !el.hidden);
+                        return v && v.ended;
+                    }""",
+                    timeout=15000,
+                )
+                page.wait_for_timeout(800)
+                s = vstate(page)
+                assert s["open"] and s["isVideoMode"], s
+                assert "Lesson 1" in (page.text_content("#cinema-title") or ""), page.text_content("#cinema-title")
+                assert_on_lesson(page, "nce1", 1)
+                assert "播放完毕" in s["status"], s["status"]
+                standby = page.evaluate("document.getElementById('cinema-video-next').getAttribute('src') || ''")
+                assert "lesson003" not in standby, standby
+                assert not errors, f"JS errors: {errors}"
+            finally:
+                ctx.close()
+
         run_case("NCE1 L1 点击观看直接进视频画面（蚂蚱园、纯原声、切换栏在进度条下方）", case_1)
         run_case("视频暂停/播放、进度条点击跳转与键盘微调", case_2)
         run_case("图片 <-> 电影来回切换、断点记忆与关闭清理", case_3)
@@ -690,6 +889,10 @@ def main():
         run_case("移动端竖屏切换可用且无横向溢出", case_9)
         run_case("设置页版本选择框：默认新版，新旧互切画质与映射正确", case_10)
         run_case("NCE2 L96 最后一个分片 2K 原画播放", case_11)
+        run_case("NCE1 L1 播完自动无感跳转 L3 并同步课文", case_12)
+        run_case("NCE2 L1 播完自动无感跳转 L2 并同步课文", case_13)
+        run_case("NCE1 L143 播完自动回到 L1 继续连播", case_14)
+        run_case("设置关闭自动跳转后播完停留在本课", case_15)
 
         browser.close()
 

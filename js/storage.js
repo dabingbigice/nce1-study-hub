@@ -321,6 +321,7 @@
         shadowGapRatio: 1.2,
         autoScroll: true,
         autoChain: true,
+        cinemaAutoNext: true,
         nce2VideoVersion: "new"
       },
       safeReadJSON(lsSettingsKey(), {})

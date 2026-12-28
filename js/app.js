@@ -192,6 +192,7 @@
     ttsAccentGroup: $("tts-accent-group"),
     accentBtns: Array.from(document.querySelectorAll("#tts-accent-group [data-accent]")),
     nce2VideoVersionSelect: $("nce2-video-version-select"),
+    cinemaAutoNextToggle: $("cinema-autonext-toggle"),
 
     timeCurrent: $("time-current"),
     timeTotal: $("time-total"),
@@ -326,6 +327,7 @@
     cinemaStage: $("cinema-stage"),
     cinemaFrames: $("cinema-frames"),
     cinemaVideo: $("cinema-video"),
+    cinemaVideoNext: $("cinema-video-next"),
     cinemaVeil: $("cinema-veil"),
     cinemaTitle: $("cinema-title"),
     cinemaKicker: $("cinema-kicker"),
@@ -867,10 +869,11 @@
      ------------------------------------------------------------------------ */
   let loadUnitSeq = 0;
 
-  async function loadUnit(unitId, autoFocusHeading = false) {
+  async function loadUnit(unitId, autoFocusHeading = false, options = {}) {
     // 快速连续切课时只允许最后一次加载继续写入状态，避免旧课的音频/字幕异步返回后覆盖新课文
     const loadSeq = ++loadUnitSeq;
-    closeCinema({ keepPlaying: true });
+    // 剧场自动连播下一集时传入 keepCinema: true，课文后台切换但放映不中断
+    if (!options.keepCinema) closeCinema({ keepPlaying: true });
     stopAllPlayback();
     resetABLoop();
     state.autoChainPlays = 0;
@@ -4799,8 +4802,25 @@
       if (dom.nce2VideoVersionSelect) {
         dom.nce2VideoVersionSelect.value = getActiveVideoVersion("nce2");
       }
+      if (dom.cinemaAutoNextToggle) {
+        dom.cinemaAutoNextToggle.checked = isCinemaAutoNextEnabled();
+      }
       dom.settingsDialog.showModal();
     });
+
+    if (dom.cinemaAutoNextToggle) {
+      dom.cinemaAutoNextToggle.addEventListener("change", (e) => {
+        state.settings.cinemaAutoNext = Boolean(e.target.checked);
+        Storage.saveSettings(state.settings);
+        if (!state.settings.cinemaAutoNext) {
+          // 关闭时立即取消下一集预加载，避免后台继续下载
+          if (cinema.open && cinema.mode === "video") resetCinemaNextPreload();
+        }
+        announce(state.settings.cinemaAutoNext
+          ? "已开启短剧播完自动跳转下一集"
+          : "已关闭短剧播完自动跳转下一集");
+      });
+    }
 
     if (dom.nce2VideoVersionSelect) {
       dom.nce2VideoVersionSelect.addEventListener("change", (e) => {
@@ -4995,6 +5015,8 @@
   const CINEMA_FADE_MS = 1600;    // 与 cinema.css 的 opacity transition 时长保持一致
   const CINEMA_FADE_CLEANUP_MS = 1950;
   const CINEMA_VEIL_MAX = 0.36;   // 过渡中点轻微压暗，柔化两图重叠与亮度跳变
+  const CINEMA_AUTONEXT_PRELOAD_LEAD = 10; // 片尾前 10 秒开始预加载下一集，实现无感切换
+  const CINEMA_AUTONEXT_FADE_MS = 450;     // 与 cinema.css 视频层交叉淡入淡出时长一致
   const cinemaSceneCache = new Map();
   const cinema = {
     open: false,
@@ -5012,6 +5034,9 @@
     videoWantPlay: false,
     videoLoadTimer: 0,
     videoStatusTimer: 0,
+    videoSlot: 0,
+    nextPreload: null,
+    advanceToken: 0,
     scenesReady: false,
     imagePendingAutoplay: false,
     scenes: [],
@@ -5552,6 +5577,11 @@
      - 无匹配短视频：默认图片放映；点击「电影」给出提示并保持图片模式
      - 进度条下方提供「图片 / 电影」切换；同课多版本提供「换一版」
      ------------------------------------------------------------------------ */
+  // 短剧播完自动跳转下一集：默认开启，可在设置中关闭
+  function isCinemaAutoNextEnabled() {
+    return !(state.settings && state.settings.cinemaAutoNext === false);
+  }
+
   // 第二册Film版本：默认新生成版（2K 原画 96 课），可在设置中切回旧版（情景演绎 43 课）
   function getActiveVideoVersion(bookDir) {
     if (bookDir === "nce2") {
@@ -5576,6 +5606,92 @@
     if (!bookMap) return [];
     const list = bookMap[String(unit.odd)];
     return Array.isArray(list) ? list.slice() : [];
+  }
+
+  // 双视频层：active 层负责当前播放，standby 层预加载下一集；切换时交叉淡入淡出
+  function activeCinemaVideo() {
+    if (cinema.videoSlot === 1 && dom.cinemaVideoNext) return dom.cinemaVideoNext;
+    return dom.cinemaVideo;
+  }
+
+  function standbyCinemaVideo() {
+    if (cinema.videoSlot === 1) return dom.cinemaVideo;
+    return dom.cinemaVideoNext || dom.cinemaVideo;
+  }
+
+  // 找到本册当前课之后下一集「有短视频」的课文；最后一集播完后回到第一集继续连播
+  function findNextCinemaUnit(unitId) {
+    const idx = LESSONS.findIndex((u) => u.id === unitId);
+    if (idx < 0) return null;
+    for (let step = 1; step <= LESSONS.length; step++) {
+      const wrapped = idx + step >= LESSONS.length;
+      const unit = LESSONS[(idx + step) % LESSONS.length];
+      const videos = getCinemaVideos(unit);
+      if (videos.length) return { unit, videos, wrapped };
+    }
+    return null;
+  }
+
+  function resetCinemaNextPreload() {
+    cinema.nextPreload = null;
+    const s = standbyCinemaVideo();
+    if (!s) return;
+    s.classList.remove("is-enter", "is-leaving");
+    s.classList.add("is-standby");
+    try { s.pause(); } catch (e) {}
+    s.removeAttribute("src");
+    s.removeAttribute("poster");
+    try { s.load(); } catch (e) {}
+  }
+
+  function preloadNextCinemaVideo() {
+    if (!cinema.open || cinema.mode !== "video") return;
+    const target = findNextCinemaUnit(cinema.unitId);
+    if (!target) return;
+    const s = standbyCinemaVideo();
+    const item = target.videos[0];
+    if (!s || !item) return;
+    // 同一目标只预加载一次（失败也不在每一帧重复重试）
+    if (cinema.nextPreload && cinema.nextPreload.unitId === target.unit.id) return;
+    const bases = cinemaVideoCandidateBases(item);
+    const candidates = bases.map((b) => b + item.src);
+    const posters = bases.map((b) => b + (item.poster || ""));
+    if (!candidates.length) return;
+    cinema.nextPreload = {
+      unitId: target.unit.id,
+      wrapped: target.wrapped,
+      videos: target.videos,
+      item,
+      candidates,
+      posters,
+      candidateIdx: 0,
+      ready: false,
+      failed: false
+    };
+    s.classList.remove("is-enter", "is-leaving");
+    s.classList.add("is-standby");
+    s.hidden = false;
+    s.preload = "auto";
+    if (posters[0]) s.poster = posters[0];
+    else s.removeAttribute("poster");
+    s.src = candidates[0];
+    try { s.load(); } catch (e) {}
+  }
+
+  function handleCinemaPreloadFailure() {
+    const pre = cinema.nextPreload;
+    const s = standbyCinemaVideo();
+    if (!pre || !s || pre.failed) return;
+    if (pre.candidateIdx + 1 < pre.candidates.length) {
+      pre.candidateIdx++;
+      const poster = pre.posters[pre.candidateIdx];
+      if (poster) s.poster = poster;
+      else s.removeAttribute("poster");
+      s.src = pre.candidates[pre.candidateIdx];
+      try { s.load(); } catch (e) {}
+      return;
+    }
+    pre.failed = true;
   }
 
   function isLocalCinemaPage() {
@@ -5627,7 +5743,7 @@
   function isCinemaPlaying() {
     if (!cinema.open) return false;
     if (cinema.mode === "video") {
-      const v = dom.cinemaVideo;
+      const v = activeCinemaVideo();
       return Boolean(v && !v.paused && !v.ended);
     }
     return state.sourceMode === "official" && dom.audio && !dom.audio.paused && !dom.audio.ended;
@@ -5646,6 +5762,7 @@
     const isVideo = cinema.mode === "video";
     if (dom.cinemaDialog) dom.cinemaDialog.classList.toggle("is-video-mode", isVideo);
     if (dom.cinemaVideo) dom.cinemaVideo.hidden = !isVideo;
+    if (dom.cinemaVideoNext) dom.cinemaVideoNext.hidden = !isVideo;
     for (const [btn, active] of [[dom.cinemaModeImageBtn, !isVideo], [dom.cinemaModeVideoBtn, isVideo]]) {
       if (!btn) continue;
       btn.classList.toggle("is-active", active);
@@ -5667,7 +5784,7 @@
   }
 
   function applyCinemaVideoCandidate() {
-    const v = dom.cinemaVideo;
+    const v = activeCinemaVideo();
     if (!v || !cinema.open || cinema.mode !== "video") return;
     const src = cinema.videoCandidates[cinema.videoCandidateIdx] || "";
     const poster = cinema.videoPosters[cinema.videoCandidateIdx] || "";
@@ -5699,7 +5816,7 @@
 
   function loadCurrentCinemaVideo({ resumeTime = 0, autoplay = true } = {}) {
     const item = cinema.videos[cinema.videoIndex];
-    const v = dom.cinemaVideo;
+    const v = activeCinemaVideo();
     if (!item || !v) return;
     const bases = cinemaVideoCandidateBases(item);
     cinema.videoCandidates = bases.map((b) => b + item.src);
@@ -5718,7 +5835,7 @@
     if (!cinema.open || cinema.mode !== "video") return;
     clearTimeout(cinema.videoLoadTimer);
     cinema.videoLoadTimer = 0;
-    const v = dom.cinemaVideo;
+    const v = activeCinemaVideo();
     const pos = v && Number.isFinite(v.currentTime) ? v.currentTime : 0;
     if (cinema.videoCandidateIdx + 1 < cinema.videoCandidates.length) {
       cinema.videoCandidateIdx++;
@@ -5745,6 +5862,9 @@
     cinema.mode = "video";
     cinema.imagePendingAutoplay = false;
     cinema.playingUI = null;
+    resetCinemaNextPreload();
+    const active = activeCinemaVideo();
+    if (active) active.classList.remove("is-standby", "is-enter", "is-leaving");
     syncCinemaModeChrome();
     updateCinemaVideoCounter();
     const item = cinema.videos[cinema.videoIndex];
@@ -5783,13 +5903,14 @@
 
   function enterCinemaImageMode({ autoplay = true } = {}) {
     if (!cinema.open) return false;
-    const v = dom.cinemaVideo;
+    const v = activeCinemaVideo();
     const curItem = cinema.videos[cinema.videoIndex];
     if (v && curItem && Number.isFinite(v.currentTime)) {
       cinema.videoPositions[curItem.id] = v.currentTime;
     }
     cinema.videoWantPlay = false;
     if (v) v.pause();
+    resetCinemaNextPreload();
     clearTimeout(cinema.videoLoadTimer);
     cinema.videoLoadTimer = 0;
 
@@ -5822,7 +5943,7 @@
 
   function cycleCinemaVideoVersion() {
     if (!cinema.open || cinema.videos.length < 2) return;
-    const cur = dom.cinemaVideo;
+    const cur = activeCinemaVideo();
     const curItem = cinema.videos[cinema.videoIndex];
     if (cur && curItem && Number.isFinite(cur.currentTime)) {
       cinema.videoPositions[curItem.id] = cur.currentTime;
@@ -5840,11 +5961,128 @@
     showCinemaControls(true);
   }
 
+  // 短剧播完自动无感跳转到下一集：课文同步切换 + 双视频层交叉淡入淡出 + 自动续播
+  function advanceCinemaToNextLesson() {
+    if (!cinema.open || cinema.mode !== "video") return false;
+    const target = findNextCinemaUnit(cinema.unitId);
+    if (!target) return false;
+    const nextUnit = target.unit;
+    const nextVideos = target.videos;
+    const item = nextVideos[0];
+    if (!item) return false;
+    const token = ++cinema.advanceToken;
+
+    const oldItem = cinema.videos[cinema.videoIndex];
+    if (oldItem) cinema.videoPositions[oldItem.id] = 0;
+
+    // 1) 课文同步跳到下一课（keepCinema 保持剧场弹窗、全屏与播放不中断）
+    loadUnit(nextUnit.id, false, { keepCinema: true }).catch(() => {});
+
+    // 2) 剧场状态切到下一集
+    cinema.unitId = nextUnit.id;
+    cinema.videos = nextVideos;
+    cinema.videoIndex = 0;
+    cinema.videoPositions = {};
+    cinema.scenes = [];
+    cinema.scenesReady = false;
+    cinema.index = -1;
+    cinema.playingUI = null;
+    clearCinemaLayers();
+    cinema.baseTitle = `${lessonLabel(nextUnit)} · ${nextUnit.titleEn}`;
+    if (dom.cinemaTitle) dom.cinemaTitle.textContent = cinema.baseTitle;
+    updateCinemaVideoCounter();
+    syncCinemaModeChrome();
+    setCinemaStatus(
+      target.wrapped
+        ? `已播完最后一集，自动回到 ${lessonLabel(nextUnit)} 继续播放`
+        : `已自动切换下一集：${lessonLabel(nextUnit)} ${nextUnit.titleEn}`,
+      5000
+    );
+    // 下一课分镜后台准备，随时可切回图片放映
+    ensureCinemaScenes(nextUnit);
+
+    const pre = cinema.nextPreload;
+    const standby = standbyCinemaVideo();
+    const oldActive = activeCinemaVideo();
+    const preloadUsable = Boolean(
+      pre && !pre.failed && standby && pre.unitId === nextUnit.id &&
+      pre.candidates && standby.getAttribute("src") === pre.candidates[pre.candidateIdx]
+    );
+
+    if (preloadUsable) {
+      // 3) 双视频层无缝交叉淡入：旧画面停在最后一帧，新集在独立层上就绪即播
+      cinema.nextPreload = null;
+      oldActive.classList.add("is-leaving");
+      standby.classList.remove("is-standby", "is-leaving");
+      standby.classList.add("is-enter");
+      standby.hidden = false;
+      cinema.videoSlot = cinema.videoSlot === 1 ? 0 : 1;
+      cinema.videoCandidates = pre.candidates.slice();
+      cinema.videoPosters = pre.posters.slice();
+      cinema.videoCandidateIdx = pre.candidateIdx || 0;
+      cinema.videoResumeTime = 0;
+      cinema.videoWantPlay = true;
+      try { standby.currentTime = 0; } catch (e) {}
+      void standby.offsetWidth;
+      requestAnimationFrame(() => {
+        if (cinema.open && activeCinemaVideo() === standby) standby.classList.remove("is-enter");
+      });
+      const p = standby.play();
+      if (p && typeof p.catch === "function") {
+        p.catch(() => {
+          if (!cinema.open || cinema.mode !== "video" || activeCinemaVideo() !== standby) return;
+          if (standby.paused) {
+            cinema.videoWantPlay = false;
+            setCinemaStatus("下一集已就绪，点击播放按钮继续观看");
+            showCinemaControls(false);
+          }
+        });
+      }
+      clearTimeout(cinema.videoLoadTimer);
+      cinema.videoLoadTimer = setTimeout(() => {
+        cinema.videoLoadTimer = 0;
+        if (cinema.open && cinema.mode === "video" && activeCinemaVideo() === standby && standby.readyState < 2) {
+          handleCinemaVideoFailure();
+        }
+      }, 18000);
+      setTimeout(() => {
+        if (cinema.advanceToken !== token) return;
+        if (activeCinemaVideo() === standby) {
+          try { oldActive.pause(); } catch (e) {}
+          oldActive.classList.remove("is-leaving", "is-enter");
+          oldActive.classList.add("is-standby");
+          oldActive.hidden = true;
+          oldActive.removeAttribute("src");
+          oldActive.removeAttribute("poster");
+          try { oldActive.load(); } catch (e) {}
+        }
+      }, CINEMA_AUTONEXT_FADE_MS + 60);
+      syncCinemaUI();
+      showCinemaControls(true);
+      return true;
+    }
+
+    // 预加载不可用（网络慢/未触发）：弹窗不关闭，直接加载下一集并自动播放
+    cinema.nextPreload = null;
+    if (standby && standby !== oldActive) {
+      standby.classList.remove("is-enter", "is-leaving");
+      standby.classList.add("is-standby");
+      standby.hidden = true;
+      standby.removeAttribute("src");
+      standby.removeAttribute("poster");
+      try { standby.load(); } catch (e) {}
+    }
+    if (oldActive) oldActive.classList.remove("is-leaving", "is-enter");
+    loadCurrentCinemaVideo({ resumeTime: 0, autoplay: true });
+    showCinemaControls(true);
+    return true;
+  }
+
   function seekCinemaByRatio(ratio) {
     if (!cinema.open) return;
     const r = Math.max(0, Math.min(1, Number(ratio) || 0));
-    if (cinema.mode === "video" && dom.cinemaVideo) {
-      const v = dom.cinemaVideo;
+    if (cinema.mode === "video" && activeCinemaVideo()) {
+      const v = activeCinemaVideo();
       const item = cinema.videos[cinema.videoIndex];
       const dur = Number.isFinite(v.duration) && v.duration > 0 ? v.duration : (item && Number(item.duration)) || 0;
       if (dur > 0) {
@@ -5989,8 +6227,8 @@
 
   function toggleCinemaPlayback() {
     if (!cinema.open) return;
-    if (cinema.mode === "video" && dom.cinemaVideo) {
-      const v = dom.cinemaVideo;
+    if (cinema.mode === "video" && activeCinemaVideo()) {
+      const v = activeCinemaVideo();
       if (v.paused || v.ended) {
         if (v.ended) { try { v.currentTime = 0; } catch (e) {} }
         cinema.videoWantPlay = true;
@@ -6029,7 +6267,7 @@
   function syncCinemaUI() {
     if (!cinema.open) return;
     if (cinema.mode === "video") {
-      const v = dom.cinemaVideo;
+      const v = activeCinemaVideo();
       if (!v) return;
       const playing = !v.paused && !v.ended;
       if (playing !== cinema.playingUI) {
@@ -6048,6 +6286,10 @@
       const timeText = formatTime(t) + " / " + (dur ? formatTime(dur) : "00:00");
       if (dom.cinemaTime.textContent !== timeText) dom.cinemaTime.textContent = timeText;
       if (item && t > 0) cinema.videoPositions[item.id] = t;
+      // 接近片尾时提前在备用视频层预加载下一集，播完即可无缝起播
+      if (isCinemaAutoNextEnabled() && dur > 0 && !v.ended && !cinema.nextPreload && dur - t <= CINEMA_AUTONEXT_PRELOAD_LEAD) {
+        preloadNextCinemaVideo();
+      }
       if (Math.abs(cinema.veil) > 0.001) {
         cinema.veil = 0;
         dom.cinemaVeil.style.opacity = "0";
@@ -6173,6 +6415,15 @@
     cinema.switchToken = 0;
     cinema.playingUI = null;
     cinema.preload = new Map();
+    cinema.videoSlot = 0;
+    cinema.nextPreload = null;
+    cinema.advanceToken++;
+    for (const v of [dom.cinemaVideo, dom.cinemaVideoNext]) {
+      if (!v) continue;
+      v.classList.remove("is-enter", "is-leaving");
+      v.classList.toggle("is-standby", v !== dom.cinemaVideo);
+      v.hidden = true;
+    }
     cinema.wasPlayingBefore = Boolean(dom.audio && !dom.audio.paused && !dom.audio.ended);
     clearCinemaLayers();
 
@@ -6235,16 +6486,21 @@
     clearTimeout(cinema.videoStatusTimer);
     cinema.videoStatusTimer = 0;
     cinema.switchToken++;
+    cinema.advanceToken++;
     cinema.preload.clear();
     clearCinemaLayers();
-    const v = dom.cinemaVideo;
-    if (v) {
+    for (const v of [dom.cinemaVideo, dom.cinemaVideoNext]) {
+      if (!v) continue;
       v.pause();
+      v.classList.remove("is-enter", "is-leaving");
+      v.classList.add("is-standby");
       v.removeAttribute("src");
       v.removeAttribute("poster");
       try { v.load(); } catch (e) {}
       v.hidden = true;
     }
+    cinema.videoSlot = 0;
+    cinema.nextPreload = null;
     cinema.mode = "image";
     cinema.videos = [];
     cinema.videoPositions = {};
@@ -6588,7 +6844,7 @@
         e.preventDefault();
         e.stopPropagation();
         const isVideo = cinema.mode === "video";
-        const media = isVideo ? dom.cinemaVideo : dom.audio;
+        const media = isVideo ? activeCinemaVideo() : dom.audio;
         const dur = media && Number.isFinite(media.duration) ? media.duration : 0;
         if (!dur) return;
         let next = Number(media.currentTime) || 0;
@@ -6602,10 +6858,12 @@
     }
 
     // 短视频元素事件：同步播放 UI、记忆断点、多线路故障转移、全失败回退图片
-    const videoEl = dom.cinemaVideo;
-    if (videoEl) {
+    // 双视频层（当前播放 + 下一集预加载）共用同一套事件处理，仅 active 层驱动界面与续播
+    const bindCinemaVideoEvents = (videoEl) => {
+      if (!videoEl) return;
+      const isActive = () => videoEl === activeCinemaVideo();
       videoEl.addEventListener("loadedmetadata", () => {
-        if (!cinema.open || cinema.mode !== "video") return;
+        if (!cinema.open || cinema.mode !== "video" || !isActive()) return;
         clearTimeout(cinema.videoLoadTimer);
         cinema.videoLoadTimer = 0;
         const resume = Number(cinema.videoResumeTime) || 0;
@@ -6615,8 +6873,20 @@
         }
         syncCinemaUI();
       });
+      const markPreloadReady = () => {
+        if (!cinema.open || cinema.mode !== "video" || isActive()) return;
+        const pre = cinema.nextPreload;
+        if (!pre || videoEl !== standbyCinemaVideo()) return;
+        if (pre.candidates && videoEl.getAttribute("src") === pre.candidates[pre.candidateIdx]) {
+          pre.ready = true;
+        }
+      };
       videoEl.addEventListener("loadeddata", () => {
         if (!cinema.open || cinema.mode !== "video") return;
+        if (!isActive()) {
+          markPreloadReady();
+          return;
+        }
         clearTimeout(cinema.videoLoadTimer);
         cinema.videoLoadTimer = 0;
         if (dom.cinemaModeStatus && dom.cinemaModeStatus.textContent.indexOf("加载") !== -1) {
@@ -6628,8 +6898,9 @@
         }
         syncCinemaUI();
       });
+      videoEl.addEventListener("canplay", markPreloadReady);
       videoEl.addEventListener("playing", () => {
-        if (!cinema.open || cinema.mode !== "video") return;
+        if (!cinema.open || cinema.mode !== "video" || !isActive()) return;
         cinema.videoWantPlay = true;
         clearTimeout(cinema.videoLoadTimer);
         cinema.videoLoadTimer = 0;
@@ -6637,15 +6908,17 @@
         showCinemaControls(true);
       });
       videoEl.addEventListener("pause", () => {
-        if (!cinema.open || cinema.mode !== "video") return;
+        if (!cinema.open || cinema.mode !== "video" || !isActive()) return;
         syncCinemaUI();
         if (!videoEl.ended) showCinemaControls(false);
       });
       videoEl.addEventListener("ended", () => {
-        if (!cinema.open || cinema.mode !== "video") return;
+        if (!cinema.open || cinema.mode !== "video" || !isActive()) return;
         cinema.videoWantPlay = false;
         const item = cinema.videos[cinema.videoIndex];
         if (item) cinema.videoPositions[item.id] = 0;
+        // 短剧播完：自动跳转下一集，课文同步切换，放映不中断（可在设置中关闭）
+        if (isCinemaAutoNextEnabled() && advanceCinemaToNextLesson()) return;
         syncCinemaUI();
         showCinemaControls(false);
         setCinemaStatus("本片播放完毕 · 点播放重看，或切换图片 / 版本", 6000);
@@ -6654,9 +6927,15 @@
         if (!cinema.open || cinema.mode !== "video") return;
         // src 被 closeCinema 清空时的 error 忽略（mode/open 已先行复位）
         if (!videoEl.getAttribute("src")) return;
+        if (!isActive()) {
+          if (videoEl === standbyCinemaVideo()) handleCinemaPreloadFailure();
+          return;
+        }
         handleCinemaVideoFailure();
       });
-    }
+    };
+    bindCinemaVideoEvents(dom.cinemaVideo);
+    bindCinemaVideoEvents(dom.cinemaVideoNext);
 
     dom.cinemaStage.addEventListener("click", (e) => {
       if (e.target.closest && e.target.closest("button, a, [role='slider'], .cinema-mode-bar")) return;

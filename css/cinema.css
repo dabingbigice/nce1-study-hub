@@ -488,6 +488,18 @@
   object-fit: contain;
   object-position: center;
   background: #000;
+  transition: opacity 0.45s cubic-bezier(0.37, 0, 0.63, 1);
+}
+
+/* 双视频层无缝切换：standby 层静默预加载下一集，enter/leaving 负责交叉淡入淡出 */
+.cinema-video.is-standby {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.cinema-video.is-enter,
+.cinema-video.is-leaving {
+  opacity: 0;
 }
 
 /* 视频模式把播放框收进「顶部标题栏」与「底部进度/切换栏」之间的安全区：

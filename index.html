@@ -21,7 +21,7 @@
   <link rel="stylesheet" href="css/themes.css?v=20261223d">
   <link rel="stylesheet" href="css/themes-extra.css">
   <link rel="stylesheet" href="css/themes-pro.css?v=20261223d">
-  <link rel="stylesheet" href="css/cinema.css?v=20261226a">
+  <link rel="stylesheet" href="css/cinema.css?v=20261228a">
   <link rel="stylesheet" href="css/lesson-backdrop.css?v=20261223i">
   <link rel="stylesheet" href="css/sidebar-collapse.css">
   <link rel="stylesheet" href="css/words.css?v=20261223e">
@@ -779,6 +779,16 @@
         </div>
 
         <div class="setting-group">
+          <div class="setting-switch-row">
+            <div class="setting-switch-text">
+              <label class="setting-label" for="cinema-autonext-toggle">短剧播完自动跳转下一集</label>
+              <p class="setting-hint" id="cinema-autonext-hint">开启后本课短剧播完自动无缝进入下一集，课文同步切换并继续播放；关闭后播完停留在本课（默认开启）</p>
+            </div>
+            <input type="checkbox" id="cinema-autonext-toggle" class="setting-switch" checked aria-describedby="cinema-autonext-hint">
+          </div>
+        </div>
+
+        <div class="setting-group">
           <span class="setting-label">朗读发音口音</span>
           <div class="accent-switch setting-accent-switch" id="tts-accent-group" role="group" aria-label="发音口音">
             <button type="button" class="seg-btn-sm" data-accent="en-GB" aria-pressed="true">英音 UK</button>
@@ -1378,6 +1388,7 @@
     <div class="cinema-stage" id="cinema-stage">
       <div class="cinema-frames" id="cinema-frames" aria-hidden="true"></div>
       <video id="cinema-video" class="cinema-video" playsinline webkit-playsinline preload="auto" aria-label="本课短视频电影" hidden></video>
+      <video id="cinema-video-next" class="cinema-video is-standby" playsinline webkit-playsinline preload="auto" aria-label="下一课短视频预加载" hidden></video>
       <div class="cinema-veil" id="cinema-veil" aria-hidden="true"></div>
       <div class="cinema-top-shade" aria-hidden="true"></div>
 
@@ -1471,13 +1482,13 @@
   <script defer src="js/nce2-culture.js?v=20261223g"></script>
   <script defer src="js/nce3-culture.js?v=20261223g"></script>
   <script defer src="js/audio-source.js"></script>
-  <script defer src="js/storage.js"></script>
+  <script defer src="js/storage.js?v=20261228a"></script>
   <script defer src="js/cinema-map.js"></script>
   <script defer src="js/video-map.js?v=20261226a"></script>
   <script defer src="js/video-map-nce2-new.js?v=20261226a"></script>
   <script defer src="js/bilibili-map.js"></script>
   <script defer src="js/study-boost.js?v=20261223e"></script>
-  <script defer src="js/app.js?v=20261226a"></script>
+  <script defer src="js/app.js?v=20261228a"></script>
   <script defer src="js/theme-fx.js"></script>
   <script defer src="js/themes-pro.js"></script>
 </body>

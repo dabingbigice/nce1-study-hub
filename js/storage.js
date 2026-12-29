@@ -322,6 +322,7 @@
         autoScroll: true,
         autoChain: true,
         cinemaAutoNext: true,
+        cinemaLoop: false,
         nce2VideoVersion: "new"
       },
       safeReadJSON(lsSettingsKey(), {})

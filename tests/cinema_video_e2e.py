@@ -13,6 +13,7 @@
 9. 移动端竖屏下模式切换可见可点、无横向溢出
 10. 短剧播完自动无感跳转下一集并同步切换课文（NCE1 L1→L3、NCE2 L1→L2、末课 L143→L1）
 11. 设置中可关闭自动跳转（默认开启），关闭后播完停留在本课
+12. 默认循环播放（默认关闭，设置可开启；播完自动重播本课，剧场按钮可切换并持久化）
 """
 from __future__ import annotations
 
@@ -175,6 +176,7 @@ def vstate(page) -> dict:
                 currentSrc: v.currentSrc || '',
                 videoPaused: v.paused,
                 videoEnded: v.ended,
+                videoLoop: Boolean(v.loop),
                 videoTime: v.currentTime || 0,
                 videoDur: isFinite(v.duration) ? v.duration : 0,
                 videoW: v.videoWidth,
@@ -188,6 +190,9 @@ def vstate(page) -> dict:
                 status: (document.getElementById('cinema-mode-status').textContent || '').trim(),
                 counter: (document.getElementById('cinema-counter').textContent || '').trim(),
                 versionHidden: document.getElementById('cinema-version-btn').hidden,
+                loopPressed: document.getElementById('cinema-loop-btn').getAttribute('aria-pressed'),
+                loopHidden: document.getElementById('cinema-loop-btn').hidden,
+                loopText: (document.getElementById('cinema-loop-btn').textContent || '').trim(),
                 timelineRect: { y: tb.y, h: tb.height, bottom: tb.bottom },
                 modeBarRect: { y: mb.y, h: mb.height },
                 frameCount: document.querySelectorAll('#cinema-frames img.cinema-frame').length,
@@ -878,6 +883,62 @@ def main():
             finally:
                 ctx.close()
 
+        def case_16():
+            # 默认循环播放：设置默认关闭；开启后播完自动重播本课，不跳转下一集；剧场按钮可切换
+            ctx, page, errors, *_ = make_page("nce1", 1)
+            try:
+                assert_on_lesson(page, "nce1", 1)
+                page.click("#open-settings-btn")
+                page.wait_for_selector("#settings-dialog[open]", timeout=8000)
+                assert not page.is_checked("#cinema-loop-toggle"), "循环播放默认应关闭"
+                page.check("#cinema-loop-toggle")
+                saved = page.evaluate("JSON.parse(localStorage.getItem('nce1-study-settings-v1')).cinemaLoop")
+                assert saved is True, saved
+                page.keyboard.press("Escape")
+                page.wait_for_function("!document.getElementById('settings-dialog').open", timeout=8000)
+                page.click("#cinema-entry")
+                wait_video_playing(page)
+                page.wait_for_timeout(300)
+                s0 = vstate(page)
+                assert s0["videoLoop"] is True, s0
+                assert s0["loopPressed"] == "true" and not s0["loopHidden"], s0
+                assert "循环播放" in s0["status"], s0["status"]
+                # 跳到片尾前 1 秒，验证自动回到开头重播且不切换课文
+                page.evaluate(
+                    """() => {
+                        const vs = [...document.querySelectorAll('.cinema-video')];
+                        const v = vs.find(el => !el.classList.contains('is-standby') && !el.hidden);
+                        v.currentTime = Math.max(0, (v.duration || 25) - 1.0);
+                    }"""
+                )
+                page.wait_for_function(
+                    """() => {
+                        const vs = [...document.querySelectorAll('.cinema-video')];
+                        const v = vs.find(el => !el.classList.contains('is-standby') && !el.hidden);
+                        return v && !v.paused && !v.ended && v.currentTime < 5;
+                    }""",
+                    timeout=15000,
+                )
+                page.wait_for_timeout(500)
+                s1 = vstate(page)
+                assert s1["open"] and s1["isVideoMode"], s1
+                assert "Lesson 1" in (page.text_content("#cinema-title") or ""), page.text_content("#cinema-title")
+                assert_on_lesson(page, "nce1", 1)
+                assert s1["videoLoop"] is True and s1["loopPressed"] == "true", s1
+                assert "循环播放" in s1["status"], s1["status"]
+                standby = page.evaluate("document.getElementById('cinema-video-next').getAttribute('src') || ''")
+                assert "lesson003" not in standby, standby
+                # 剧场循环按钮可关闭并持久化到设置
+                page.evaluate("document.getElementById('cinema-loop-btn').click()")
+                page.wait_for_timeout(200)
+                saved2 = page.evaluate("JSON.parse(localStorage.getItem('nce1-study-settings-v1')).cinemaLoop")
+                assert saved2 is False, saved2
+                s2 = vstate(page)
+                assert s2["videoLoop"] is False and s2["loopPressed"] == "false", s2
+                assert not errors, f"JS errors: {errors}"
+            finally:
+                ctx.close()
+
         run_case("NCE1 L1 点击观看直接进视频画面（蚂蚱园、纯原声、切换栏在进度条下方）", case_1)
         run_case("视频暂停/播放、进度条点击跳转与键盘微调", case_2)
         run_case("图片 <-> 电影来回切换、断点记忆与关闭清理", case_3)
@@ -893,6 +954,7 @@ def main():
         run_case("NCE2 L1 播完自动无感跳转 L2 并同步课文", case_13)
         run_case("NCE1 L143 播完自动回到 L1 继续连播", case_14)
         run_case("设置关闭自动跳转后播完停留在本课", case_15)
+        run_case("默认循环播放：设置开启后播完自动重播本课，剧场按钮可切换", case_16)
 
         browser.close()
 

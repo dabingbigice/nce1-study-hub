@@ -599,7 +599,8 @@
 }
 
 .cinema-mode-btn:focus-visible,
-.cinema-version-btn:focus-visible {
+.cinema-version-btn:focus-visible,
+.cinema-loop-btn:focus-visible {
   outline: 2px solid #fff;
   outline-offset: 2px;
 }
@@ -626,6 +627,18 @@
 
 .cinema-version-btn:hover {
   background: rgb(255 255 255 / 0.22);
+}
+
+/* 循环播放开关：开启时高亮，与图片/电影模式激活态一致 */
+.cinema-loop-btn.is-active {
+  background: rgb(255 255 255 / 0.94);
+  border-color: transparent;
+  color: #0b0f18;
+  font-weight: 600;
+}
+
+.cinema-loop-btn.is-active:hover {
+  background: #fff;
 }
 
 .cinema-mode-status {

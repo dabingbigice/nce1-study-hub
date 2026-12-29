@@ -193,6 +193,7 @@
     accentBtns: Array.from(document.querySelectorAll("#tts-accent-group [data-accent]")),
     nce2VideoVersionSelect: $("nce2-video-version-select"),
     cinemaAutoNextToggle: $("cinema-autonext-toggle"),
+    cinemaLoopToggle: $("cinema-loop-toggle"),
 
     timeCurrent: $("time-current"),
     timeTotal: $("time-total"),
@@ -341,6 +342,7 @@
     cinemaModeImageBtn: $("cinema-mode-image-btn"),
     cinemaModeVideoBtn: $("cinema-mode-video-btn"),
     cinemaVersionBtn: $("cinema-version-btn"),
+    cinemaLoopBtn: $("cinema-loop-btn"),
     cinemaModeStatus: $("cinema-mode-status"),
     cinemaRotateTip: $("cinema-rotate-tip"),
     cinemaRotateTipText: $("cinema-rotate-tip-text"),
@@ -4805,8 +4807,17 @@
       if (dom.cinemaAutoNextToggle) {
         dom.cinemaAutoNextToggle.checked = isCinemaAutoNextEnabled();
       }
+      if (dom.cinemaLoopToggle) {
+        dom.cinemaLoopToggle.checked = isCinemaLoopEnabled();
+      }
       dom.settingsDialog.showModal();
     });
+
+    if (dom.cinemaLoopToggle) {
+      dom.cinemaLoopToggle.addEventListener("change", (e) => {
+        setCinemaLoopEnabled(e.target.checked);
+      });
+    }
 
     if (dom.cinemaAutoNextToggle) {
       dom.cinemaAutoNextToggle.addEventListener("change", (e) => {
@@ -5582,6 +5593,11 @@
     return !(state.settings && state.settings.cinemaAutoNext === false);
   }
 
+  // 短剧默认循环播放：默认关闭，可在设置中开启；开启后播完自动重播本课，不跳转下一集
+  function isCinemaLoopEnabled() {
+    return Boolean(state.settings && state.settings.cinemaLoop === true);
+  }
+
   // 第二册Film版本：默认新生成版（2K 原画 96 课），可在设置中切回旧版（情景演绎 43 课）
   function getActiveVideoVersion(bookDir) {
     if (bookDir === "nce2") {
@@ -5617,6 +5633,38 @@
   function standbyCinemaVideo() {
     if (cinema.videoSlot === 1) return dom.cinemaVideo;
     return dom.cinemaVideoNext || dom.cinemaVideo;
+  }
+
+  // 把「默认循环播放」同步到当前正在播放的视频层
+  function applyCinemaLoopToActiveVideo() {
+    const v = activeCinemaVideo();
+    if (v) v.loop = isCinemaLoopEnabled();
+  }
+
+  // 设置开关与剧场循环按钮共用：切换并持久化「默认循环播放」
+  function setCinemaLoopEnabled(on) {
+    state.settings.cinemaLoop = Boolean(on);
+    Storage.saveSettings(state.settings);
+    if (dom.cinemaLoopToggle) dom.cinemaLoopToggle.checked = state.settings.cinemaLoop;
+    applyCinemaLoopToActiveVideo();
+    if (state.settings.cinemaLoop) {
+      // 开启循环后取消下一集预加载，避免后台继续下载
+      if (cinema.open && cinema.mode === "video") resetCinemaNextPreload();
+    }
+    if (cinema.open) {
+      syncCinemaModeChrome();
+      if (cinema.mode === "video") {
+        const v = activeCinemaVideo();
+        if (state.settings.cinemaLoop && v && v.ended) {
+          try { v.currentTime = 0; } catch (e) {}
+          cinema.videoWantPlay = true;
+          const p = v.play();
+          if (p && typeof p.catch === "function") p.catch(() => {});
+        }
+        setCinemaStatus(defaultCinemaStatusText());
+      }
+    }
+    announce(state.settings.cinemaLoop ? "已开启短剧循环播放" : "已关闭短剧循环播放");
   }
 
   // 找到本册当前课之后下一集「有短视频」的课文；最后一集播完后回到第一集继续连播
@@ -5720,7 +5768,8 @@
   function defaultCinemaStatusText() {
     if (cinema.mode === "video") {
       const item = cinema.videos[cinema.videoIndex];
-      return item ? `${item.source} · ${item.tag}` : "";
+      if (!item) return "";
+      return `${item.source} · ${item.tag}${isCinemaLoopEnabled() ? " · 循环播放" : ""}`;
     }
     return cinema.videos.length ? "图片放映 · 与课文录音同步" : "本课暂无短视频 · 图片放映";
   }
@@ -5781,6 +5830,17 @@
         dom.cinemaVersionBtn.setAttribute("aria-label", `切换视频版本，当前第 ${cinema.videoIndex + 1} 版，共 ${cinema.videos.length} 版`);
       }
     }
+    if (dom.cinemaLoopBtn) {
+      const loop = isCinemaLoopEnabled();
+      dom.cinemaLoopBtn.hidden = !isVideo || !cinema.videos.length;
+      dom.cinemaLoopBtn.classList.toggle("is-active", loop);
+      dom.cinemaLoopBtn.setAttribute("aria-pressed", String(loop));
+      dom.cinemaLoopBtn.textContent = loop ? "循环中" : "循环播放";
+      dom.cinemaLoopBtn.title = loop
+        ? "循环播放已开启：播完自动重播本课（点击关闭）"
+        : "循环播放已关闭：播完按设置自动跳转下一集或停留（点击开启）";
+      dom.cinemaLoopBtn.setAttribute("aria-label", loop ? "关闭循环播放" : "开启循环播放");
+    }
   }
 
   function applyCinemaVideoCandidate() {
@@ -5793,6 +5853,7 @@
     if (!src) return;
     if (poster) v.poster = poster;
     else v.removeAttribute("poster");
+    v.loop = isCinemaLoopEnabled();
     if (v.getAttribute("src") !== src) v.src = src;
     try { v.load(); } catch (e) {}
     if (cinema.videoWantPlay) {
@@ -5865,6 +5926,7 @@
     resetCinemaNextPreload();
     const active = activeCinemaVideo();
     if (active) active.classList.remove("is-standby", "is-enter", "is-leaving");
+    applyCinemaLoopToActiveVideo();
     syncCinemaModeChrome();
     updateCinemaVideoCounter();
     const item = cinema.videos[cinema.videoIndex];
@@ -6016,6 +6078,7 @@
       standby.classList.remove("is-standby", "is-leaving");
       standby.classList.add("is-enter");
       standby.hidden = false;
+      standby.loop = isCinemaLoopEnabled();
       cinema.videoSlot = cinema.videoSlot === 1 ? 0 : 1;
       cinema.videoCandidates = pre.candidates.slice();
       cinema.videoPosters = pre.posters.slice();
@@ -6286,8 +6349,8 @@
       const timeText = formatTime(t) + " / " + (dur ? formatTime(dur) : "00:00");
       if (dom.cinemaTime.textContent !== timeText) dom.cinemaTime.textContent = timeText;
       if (item && t > 0) cinema.videoPositions[item.id] = t;
-      // 接近片尾时提前在备用视频层预加载下一集，播完即可无缝起播
-      if (isCinemaAutoNextEnabled() && dur > 0 && !v.ended && !cinema.nextPreload && dur - t <= CINEMA_AUTONEXT_PRELOAD_LEAD) {
+      // 接近片尾时提前在备用视频层预加载下一集，播完即可无缝起播（循环播放时不预加载）
+      if (isCinemaAutoNextEnabled() && !isCinemaLoopEnabled() && dur > 0 && !v.ended && !cinema.nextPreload && dur - t <= CINEMA_AUTONEXT_PRELOAD_LEAD) {
         preloadNextCinemaVideo();
       }
       if (Math.abs(cinema.veil) > 0.001) {
@@ -6810,6 +6873,13 @@
         cycleCinemaVideoVersion();
       });
     }
+    if (dom.cinemaLoopBtn) {
+      dom.cinemaLoopBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        setCinemaLoopEnabled(!isCinemaLoopEnabled());
+        showCinemaControls(true);
+      });
+    }
 
     // 进度条点击 / 拖动跳转 + 键盘微调（两种模式各自作用于 <video> 或课文 <audio>）
     if (dom.cinemaTimeline) {
@@ -6917,6 +6987,16 @@
         cinema.videoWantPlay = false;
         const item = cinema.videos[cinema.videoIndex];
         if (item) cinema.videoPositions[item.id] = 0;
+        // 循环播放兜底：极少数情况下 loop 未生效时手动回到开头续播
+        if (isCinemaLoopEnabled()) {
+          try { videoEl.currentTime = 0; } catch (e) {}
+          cinema.videoWantPlay = true;
+          const p = videoEl.play();
+          if (p && typeof p.catch === "function") p.catch(() => {});
+          syncCinemaUI();
+          showCinemaControls(true);
+          return;
+        }
         // 短剧播完：自动跳转下一集，课文同步切换，放映不中断（可在设置中关闭）
         if (isCinemaAutoNextEnabled() && advanceCinemaToNextLesson()) return;
         syncCinemaUI();
